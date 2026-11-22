@@ -312,3 +312,34 @@ Bindande från start: mönster som gått fel flera gånger tidigare, översatta 
 **Vad gick fel:** Efter byggarens körning 17:20 säger `docs/plan.md` fortfarande, både i "Arbetsgång" och på rad 1.4, att "Beviset för K16, K14–K17 och K30 körs om med K16 från D63", fast avsnitt 12 redovisar körningarna.
 **Varför:** Avsnitt 12 och planen uppdaterades vid olika tillfällen, och sökningen efter åldrade markörer gjordes inte i plan.md efter att utfallen klistrats in.
 **Regel framåt:** När utfall skrivs in i avsnitt 12 körs `grep -nE "körs om|körs i|ska köras|inte godkänd" docs/plan.md docs/ARKITEKTUR.md` i samma ändring, och varje träff som gäller uppgiften skrivs om i dåtid med utfallet eller stryks.
+
+### 2026-11-22 — plan (P4, 1.8): plan 1.8 och ARKITEKTUR avsnitt 11 rad 1.8 ger olika "Klar när" (återfall av posten om att planen och ARKITEKTUR.md säger olika)
+**Vad gick fel:** Avsnitt 11 rad 1.8 kräver också att "kontrollen av `*.pdf` i avsnitt 10 och beviset för `setup.ts` i 5.1 är redovisade med utdata och exitkod" och räknar upp D57 och D60 i uppgiften, medan plan 1.8 saknar båda (`grep -nE "D57|D60|pdf binary|setup\.ts" docs/plan.md` gav EXIT=1, 0 träffar).
+**Varför:** Arkitekten lade till D57 och D60 i avsnitt 11 efter granskningen av e5237ad, men raden i `docs/plan.md` skrevs inte om i samma ändring och de två raderna lades inte bredvid varandra.
+**Regel framåt:** När ett D-beslut läggs till som gäller en uppgift: skriv in samma villkor i uppgiftens rad i `docs/plan.md` ("Uppgift" och "Klar när") i samma commit, och kör `grep -n "<D-id>" docs/plan.md` med minst en träff på uppgiftens rad innan ändringen lämnas.
+**⚠️ ÅTERKOMMANDE (3+):** gör om detta till ett automatiskt test (t.ex. ett skript som för varje uppgift jämför mängden D-id och K-id på raden i `docs/plan.md` med raden i avsnitt 11 och ger exit 1 vid skillnad).
+
+### 2026-11-22 — verifiering (P4, 1.8): 1.8 lämnades till granskning utan redovisning i avsnitt 12 (återfall av posten om att 1.4 lämnades med "Okörda" kvar)
+**Vad gick fel:** Efter cca8e39 säger avsnitt 12 fortfarande att utdatan från `npm view`/`npm install` "redovisas när K29 körs igen efter `setup.ts`" och att kontrollen av `*.pdf` är "Okört"; ingen körning av K8–K11 och K29 efter cca8e39 (beviset för `setup.ts` i 5.1) finns redovisad, och ingen logg i `.scratch/logo/` eller `.scratch/setup-mut/k11-mut.log` innehåller en exitkod, fast commit cca8e39 påstår `ger EXIT=1`.
+**Varför:** Rättningen i cca8e39 committades och skickades vidare utan att någon förde in utfallen i avsnitt 12, och loggarna skrevs med omdirigering av utdata utan att `$?` skrevs till loggen.
+**Regel framåt:** Varje körning som ska redovisas skrivs med `cmd > logg 2>&1; echo "EXIT=$?" >> logg`, och en uppgift lämnas till granskaren först när `grep -nE "redovisas när|Okört|Okörd|körs igen" docs/ARKITEKTUR.md` inte ger någon träff som gäller uppgiften och varje K-id i uppgiftens "Klar när" har en rad i avsnitt 12 med datum, commit och `EXIT=<kod>` efter uppgiftens sista commit.
+
+### 2026-11-22 — logotyp (P4, 1.8): commitmeddelandet säger "mätt" och "kontrollerade" men måtten och jämförelserna finns inte redovisade
+**Vad gick fel:** Commit e5237ad säger att märket "ritats efter mått i den inbäddade JPEG:en" och att "färgerna kontrollerats mot PNG:n", men måttabellen, skalan, den textade formjämförelsen mot JPEG:en, färgjämförelsen mot PNG:n och `Get-FileHash` för `docs/brand/` (4.5, avsnitt 1) finns varken i commitmeddelandet, i `docs/` eller i någon logg; bara okommenterade skript och bilder ligger i `.scratch/logo/`.
+**Varför:** Byggaren räknade mätskriptens körning som redovisning och skrev slutsatsen i commitmeddelandet utan att klistra in skriptens utdata.
+**Regel framåt:** Ett verb som "mätt", "kontrollerad" eller "jämförd" i ett commitmeddelande eller i `docs/` skrivs bara tillsammans med kommandot och dess utdata ordagrant (för 1.8: en tabell per ruta, ring och hus med JPEG-pixlar och SVG-koordinater, skalan, en rad per färgyta `<yta>: PNG <hex> token <namn> <hex> diff R,G,B`, och SHA256 för källfil och kopia); saknas utdatan stryks verbet.
+
+### 2026-11-22 — test (P4, 1.8): mutationerna C5–C7 kördes aldrig och `\b` i `HEX_COLOR` överlever
+**Vad gick fel:** `.scratch/mutate.mjs` avbröt vid C5 (`ANKARE GER 0 TRÄFFAR`), så C5, C6 och C7 kördes inte och avsnitt 12 nämner bara C5; granskarens körning i en kopia gav EXIT=1 för C5, C6 och C7, men mutationen `/#[0-9a-f]{3,8}\b/gi -> /#[0-9a-f]{3,8}/gi` gav EXIT=0 (123 passed), så inget test prövar `\b` i regexen som 4.5 anger som facit.
+**Varför:** Ankaret skrevs med `String.raw` och matchade inte filens text, skriptet avslutades med `process.exit(2)` utan att resterande mutationer kördes, och mutationslistan skrevs för hand i stället för att genereras ur varje del av villkoret.
+**Regel framåt:** Ett mutationsskript loggar ett avbrutet ankare och fortsätter med nästa mutation, och sista raden i loggen är `KÖRDA: <n> AV <m>`; uppgiften är inte klar förrän n = m. Varje del av ett regex (kvantifierare, flaggor, `\b`, ankare) får en egen mutation, och en överlevande del får ett testfall som bara den klarar eller tas bort ur både koden och specen.
+
+### 2026-11-22 — arkitektur (P4, 1.8): K29 ger EXIT=0 även när ingen fil mättes
+**Vad gick fel:** `npm run test:coverage -- --coverage.include=src/components/brand/Nope.tsx` (fil som inte finns) gav `All files | 0 | 0 | 0 | 0`, `Statements : Unknown% ( 0/0 )` och EXIT=0, så kravet "K29 har körts ... med EXIT=0" i plan 1.8 och avsnitt 11 uppfylls också av en felstavad sökväg som inte mäter något.
+**Varför:** Kriteriet för K29 skrevs som en exitkod, och Vitest ger inget fel när `--coverage.include` inte matchar någon fil.
+**Regel framåt:** Redovisningen av K29 ska innehålla raden `<n> files fully covered.` eller en tabellrad per fil i urvalet, där antalet filer är lika med antalet `--coverage.include`; `Unknown%` eller `0/0` i utdatan betyder ej klart oavsett exitkod.
+
+### 2026-11-22 — logotyp (P4, 1.8): taglinen i Logo.tsx skiljer sig från logotypkällan utan beslut
+**Vad gick fel:** Den inbäddade JPEG:en i `docs/brand/logo-source.pdf` har taglinen "Bokning för föreningar och fastigheter", men ARKITEKTUR 4.5, `Logo.tsx` och `Logo.test.tsx` använder "Bokningssystem för fastigheter och föreningar", och ingen D- eller A-post motiverar skillnaden, fast byggarens mutation L16 i `.scratch/mutate.mjs` använder källans text.
+**Varför:** Ordmärke och tagline undantogs från jämförelsen mot JPEG:en (4.5, "jämförs inte geometriskt"), så ingen läste texten i källbilden, och byggaren lämnade inte tillbaka skillnaden till arkitekten.
+**Regel framåt:** Varje text som syns i en källbild (ordmärke, tagline, etiketter) skrivs av ordagrant ur bilden och jämförs tecken för tecken med specens text innan koden skrivs; skiljer de sig lämnas det till arkitekten och avgörs med en D-post innan något test skrivs för texten.
