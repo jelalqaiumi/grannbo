@@ -1214,8 +1214,48 @@ externa typsnittsvärdar, M1–M3").
 |----|----------|-----------|
 | K14 | `timeout 120 docker compose config --quiet` | exit 0 |
 | K15 | `timeout 900 docker compose up -d --build` | exit 0, båda tjänsterna startade |
-| K16 | `timeout 60 bash -c 'set -a; . ./.env; set +a; curl.exe -fsS "http://localhost:${API_PORT:-8080}/health"'` | utdata `Healthy`, exit 0. Porten läses ur `.env` (samma värde som Compose använder i `ports`); `docker compose port` valdes bort, eftersom den svarar `0.0.0.0:<port>`, som inte går att ansluta till på Windows. |
+| K16 | `timeout 60 bash -c 'set -a; . ./.env; set +a; curl.exe -fsS --connect-timeout 2 --max-time 3 --retry 12 --retry-delay 1 --retry-all-errors "http://localhost:${API_PORT:-8080}/health"'` | exit 0, och utdatan börjar med `Healthy` (svaret saknar radbrytning). Om ett försök har misslyckats skriver `curl` sitt fel på samma rad, t.ex. `Healthycurl: (52) Empty reply from server`. Det är väntat och räknas inte som fel; exitkoden avgör. Porten läses ur `.env` (samma värde som Compose använder i `ports`); `docker compose port` valdes bort, eftersom den svarar `0.0.0.0:<port>`, som inte går att ansluta till på Windows. `curl` gör högst 13 försök (1 + `--retry 12`), med 1 s väntan emellan, vid alla fel, också `(52) Empty reply from server`, `(7)` (vägrad anslutning) och `(28)` (tidsgräns). Varje försök tar högst 3 s (`--max-time 3`; anslutningen högst 2 s, `--connect-timeout 2`). Värsta fall: 13 × 3 s + 12 × 1 s = 51 s, under den yttre gränsen `timeout 60` (D63). |
 | K17 | `timeout 120 docker compose down` | exit 0 |
+| K30 | K16 mot stoppad stack, se "Kontrollen av K16 mot stoppad stack" nedan | EXIT = curls egen felkod, inte 0 och inte 124 |
+
+**Beviset för K16 (1.4, D61, D63).** `up -d` returnerar när containrarna har
+startat, inte när API:t svarar. K16 ska därför klara att köras direkt efter
+K15 från ett stoppat läge, fem gånger i rad. Från roten, med `.env` på plats
+och efter `timeout 120 docker compose down`:
+
+```bash
+mkdir -p .scratch/compose; for i in 1 2 3 4 5; do timeout 900 docker compose up -d --build || { echo "K15 körning $i EXIT=$?"; break; }; timeout 60 bash -c 'set -a; . ./.env; set +a; curl.exe -fsS --connect-timeout 2 --max-time 3 --retry 12 --retry-delay 1 --retry-all-errors "http://localhost:${API_PORT:-8080}/health"'; rc=$?; echo; echo "K16 körning $i EXIT=$rc"; timeout 120 docker compose down; done 2>&1 | tee .scratch/compose/k16-x5.log
+```
+
+Krav: loggen har fem rader `K16 körning <n> EXIT=0` och ingen rad
+`K15 körning`. Före varje rad `K16 körning <n>` står en tom rad (från `echo`),
+och före den en rad som börjar med `Healthy`; `grep -c '^Healthy'` ska ge 5.
+Raden kan fortsätta med curls fel från ett misslyckat försök, t.ex.
+`Healthycurl: (52) Empty reply from server`, eftersom svaret saknar
+radbrytning. (Raderna ` Container grannbo-db-1 Healthy` börjar med mellanslag
+och räknas inte av `^Healthy`.) Annars lämnas 1.4 tillbaka till
+arkitekten med loggen. Därefter körs K14, K15, K16 och K17 en gång var, i den
+ordningen, och den körningens utdata och `EXIT=<kod>` klistras in ordagrant i
+avsnitt 12.
+
+**Kontrollen av K16 mot stoppad stack, K30 (1.4, D63).** Visar att K16:s
+omförsök slutar inom `timeout 60`, så att curls eget fel syns. Från roten,
+efter K17 (stacken är stoppad):
+
+```bash
+mkdir -p .scratch/compose; { timeout 120 docker compose down; start=$(date +%s); timeout 60 bash -c 'set -a; . ./.env; set +a; curl.exe -fsS --connect-timeout 2 --max-time 3 --retry 12 --retry-delay 1 --retry-all-errors "http://localhost:${API_PORT:-8080}/health"'; rc=$?; echo; echo "K30 EXIT=$rc SEKUNDER=$(( $(date +%s) - start ))"; } 2>&1 | tee .scratch/compose/k30.log
+```
+
+Curl-delen är tecken för tecken samma som K16. Krav:
+- Sista raden är `K30 EXIT=<n> SEKUNDER=<s>`, där `<n>` inte är 0 och inte 124
+  och `<s>` är högst 55.
+- Loggen har ingen rad `Terminated`.
+- Den sista raden som börjar med `curl: (` har talet `<n>` inom parentesen
+  (väntat: `(7)` eller `(28)`).
+- Antalet rader som börjar med `curl: (` (`grep -c '^curl: ('`) är högst 13.
+
+Uppfylls inte kraven lämnas 1.4 tillbaka till arkitekten med loggen. Hela
+utdatan klistras in ordagrant i avsnitt 12, rad K30.
 
 ### 5.2 API (Fas 1)
 
@@ -1339,29 +1379,98 @@ filen lagts till körs `dotnet format Grannbo.slnx` en gång, och K5 körs om.
 
 ### 5.3 Docker
 
-`api/Dockerfile` (kontext `api/`), stegen:
+De tre blocken nedan är facit och ska vara ordagrant lika de incheckade
+filerna (commit 62777bc). Arkitekten skrev av dem från filerna 2026-11-22.
+`docker-compose.yml` prövas av K14 (`docker compose config --quiet`) och
+Dockerfilen av K15. Båda körs om efter D61 (avsnitt 12). Skiljer sig en fil
+från sitt block lämnas det tillbaka till arkitekten.
 
-1. `FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build`: kopiera `global.json`,
-   `Directory.Build.props`, `Directory.Packages.props`, alla
-   `src/*/*.csproj` och deras `packages.lock.json`; `dotnet restore
-   src/Grannbo.Api/Grannbo.Api.csproj --locked-mode`; kopiera `src/`;
-   `dotnet publish src/Grannbo.Api/Grannbo.Api.csproj -c Release -o /app/publish --no-restore`.
-2. `FROM mcr.microsoft.com/dotnet/aspnet:10.0`: kopiera `/app/publish`,
-   `USER $APP_UID`, `EXPOSE 8080`, `ENTRYPOINT ["dotnet", "Grannbo.Api.dll"]`.
+`api/Dockerfile` (byggkontext `api/`):
 
-`api/.dockerignore`: `**/bin/`, `**/obj/`, `tests/`, `.vs/`.
+```dockerfile
+FROM mcr.microsoft.com/dotnet/sdk:10.0 AS build
+WORKDIR /src
+COPY global.json Directory.Build.props Directory.Packages.props ./
+COPY src/Grannbo.Domain/Grannbo.Domain.csproj src/Grannbo.Domain/packages.lock.json src/Grannbo.Domain/
+COPY src/Grannbo.Application/Grannbo.Application.csproj src/Grannbo.Application/packages.lock.json src/Grannbo.Application/
+COPY src/Grannbo.Infrastructure/Grannbo.Infrastructure.csproj src/Grannbo.Infrastructure/packages.lock.json src/Grannbo.Infrastructure/
+COPY src/Grannbo.Api/Grannbo.Api.csproj src/Grannbo.Api/packages.lock.json src/Grannbo.Api/
+RUN dotnet restore src/Grannbo.Api/Grannbo.Api.csproj --locked-mode
+COPY src/ src/
+RUN dotnet publish src/Grannbo.Api/Grannbo.Api.csproj -c Release -o /app/publish --no-restore
+
+FROM mcr.microsoft.com/dotnet/aspnet:10.0
+WORKDIR /app
+COPY --from=build /app/publish .
+USER $APP_UID
+EXPOSE 8080
+ENTRYPOINT ["dotnet", "Grannbo.Api.dll"]
+```
+
+En `COPY` per projekt under `api/src/`, med projektets `.csproj` och
+`packages.lock.json`, före `dotnet restore`. Det gör att restore-lagret
+cachas tills ett projekt eller en lockfil ändras.
+
+**Regel för nya projekt under `api/src/` (D62).** Listan med `COPY` ovan är
+fast. Ett projekt som saknas i den ger fel bara i Docker, och CI bygger inte
+imagen. Ett nytt projekt kräver redan en ny rad i projekttabellen i 5.2:
+`ProjectReferenceTests` jämför mängden `.csproj` under `api/src` exakt med
+tabellen, så K6 blir röd lokalt och i CI tills tabellen ändrats. Den ändringen
+görs av arkitekten. I samma ändring lägger arkitekten till projektets
+`COPY`-rad i blocket ovan, och uppgiften som skapar projektet får `api/Dockerfile`
+bland sina filer och K15 i "Klar när" i avsnitt 11.
+
+`api/.dockerignore`:
+
+```text
+**/bin/
+**/obj/
+tests/
+.vs/
+```
 
 `docker-compose.yml` (roten):
 
-- `db`: `image: postgres:17-alpine`; `environment` med
-  `POSTGRES_USER: ${POSTGRES_USER:?Sätt POSTGRES_USER i .env}`, samma form för
-  `POSTGRES_PASSWORD` och `POSTGRES_DB`; `ports: "${POSTGRES_PORT:-5432}:5432"`;
-  volym `pgdata:/var/lib/postgresql/data`; `healthcheck` med
-  `pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}`, intervall 5 s, 10 försök.
-- `api`: `build: { context: ./api, dockerfile: Dockerfile }`;
-  `environment: ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}`;
-  `ports: "${API_PORT:-8080}:8080"`; `depends_on: db: condition: service_healthy`.
-- `volumes: pgdata:`.
+```yaml
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?Sätt POSTGRES_USER i .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Sätt POSTGRES_PASSWORD i .env}
+      POSTGRES_DB: ${POSTGRES_DB:?Sätt POSTGRES_DB i .env}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 10
+
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+```
+
+- `ports` och `volumes` är YAML-listor. Strängformen `ports: "..."` avvisas av
+  Compose med `services.db.ports must be a array`, EXIT=1 (granskarens körning
+  2026-11-22).
+- `healthcheck.test` använder `CMD-SHELL`, så att `$${POSTGRES_USER}` och
+  `$${POSTGRES_DB}` blir `${...}` som skalet i containern expanderar.
+- `api` har ingen `healthcheck`. Att K16 väntar på API:t sköts av `curl` i K16
+  (D61).
 - Inga lösenord eller andra hemligheter som värden i filen. API:t får ingen
   anslutningssträng i Fas 1.
 
@@ -1396,7 +1505,9 @@ loggen från `setup-dotnet` och felkoden. NU1901–NU1904 (NuGetAudit) åtgärda
 genom att det sårbara paketet uppdateras i en egen commit; varningar från en
 ny SDK lämnas tillbaka till arkitekten.
 
-K12 och K13 körs inte i CI i Fas 1.
+K12 och K13 körs inte i CI i Fas 1. K14-K17 körs inte heller i CI, och CI
+bygger inte Docker-imagen i Fas 1. Ett nytt projekt under `api/src/` fångas i
+stället av K6 och regeln i 5.3 (D62). `ci.yml` ändras inte för det.
 
 ### 5.5 Komponentbiblioteket: se avsnitt 6. Landningssidan: se avsnitt 7.
 
@@ -2172,7 +2283,7 @@ körts för de filerna med EXIT=0 och att varje otäckt rad är avgjord.
 | 1.1 | Avsnitt 1. README-stomme: rubrik `# Grannbo` och, ordagrant, meningen `Grannbo är ett bokningssystem där boende i en bostadsrättsförening bokar gemensamma lokaler (tvättstuga, bastu, festlokal).` (koordinatorns godkännande av byggarens text, 2026-11-20). Inga kommandon. Ingen `docker-compose.yml`. `api/` och `web/` uppstår i 1.3 och 1.5 (git sparar inga tomma kataloger). | `README.md` (stomme), `mobile/README.md` | - |
 | 1.2 | Avsnitt 10 och 3.3. | `.gitignore`, `.gitattributes`, `.env.example` | - |
 | 1.3 | Avsnitt 2 (.NET-raderna), 5.2, K3-K6. | allt under `api/` utom `Dockerfile` och `.dockerignore` | - |
-| 1.4 | Avsnitt 5.3, K14-K17. Får inte märkas klar förrän K14-K16 har körts; Docker Desktop installeras av användaren (A12). Finns Docker inte när 1.3 är klar blir 1.4 ett eget paket, P2b, och P3 får starta under tiden (`docs/plan.md`, "Arbetsgång"). | `api/Dockerfile`, `api/.dockerignore`, `docker-compose.yml` | `api/` (1.3), `.env.example` (1.2) |
+| 1.4 | Avsnitt 5.3, K14-K17, "Beviset för K16" och K30 ("Kontrollen av K16 mot stoppad stack") i 5.1 (D61, D63). Får inte märkas klar förrän kraven i "Beviset för K16" och i K30 är uppfyllda med K16-kommandot från D63, och K14-K17 och K30 har körts en gång var med utdata och `EXIT=<kod>` ordagrant på sin egen rad i avsnitt 12. Docker Desktop installerades av användaren (A12). Docker fanns inte när 1.3 var klar, så 1.4 blev ett eget paket, P2b, och P3 startade under tiden (`docs/plan.md`, "Arbetsgång"). | `api/Dockerfile`, `api/.dockerignore`, `docker-compose.yml` | `api/` (1.3), `.env.example` (1.2) |
 | 1.5 | Avsnitt 2 (webbraderna och versionslåsningarna D39-D41), 5.1 (K7-K11, ignoreringslistorna, "Skripten per uppgift", "Kontrollen av skripten i 1.5" med K24-K26, och "Innehåll som 1.5 skapar"), struktur i avsnitt 1. Första testet `src/App.test.tsx`: heading level 1 med namnet "Grannbo". Versioner och avvikelser från create-vite-mallens tsconfig redovisas. | `web/.nvmrc`, `package.json` (skripten `dev`, `build`, `preview`, `lint`, `format`, `format:check`, `test`), `package-lock.json`, `vite.config.ts`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `index.html` (`lang`, `charset`, `viewport`, `<title>`), `src/main.tsx` (typsnittsimporterna läggs till i 1.7), `src/App.tsx`, `src/App.test.tsx`, `src/styles/index.css` (`@import 'tailwindcss';`), `src/test/setup.ts` (bara jest-dom) | - |
 | 1.6 | Avsnitt 5.4. Kräver push till remote `origin` (F4) och en grön körning av båda jobben på GitHub, med körningens resultat redovisat. | `.github/workflows/ci.yml` | `api/` (1.3), `web/` (1.5) |
 | 1.7 | Avsnitt 4.1-4.4, 4.2 (alla par T1-T19, N1-N5 och X1, feltabellen C1-C9, `readColorTokens`, `composite` och `contrast.test.ts`), 4.3 (typsnitten och `fonts-local.test.ts`), 4.6 (`tokens.css`, `index.css` och `main.tsx` ordagrant), K23. Typsnitt: Fraunces och Inter (F5), som `dependencies`. Avsnitt 5.1 "Typkontroll och lint av alla kataloger (1.7)": tsconfig-filerna och `eslint.config.js` får exakt det innehåll som står där, och `tsconfig.test.json` checkas in i samma commit som första filen i `tests/`. Klar när: `tokens-contrast.test.ts` visar WCAG AA-kontrast för paren i 4.2 och X1 < 3; `contrast.test.ts` prövar varje rad C1-C9 med hela meddelandet; `fonts-local.test.ts` är grön och föll (EXIT≠0) för varje mutation i 4.3; paketens `font-family`, `license` och export av `./index.css` är redovisade (4.3); K27 ger EXIT≠0 med `TS2322` för varje fall i tabellen (`src/`, `tests/`, `e2e/`, `vite.config.ts`, `playwright.config.ts`), K28 ger EXIT≠0 med `no-unused-vars` och utan `no-undef`, och därefter ger K8–K11 EXIT=0 i `web/`, med utdata inklistrad. Commit gjord. | `src/styles/tokens.css`, `tests/support/contrast.ts`, `tests/support/contrast.test.ts`, `tests/tokens-contrast.test.ts`, `tests/fonts-local.test.ts`, `tsconfig.test.json`, paketen `@fontsource-variable/fraunces` och `@fontsource-variable/inter` | `index.css`, `main.tsx`, `tsconfig.json`, `tsconfig.node.json`, `eslint.config.js` (1.5) |
@@ -2208,23 +2319,28 @@ körts för de filerna med EXIT=0 och att varje otäckt rad är avgjord.
 | K7-K11 | webbkommandona | Körda av byggaren 2026-11-20 i 1.5 (commit 0ea4b4a): alla gav EXIT=0; K11 gav 1 passed, 0 failed. K8 och K9 gav EXIT=0 även när de kördes efter K10. Körda igen av byggaren 2026-11-20 i 1.7 (commit 1ac1aef): K8–K11 gav alla EXIT=0; K11 gav 4 testfiler och 89 passed. Körda av byggaren 2026-11-20 i 1.8 (commit e5237ad), enligt loggarna i `.scratch/logo/`: K8 gav ingen utdata efter skriptraden, K9 gav `All matched files use Prettier code style!`, K10 gav `✓ built in 208ms`, K11 gav `Test Files  6 passed (6)` och `Tests  123 passed (123)`; ingen av loggarna innehåller exitkoden. Körs igen i varje senare webbuppgift. |
 | K12 | `npm run test:e2e` | Okörd. Körs i 1.22. |
 | K13 | `npm run lighthouse` | Okörd. Körs i 1.23. |
-| K14-K17 | Compose | Okörda. `docker` saknas (koordinatorn 2026-11-20: `docker: command not found`). Körs i 1.4 när användaren har installerat Docker Desktop (A12). |
+| K14 | `timeout 120 docker compose config --quiet` | Körd av byggaren efter D63, 2026-11-22 17:20:18 +0100, HEAD 62777bc0eb090351ee848cf23f682d45d43a6ab2, Docker 29.9.3 (`.scratch/compose/k14-k17.log`): ingen utdata, `EXIT=0`. Utdatan står ordagrant i blocket "K14-K17 efter D63" under tabellen. En tidigare körning samma dag 17:02 +0100, med K16 från D61, gav också EXIT=0. Samma dag jämfördes blocken i 5.3 med de tre filerna med `diff` och `cmp`: EXIT=0. 2026-11-20 saknades `docker` (koordinatorn: `docker: command not found`). |
+| K15 | `timeout 900 docker compose up -d --build` | Körd av byggaren efter D63, 2026-11-22 17:20:18 +0100, HEAD 62777bc (`.scratch/compose/k14-k17.log`): sista raderna ` Container grannbo-db-1 Healthy`, ` Container grannbo-api-1 Starting`, ` Container grannbo-api-1 Started` och `EXIT=0`. Hela utdatan står i blocket "K14-K17 efter D63" under tabellen. |
+| K16 | Kommandot i 5.1 (D63) | Körd av byggaren efter D63, 2026-11-22 17:20:18 +0100, HEAD 62777bc (`.scratch/compose/k14-k17.log`): utdatan `Healthycurl: (52) Empty reply from server`, en tom rad och `EXIT=0`. Beviset för K16 kördes samma dag med kommandot från D63, mot HEAD 62777bc enligt koordinatorn; loggen `.scratch/compose/k16-x5.log` har ingen rad med datum eller HEAD. Loggen har fem rader `K16 körning <n> EXIT=0` (n = 1-5, rad 95, 200, 305, 410 och 515). `grep -c '^Healthy'` ger 5 (rad 93, 198, 303, 408 och 513, alla `Healthycurl: (52) Empty reply from server`), och det finns 0 rader `K15 körning`. Kraven i 5.1 är uppfyllda. Tidigare utfall: med ett enda försök (före D61) gav K16 direkt efter K15 `curl: (52) Empty reply from server`, EXIT=52, i 5 av 5 körningar (granskaren, 2026-11-22). Med kommandot från D61 (`--retry 30 --retry-delay 1 --retry-all-errors`, utan `--connect-timeout` och `--max-time`) körde byggaren 2026-11-22 mot HEAD 62777bc. Beviset (`.scratch/compose/k16-x5.log`) gav fem rader `K16 körning <n> EXIT=0` (n = 1-5) och ingen rad `K15 körning`, och före varje sådan rad stod `Healthycurl: (52) Empty reply from server` och en tom rad. Den enskilda körningen gav `Healthycurl: (52) Empty reply from server`, en tom rad och `EXIT=0`. Mot stoppad stack gav samma kommando `Terminated`, EXIT=124, efter 61 s, eftersom ett vägrat försök tog 2232 ms (granskaren, 2026-11-22). |
+| K17 | `timeout 120 docker compose down` | Körd av byggaren efter D63, 2026-11-22 17:20:18 +0100, HEAD 62777bc (`.scratch/compose/k14-k17.log`): sista raderna ` Network grannbo_default Removing`, ` Network grannbo_default Removed` och `EXIT=0`. Hela utdatan står i blocket "K14-K17 efter D63" under tabellen. |
 | K18 | Kodarna i `ffmpeg-static` (från `web/`, efter att paketet installerats): `timeout 60 node -e "require('child_process').spawnSync(require('ffmpeg-static'),['-hide_banner','-encoders'],{stdio:'inherit'})"` | Systemets ffmpeg: körd av koordinatorn 2026-11-20, `ffmpeg -version` gav `ffmpeg: command not found`. Därför används `ffmpeg-static` (F7). Kommandot till vänster är okört och körs före 1.12. Utdatan ska innehålla `libvpx-vp9`, `libx264` och `libaom-av1` eller `libsvtav1`; annars lämnas det tillbaka till arkitekten. |
 | K19 | Finns Chrome: `Test-Path "C:\Program Files\Google\Chrome\Application\chrome.exe"` | Kontrollerad av koordinatorn 2026-11-20: Chrome finns på `C:\Program Files\Google\Chrome\Application\chrome.exe`. Playwright använder `channel: 'chrome'`. |
 | K20 | `git check-ignore -v <fil>` per fil i avsnitt 10 | Körd av byggaren 2026-11-20 i 1.2 (P1, commit 6b6ecde). Alla 14 filer som ska ignoreras gav exit 0, bland dem `LARDOMAR.arkiv.md`, `PROMPT-grannbo.md` och `.claude/x`. `LARDOMAR.md` och `.env.example` gav exit 1. `git status --short --ignored` efter sista commit visade bara `!! LARDOMAR.arkiv.md` och `!! PROMPT-grannbo.md`. |
 | K21 | Längd och strömmar (från `web/`): `timeout 120 node -e "require('child_process').spawnSync(require('ffmpeg-static'),['-hide_banner','-i',process.argv[1],'-f','null','-'],{stdio:'inherit'})" public/media/hero-drone.<ext>` | Okörd. Körs i 1.12 för `webm` och `mp4`. Utdatan ska visa `Duration` mellan 10 och 20 s och ingen rad `Stream ... Audio`. (ffprobe ingår inte i `ffmpeg-static`.) |
-| K22 | `npm run media:placeholders` | Okörd. Körs i 1.12 (hero-filerna), 1.14 (lokalbilderna) och 1.21 (`og-image.jpg`). || K23 | Kontrastkvoter för basfärgerna, WCAG-formeln i Node | Uträknade av koordinatorn 2026-11-20: `#E38B5C`/`#F4F6F9` = 2.39; `#E38B5C`/`#1B2A41` = 5.58; `#9A4A28`/`#F4F6F9` = 5.73; `#1B2A41`/`#F4F6F9` = 13.34; `#475569`/`#F4F6F9` = 7.00. Avrundade till två decimaler; ingen av dem ligger nära en gräns. Testet `tokens-contrast.test.ts` räknade om dem oavrundade i 1.7 (par X1, T19, T8, T1, T3). Byggarens körning i en kopia, 1.7-förstudien 2026-11-20: T18 5.483893 med oavrundad komposition (4.2 föreskriver avrundad). Byggarens körning i 1.7 (2026-11-20, commit 1ac1aef), oavrundade kvoter med avrundad komposition för T18 och N5: T1 13.339238, T2 14.441736, T3 6.999177, T4 7.577664, T5 14.441736, T6 11.460345, T7 5.579852, T8 5.731660, T9 6.205386, T10 5.303341, T11 11.629390, T12 9.460660, T13 6.037486, T14 6.536489, T15 5.384014, T16 5.466669, T17 14.441736, T18 5.484144, T19 5.579852; N1 3.794712, N2 3.505020, N3 13.339238, N4 5.579852, N5 5.484144; X1 2.390608. `composite` gav `{r:95,g:106,b:122}` för `overlay` över vitt. Varje T-par låg på ≥ 4,5, varje N-par på ≥ 3 och X1 under 3. |
+| K22 | `npm run media:placeholders` | Okörd. Körs i 1.12 (hero-filerna), 1.14 (lokalbilderna) och 1.21 (`og-image.jpg`). |
+| K23 | Kontrastkvoter för basfärgerna, WCAG-formeln i Node | Uträknade av koordinatorn 2026-11-20: `#E38B5C`/`#F4F6F9` = 2.39; `#E38B5C`/`#1B2A41` = 5.58; `#9A4A28`/`#F4F6F9` = 5.73; `#1B2A41`/`#F4F6F9` = 13.34; `#475569`/`#F4F6F9` = 7.00. Avrundade till två decimaler; ingen av dem ligger nära en gräns. Testet `tokens-contrast.test.ts` räknade om dem oavrundade i 1.7 (par X1, T19, T8, T1, T3). Byggarens körning i en kopia, 1.7-förstudien 2026-11-20: T18 5.483893 med oavrundad komposition (4.2 föreskriver avrundad). Byggarens körning i 1.7 (2026-11-20, commit 1ac1aef), oavrundade kvoter med avrundad komposition för T18 och N5: T1 13.339238, T2 14.441736, T3 6.999177, T4 7.577664, T5 14.441736, T6 11.460345, T7 5.579852, T8 5.731660, T9 6.205386, T10 5.303341, T11 11.629390, T12 9.460660, T13 6.037486, T14 6.536489, T15 5.384014, T16 5.466669, T17 14.441736, T18 5.484144, T19 5.579852; N1 3.794712, N2 3.505020, N3 13.339238, N4 5.579852, N5 5.484144; X1 2.390608. `composite` gav `{r:95,g:106,b:122}` för `overlay` över vitt. Varje T-par låg på ≥ 4,5, varje N-par på ≥ 3 och X1 under 3. |
 | K24-K26 | `dev`, `preview` och `format` med kontrollerna i 5.1 | Körda av byggaren 2026-11-20 i 1.5: K25 gav 200 och K26 EXIT=0. K24 gav 200 på port 5174 med `--strictPort`, eftersom 5173 var upptagen av en annan process; koordinatorn godtog det som belägg, och K24 skrivs sedan dess med `<ledig port>` (5.1). |
 | K27 | Typkontrollens täckning: sonden `export const typeErrProbe: number = 'text';` per fall i `.scratch/tc`, sedan `timeout 600 npm run build` (5.1, "Beviset i 1.7") | Körd av byggaren i en kopia i 1.7-förstudien 2026-11-20: EXIT=2 med `TS2322` för vart och ett av `src/`, `tests/`, `e2e/`, `vite.config.ts` och `playwright.config.ts`. Körd igen av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i en kopia av de incheckade filerna: EXIT=2 med `TS2322` för vart och ett av `src/`, `tests/`, `e2e/`, `vite.config.ts` och `playwright.config.ts`, och EXIT=0 utan sond. Krav: EXIT≠0 och `TS2322` med filens sökväg för varje fall. Granskarens körning i P3 (före ändringen): sonden i `tests/typeerr.test.ts` gav EXIT=0 i K8, K10 och K11 (LARDOMAR.md, posten om P3). |
 | K28 | Lint av `.mjs`: `scripts/probe.mjs` i `.scratch/tc`, sedan `timeout 300 npm run lint` (5.1, "Beviset i 1.7") | Körd av byggaren i en kopia i 1.7-förstudien 2026-11-20: EXIT=1 med `no-unused-vars` och 0 träffar på `no-undef`. Mutationen `globals: {}` gav `no-undef` för `console` och `process`, EXIT=1. Körd igen av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i en kopia av de incheckade filerna: EXIT=1 med `no-unused-vars` och 0 träffar på `no-undef`; utan sond gav lint EXIT=0. Krav: EXIT≠0, `no-unused-vars` i utdatan och inget `no-undef`. |
 | K29 | `npm run test:coverage -- --coverage.include=<fil> ...` (5.1, "Täckning, K29") | Efter 1.7 fanns varken paketet eller skriptet. Körd av byggaren 2026-11-20 i 1.8 (commit e5237ad) för `tests/support/contrast.ts` och `src/components/brand/Logo.tsx` (D54), två gånger. Sista körningen (`.scratch/logo/k29-final.log`): `Test Files  6 passed (6)`, `Tests  123 passed (123)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (49/49), Functions 100% (10/10), Lines 100% (68/68). Första körningen gav samma täckning med 122 test. Ingen otäckt rad fanns att avgöra. Loggen innehåller inte exitkoden, och utdatan från `npm view` och `npm install` för paketet (5.1) finns inte i underlaget; båda redovisas när K29 körs igen efter `setup.ts` från 1.8 (5.1, D60). |
+| K30 | K16 mot stoppad stack (5.1, D63) | Körd av byggaren 2026-11-22 efter D63, mot HEAD 62777bc enligt koordinatorn; `.scratch/compose/k30.log` har ingen rad med datum eller HEAD. Sista raden `K30 EXIT=28 SEKUNDER=38`. Loggen har 13 rader som börjar med `curl: (`, alla `curl: (28) Connection timed out after <n> milliseconds` med `<n>` mellan 2002 och 2014, och 0 rader `Terminated`. Den sista `curl: (`-raden har `(28)`, samma som EXIT. Kraven i 5.1 är uppfyllda. Utdatan står ordagrant i blocket "K30 efter D63" under tabellen. |
 | - | Typsnittspaketen | Kontrollerade av byggaren i en kopia i 1.7-förstudien 2026-11-20: `@fontsource-variable/fraunces` 5.3.0 och `@fontsource-variable/inter` 5.3.0, båda med licens `OFL-1.1` och `font-family` `'Fraunces Variable'` respektive `'Inter Variable'`. Alla `url()` i paketens CSS pekade på lokala `./files/*.woff2`; sökningen efter `http` gav 0 träffar. Kontrollerade av byggaren i 1.7 (2026-11-20, commit 1ac1aef): `npm view` gav version 5.3.0 och licens `OFL-1.1` för båda paketen; `./index.css` exporteras via mönstret `"./*.css"`; `prettier --check` på `tokens.css`, `index.css` och `main.tsx`, maskinellt utdragna ur 4.6, gav EXIT=0. `font-family` ingick inte i byggarens redovisning i 1.7; arkitekten läste 2026-11-20 de installerade `web/node_modules/@fontsource-variable/fraunces/index.css` och `.../inter/index.css`: första `@font-face` har `font-family: 'Fraunces Variable';` respektive `font-family: 'Inter Variable';`, och båda paketens `package.json` har `"version": "5.3.0"`, `"license": "OFL-1.1"` och exporten `"./*.css"`. |
 | - | Spärren mot externa typsnittsvärdar, M1–M3 (4.3) | Körda av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i kopian `.scratch/tc`, en i taget: M1, M2 och M3 gav alla EXIT=1 i K11, och varje gång var `fonts-local.test.ts` den enda fallerade testfilen. |
 | - | Låsta webbversioner | Låsta av byggaren 2026-11-20 i 1.5 (`--save-exact`): react och react-dom 19.3.1, vite 8.3.8, @vitejs/plugin-react 6.3.0, typescript 6.0.3, tailwindcss och @tailwindcss/vite 4.3.5, eslint och @eslint/js 9.39.5, typescript-eslint 8.73.0, eslint-plugin-react-hooks 7.1.1, eslint-plugin-react-refresh 0.5.8, eslint-plugin-jsx-a11y 6.10.2, globals 17.14.0, eslint-config-prettier 10.1.8, prettier 3.10.1, vitest 5.1.1, jsdom 31.0.1, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/user-event 14.6.13, @testing-library/jest-dom 8.0.0, @types/react och @types/react-dom 19.3.0, @types/node 24.19.2. Låsta av byggaren 2026-11-20 i 1.8 (commit e5237ad, `web/package.json`): @playwright/test 1.65.1 (D56) och @vitest/coverage-v8 5.1.1 (D54). |
 | - | Logotypen, 1.8 (4.5) | Commit e5237ad (2026-11-20). Commitmeddelandet säger att märket mättes i den inbäddade JPEG:en (1560x1080) och att färgerna kontrollerades mot PNG:n. Måttabellen, skalan, Playwright-jämförelsen mot JPEG:en, färgjämförelsen mot PNG:n och `Get-FileHash` för `docs/brand/` (avsnitt 1) står inte här; de finns inte i underlaget arkitekten läste 2026-11-20. Mutationer enligt `.scratch/mutations.log`: L1-L18, G1-G6 och C1-C4 gav alla EXIT=1 med `Logo.test.tsx` eller `logo-colors.test.ts` som fallerad fil; C5 avbröts med `ANKARE GER 0 TRÄFFAR`. |
-| - | `*.pdf binary` i `.gitattributes` (avsnitt 10, D57) | Okörd. Raden saknades i `.gitattributes` efter commit e5237ad (arkitekten läste filen 2026-11-20). |
+| - | `*.pdf binary` i `.gitattributes` (avsnitt 10, D57) | Raden saknades i `.gitattributes` efter commit e5237ad (arkitekten läste filen 2026-11-20). Raden lades till i commit cca8e39 (enligt koordinatorn). Arkitekten läste filen 2026-11-22: `*.pdf binary` står sist i filen, på rad 12. Okört: kontrollkommandona i avsnitt 10 (`git ls-files --eol` och `sha256sum`); deras utdata finns inte i underlaget. |
 | - | Versionslåsningar | Kontrollerade av byggaren 2026-11-20 med `npm view` och provinstallation: ESLint 10 med `eslint-plugin-jsx-a11y` 6.10.2 gav ERESOLVE, EXIT=1 (D39); `typescript-eslint` 8.73.0 kräver TypeScript `>=4.8.4 <6.1.0` (D40). |
-| - | Docker | Koordinatorn 2026-11-20: inte installerat än. Användaren installerar Docker Desktop själv. Se K14-K17. |
+| - | Docker | 2026-11-20 fanns Docker inte (koordinatorn). Användaren installerade Docker Desktop själv (A12). 2026-11-22 gav `docker --version` utdatan `Docker version 29.9.3, build 5457199` (byggarens körningar 17:02 och 17:20 +0100, blocket "K14-K17 efter D63"). |
 | - | `git remote -v` | Koordinatorn 2026-11-20: remote `origin` finns och pekar på ett tomt GitHub-repo (adressen står bara i `docs/decisions.md` F4). `gh` saknas. |
 
 K1, utdata ordagrant (körd av koordinatorn 2026-11-20):
@@ -2235,6 +2351,147 @@ K1, utdata ordagrant (körd av koordinatorn 2026-11-20):
 10.0.302 [C:\Program Files\dotnet\sdk]
 ```
 
+K14-K17 efter D63, utdata ordagrant (`.scratch/compose/k14-k17.log`, körd av
+byggaren efter beviset för K16):
+
+```
+DATUM: 2026-11-22 17:20:18 +0100
+HEAD: 62777bc0eb090351ee848cf23f682d45d43a6ab2
+DOCKER: Docker version 29.9.3, build 5457199
+$ K14
+EXIT=0
+$ K15
+ Image grannbo-api Building 
+#1 [internal] load local bake definitions
+#1 reading from stdin 531B 0.0s done
+#1 DONE 0.0s
+
+#2 [internal] load build definition from Dockerfile
+#2 transferring dockerfile: 956B done
+#2 DONE 0.0s
+
+#3 [internal] load metadata for mcr.microsoft.com/dotnet/aspnet:10.0
+#3 DONE 0.0s
+
+#4 [internal] load metadata for mcr.microsoft.com/dotnet/sdk:10.0
+#4 DONE 0.1s
+
+#5 [internal] load .dockerignore
+#5 transferring context: 68B done
+#5 DONE 0.0s
+
+#6 [stage-1 1/3] FROM mcr.microsoft.com/dotnet/aspnet:10.0@sha256:12b1135f5f8b3c0a214f2a680ff2033dff4f684f445d6c697d9524ceeb303586
+#6 resolve mcr.microsoft.com/dotnet/aspnet:10.0@sha256:12b1135f5f8b3c0a214f2a680ff2033dff4f684f445d6c697d9524ceeb303586 0.0s done
+#6 DONE 0.0s
+
+#7 [build  1/10] FROM mcr.microsoft.com/dotnet/sdk:10.0@sha256:bef136a371963aaa46ec97882845ef6f54dec15728bb4b128b1c2a400ffbc9b4
+#7 resolve mcr.microsoft.com/dotnet/sdk:10.0@sha256:bef136a371963aaa46ec97882845ef6f54dec15728bb4b128b1c2a400ffbc9b4 0.0s done
+#7 DONE 0.0s
+
+#8 [internal] load build context
+#8 transferring context: 1.12kB done
+#8 DONE 0.0s
+
+#9 [build  9/10] COPY src/ src/
+#9 CACHED
+
+#10 [build  7/10] COPY src/Grannbo.Api/Grannbo.Api.csproj src/Grannbo.Api/packages.lock.json src/Grannbo.Api/
+#10 CACHED
+
+#11 [build 10/10] RUN dotnet publish src/Grannbo.Api/Grannbo.Api.csproj -c Release -o /app/publish --no-restore
+#11 CACHED
+
+#12 [build  5/10] COPY src/Grannbo.Application/Grannbo.Application.csproj src/Grannbo.Application/packages.lock.json src/Grannbo.Application/
+#12 CACHED
+
+#13 [build  2/10] WORKDIR /src
+#13 CACHED
+
+#14 [build  6/10] COPY src/Grannbo.Infrastructure/Grannbo.Infrastructure.csproj src/Grannbo.Infrastructure/packages.lock.json src/Grannbo.Infrastructure/
+#14 CACHED
+
+#15 [build  8/10] RUN dotnet restore src/Grannbo.Api/Grannbo.Api.csproj --locked-mode
+#15 CACHED
+
+#16 [stage-1 2/3] WORKDIR /app
+#16 CACHED
+
+#17 [build  3/10] COPY global.json Directory.Build.props Directory.Packages.props ./
+#17 CACHED
+
+#18 [build  4/10] COPY src/Grannbo.Domain/Grannbo.Domain.csproj src/Grannbo.Domain/packages.lock.json src/Grannbo.Domain/
+#18 CACHED
+
+#19 [stage-1 3/3] COPY --from=build /app/publish .
+#19 CACHED
+
+#20 exporting to image
+#20 exporting layers done
+#20 exporting manifest sha256:44b543eef840f7c87a5fd4dfcb343069f680a03681e2d72684c8270f8480312a done
+#20 exporting config sha256:675b0a40a026e155dff2f826b9db75a0a36e3a17c592ce7945bc9b2b65660189 done
+#20 exporting attestation manifest sha256:a0235196572d36917edd24e7847dcfadbb3ac5a23afa0593a6dfb3fb3ad723f3 0.0s done
+#20 exporting manifest list sha256:1b8063831078db3f0b1478d0cd5e02a36c6789a68d7f7bb43ce5ea689a9f53da
+#20 exporting manifest list sha256:1b8063831078db3f0b1478d0cd5e02a36c6789a68d7f7bb43ce5ea689a9f53da 0.0s done
+#20 naming to docker.io/library/grannbo-api:latest done
+#20 unpacking to docker.io/library/grannbo-api:latest done
+#20 DONE 0.1s
+
+#21 resolving provenance for metadata file
+#21 DONE 0.0s
+ Image grannbo-api Built 
+ Network grannbo_default Creating 
+ Network grannbo_default Creating 
+ Network grannbo_default Created 
+ Network grannbo_default Created 
+ Container grannbo-db-1 Creating 
+ Container grannbo-db-1 Created 
+ Container grannbo-api-1 Creating 
+ Container grannbo-api-1 Created 
+ Container grannbo-db-1 Starting 
+ Container grannbo-db-1 Started 
+ Container grannbo-db-1 Waiting 
+ Container grannbo-db-1 Healthy 
+ Container grannbo-api-1 Starting 
+ Container grannbo-api-1 Started 
+EXIT=0
+$ K16
+Healthycurl: (52) Empty reply from server
+
+EXIT=0
+$ K17
+ Container grannbo-api-1 Stopping 
+ Container grannbo-api-1 Stopped 
+ Container grannbo-api-1 Removing 
+ Container grannbo-api-1 Removed 
+ Container grannbo-db-1 Stopping 
+ Container grannbo-db-1 Stopped 
+ Container grannbo-db-1 Removing 
+ Container grannbo-db-1 Removed 
+ Network grannbo_default Removing 
+ Network grannbo_default Removed 
+EXIT=0
+```
+
+K30 efter D63, utdata ordagrant (`.scratch/compose/k30.log`):
+
+```
+curl: (28) Connection timed out after 2003 milliseconds
+curl: (28) Connection timed out after 2011 milliseconds
+curl: (28) Connection timed out after 2014 milliseconds
+curl: (28) Connection timed out after 2009 milliseconds
+curl: (28) Connection timed out after 2011 milliseconds
+curl: (28) Connection timed out after 2010 milliseconds
+curl: (28) Connection timed out after 2002 milliseconds
+curl: (28) Connection timed out after 2013 milliseconds
+curl: (28) Connection timed out after 2011 milliseconds
+curl: (28) Connection timed out after 2005 milliseconds
+curl: (28) Connection timed out after 2011 milliseconds
+curl: (28) Connection timed out after 2006 milliseconds
+curl: (28) Connection timed out after 2004 milliseconds
+
+K30 EXIT=28 SEKUNDER=38
+```
+
 ## 13. Öppna frågor som den här filen väcker
 
 Inga öppna frågor för Fas 1. F1, F2 och F4-F8 i `docs/decisions.md` är
@@ -2242,10 +2499,13 @@ besvarade och inarbetade: F1 i 7.8, F2 och A13 i 4.5, F4 och F8 i avsnitt 10,
 F5 i 4.3, F6 i 7.6, F7 i avsnitt 8.
 
 Kvar är förutsättningar som inte är öppna frågor:
-- Docker (A12): användaren installerar Docker Desktop själv. Det strider inte
-  mot F7, som bara gällde ffmpeg. Docker behövs för K14-K17 i 1.4. Finns Docker
-  inte när 1.3 är klar blir 1.4 ett eget paket, P2b, och P3 får starta under
-  tiden (`docs/plan.md`, "Arbetsgång").
+- Docker (A12): användaren installerade Docker Desktop själv. Det stred inte
+  mot F7, som bara gällde ffmpeg. Docker fanns inte när 1.3 var klar, så 1.4
+  blev ett eget paket, P2b, och P3 startade under tiden (`docs/plan.md`,
+  "Arbetsgång"). 2026-11-22 var Docker installerat, version 29.9.3 enligt
+  `docker --version` (avsnitt 12). K14-K17 och beviset för K16 kördes efter
+  D61 med EXIT=0. Efter D63 kördes beviset, K14-K17 och K30 om, och alla
+  krav i 5.1 var uppfyllda (avsnitt 12).
 - Kodarna i `ffmpeg-static` (K18) är okontrollerade. Fallerar kontrollen lämnas
   det tillbaka till arkitekten. (Frågan om `dotnet format` och `.slnx` stängdes
   i 1.3, se K5.)
@@ -2643,3 +2903,70 @@ Kvar är förutsättningar som inte är öppna frågor:
   ja, LARDOMAR.md: "Skriv ingen tredje kopia av ett mönster eller en
   hjälpare; gör en gemensam." och "När en ny funktion tar över en gammal tas
   den gamla bort i samma paket")
+- D61: K16 försöker själv igen: `curl.exe -fsS --retry 30 --retry-delay 1
+  --retry-all-errors` inom `timeout 60` (5.1). K15 är oförändrad, och `api`
+  får ingen `healthcheck`. Skäl: `up -d` returnerar innan API:t svarar, och
+  K16 gav EXIT=52 i 5 av 5 körningar direkt efter K15 (granskaren,
+  2026-11-22). Med retry i K16 behövs ingen kodändring: `api/Dockerfile` och
+  `docker-compose.yml` är oförändrade. `--retry-all-errors` gör att alla fel ger
+  ett nytt försök, också `(52)` och `(7)`, utan att arkitekten behöver avgöra
+  vilka fel `--retry` ensamt räknar som tillfälliga. Kravet att K16 ska klara fem
+  körningar i rad direkt efter K15 står som "Beviset för K16" i 5.1. Kommandot
+  skrevs efter lärdomens egen form innan det var kört. Byggaren körde det
+  2026-11-22: beviset gav fem `EXIT=0`, och varje gång misslyckades första
+  försöket med `(52)` innan retry gav `Healthy` (avsnitt 12). Kriteriet i 5.1
+  skrevs därefter om, så att det beskriver den utdatan: `Healthy` saknar
+  radbrytning, och curls felrad hamnar på samma rad. K16-kommandot ändrades
+  inte, så beviset behövde inte köras om. (Antalet försök och tidsgränserna
+  ändrades sedan i D63; "högst 30 gånger inom `timeout 60`" stämde inte.) Bortvalt: en
+  `healthcheck` på `api` med `docker compose up -d --build --wait` i K15.
+  `mcr.microsoft.com/dotnet/aspnet:10.0` har inte säkert `curl` eller `wget`.
+  Då skulle imagen behöva ett extra paket (ett beroende till), eller API:t
+  behöva ett eget kontrollkommando i koden (kod som bara finns för
+  kontrollen). Bägge är större ändringar än en flagga i K16. (påverkat av
+  lärdom: ja, LARDOMAR.md 2026-11-22: "Ett kontrollkommando som anropar en
+  tjänst som just startats ska själv försöka igen inom sin tidsgräns" och
+  "det körs fem gånger i rad direkt efter startkommandot med EXIT=0 varje
+  gång")
+- D62: 5.3 består av de incheckade filerna ordagrant, som kodblock, i stället
+  för en beskrivning i löptext. CI bygger inte Docker-imagen i Fas 1. Ett nytt
+  projekt under `api/src/` täcks av regeln i 5.3. Skäl: löptexten i 5.3
+  föreskrev `ports` som sträng, vilket Compose avvisar (EXIT=1), och två
+  beskrivningar av samma fil kan säga olika saker. Den fasta `COPY`-listan
+  kan bara bli fel genom att ett projekt läggs till. Det kräver redan en ändring
+  av tabellen i 5.2, eftersom `ProjectReferenceTests` jämför mängden
+  `.csproj` exakt med den (K6, i CI). Regeln knyter `COPY`-raden och K15 till
+  den ändringen. Fas 1 lägger inte till något projekt. Bortvalt: ett jobb i
+  `ci.yml` som kör `docker build` (ändrar vad 1.6 levererar och därmed planen,
+  och är ett nytt okört kommando för ett fall som inte inträffar i Fas 1); att
+  kopiera `src/` före restore (ger inget cachat restore-lager); ett test som
+  läser Dockerfilen (kod för ett fall som regeln redan fångar). (påverkat av
+  lärdom: ja, LARDOMAR.md 2026-11-22: "YAML/JSON-konfiguration i specen skrivs
+  som ett block som har klarat `docker compose config --quiet`" och
+  LARDOMAR.md 2026-11-20: "två facit för samma sak i ARKITEKTUR.md")
+- D63: K16 får `--connect-timeout 2 --max-time 3 --retry 12 --retry-delay 1
+  --retry-all-errors`, och yttre gränsen `timeout 60` är oförändrad. Den nya
+  kontrollen K30 kör samma curl-anrop en gång mot stoppad stack. Skäl: med
+  D61:s `--retry 30` utan gräns per försök tog ett vägrat försök 2232 ms på
+  Windows, och mot stoppad stack avbröt `timeout` K16 efter 61 s med
+  `Terminated`, EXIT=124, utan curls eget fel (granskaren, 2026-11-22).
+  Räkningen: ett försök tar högst 3 s, eftersom `--max-time` gäller hela
+  försöket och anslutningen avbryts efter 2 s. Det uppmätta vägrade försöket
+  (2232 ms) blir då högst 2 s. 13 försök × 3 s + 12 väntor × 1 s = 51 s < 60 s.
+  Det lämnar 9 s för bash och `.env`. Det lyckade fallet behöver mindre:
+  API:t svarade efter ungefär 0,4 s, och i k16-x5.log räckte andra försöket
+  alla fem gångerna. `--max-time 3` gör också att ett försök som ansluter men
+  aldrig får svar avbryts. Kommandot skrevs in okört. Byggaren körde om
+  beviset för K16 (5/5), K14-K17 och K30 2026-11-22 mot HEAD 62777bc, och
+  alla krav i 5.1 var uppfyllda. Beviset gav fem `EXIT=0`, och K14-K17 gav
+  EXIT=0 var. K30 gav `K30 EXIT=28 SEKUNDER=38` med 13 rader
+  `curl: (28) Connection timed out after <n> milliseconds` (<n> 2002-2014),
+  alltså 13 försök på 38 s, inom räkningens 51 s. Utfallen står i avsnitt 12,
+  en rad per K-id. Bortvalt: en längre yttre gräns med kvar `--retry 30` (räkningen
+  hade ändå krävt en gräns per försök, eftersom ett försök utan `--max-time`
+  kan hänga till `timeout`); `--retry-max-time` (begränsar när ett nytt försök
+  får starta, inte hur länge det sista pågår, så räkningen blir inte sluten
+  utan `--max-time`). (påverkat av lärdom: ja, LARDOMAR.md 2026-11-22: "mät
+  tiden för ett misslyckat försök mot en stoppad tjänst, kräv att
+  (försökstid + väntetid) × antal försök är mindre än den yttre gränsen, och
+  kör kommandot en gång mot stoppad tjänst")
