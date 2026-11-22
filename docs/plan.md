@@ -27,8 +27,14 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
   Playwright installeras i 1.8. Kraven i 1.12 gäller bara herons egna filer.
 - **"Varje förutsättning som kräver att något installeras eller att användaren
   gör något skrivs som en F-fråga ... och planen anger vad som händer med
-  paketordningen."** Docker är redan besvarat (A12). Paketordningen tills
-  Docker finns står under "Arbetsgång".
+  paketordningen."** Docker besvarades i A12. Docker fanns inte när 1.3 blev
+  klar, och paketordningen som då gällde står under "Arbetsgång". Docker
+  Desktop 29.9.3 fanns 2026-11-22.
+- **"det körs fem gånger i rad direkt efter startkommandot med EXIT=0 varje
+  gång"** och **"En uppgift med K-kommandon lämnas till granskaren först när
+  avsnitt 12 har en rad per K-id med datum, commit, sista körningens utdata och
+  `EXIT=<kod>` ordagrant"** (posterna om P2b, 2026-11-22). Gäller 1.4 och är
+  skälet till dess "Klar när".
 - **"Repo-URL:en får bara stå i `docs/decisions.md` F4."** Lokala sökvägar med
   användarnamn skrivs aldrig i en fil som kan checkas in. Det följer av
   posten om användarnamn.
@@ -46,11 +52,20 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
   arbetspaket, inte efter varje commit. Skälet är att uppgifterna i ett paket
   hör ihop och bara kan bedömas tillsammans. Nästa paket startar först när
   granskarens skriftliga besked finns.
-- **Beslut (Docker, A12):** Användaren installerar Docker Desktop själv. Finns
-  Docker inte när 1.3 är klar granskas 1.3 ensam som P2. 1.4 blir då ett eget
-  paket, P2b, som körs och granskas direkt när Docker är installerat. Under
-  tiden får P3 och senare paket starta. 1.4 bockas inte av förrän
-  `docker compose up` har körts.
+- **Beslut (Docker, A12):** Användaren installerar Docker Desktop själv. Docker
+  fanns inte när 1.3 blev klar (koordinatorn 2026-11-20), så 1.3 blev ensam
+  P2, och 1.4 blev ett eget paket, P2b. P3 och senare paket startade under
+  tiden. Docker Desktop 29.9.3 fanns 2026-11-22 (`docs/ARKITEKTUR.md`
+  avsnitt 12). 1.4 byggdes i commit 62777bc (2026-11-22) och godkändes inte
+  i första granskningen. K16 gav EXIT=52 i 5 av 5 körningar direkt efter K15,
+  och K16 ändrades därefter (D61). Med D61:s kommando gav beviset för K16 fem
+  `EXIT=0` av fem. Omgranskningen visade sedan att omförsöken i K16 inte
+  rymdes i den yttre tidsgränsen. K16 ändrades då igen, och kontrollen K30
+  lades till (D63). Med K16 från D63 kördes beviset för K16, K14–K17 och K30
+  om 2026-11-22, både av byggaren och av granskaren, med samma utfall:
+  beviset gav fem `EXIT=0` av fem, K14–K17 gav EXIT=0 var, och K30 gav
+  EXIT=28 efter 38 s (`docs/ARKITEKTUR.md` avsnitt 12). Granskaren godkände
+  1.4 (P2b) 2026-11-22, och 1.4 bockades av.
 - Efter varje fas stannar vi och sammanfattar. Användaren godkänner innan
   nästa fas planeras i detalj.
 
@@ -91,7 +106,7 @@ Uppgifterna körs i tabellens ordning. 1.5b har samma namn som i
 | 1.2 | [x] | `.gitignore` (.NET, Node, `.env`, user-secrets, certifikat, katalog för utredningsskript) och `.env.example`. | Byggare | Fejkade filer av varje ignorerad sort syns inte i `git status`. `.env.example` innehåller bara namn och platshållare. Commit gjord. |
 | **P2** | | **Backend-skelett och Compose** (se beslutet om Docker) | | |
 | 1.3 | [x] | Minimalt .NET 10-lösningsskelett med projekten Domain, Application, Infrastructure och Api enligt Clean Architecture, ett hälsoendpoint och ett xUnit-test för det. | Byggare | Bygge och test ger exit 0 (utdata inklistrad). Projektreferenserna går bara inåt. Commit gjord. |
-| 1.4 | [ ] | `docker-compose.yml` med PostgreSQL och API. Kräver att användaren har installerat Docker Desktop (A12). | Byggare | `docker compose up` har körts. Båda tjänsterna startar, och hälsoendpointen svarar via Compose (utdata inklistrad). Inga hemligheter i filen, bara variabler från `.env`. Commit gjord. |
+| 1.4 | [x] | `api/Dockerfile`, `api/.dockerignore` och `docker-compose.yml` med PostgreSQL och API enligt `docs/ARKITEKTUR.md` 5.3 (P2b). Användaren installerade Docker Desktop (A12), version 29.9.3 fanns 2026-11-22. Byggd i commit 62777bc (2026-11-22) och inte godkänd i första granskningen: K16 gav EXIT=52 i 5 av 5 körningar direkt efter K15, och K16 ändrades därefter (D61). Med D61:s kommando gav beviset för K16 fem `EXIT=0` av fem. Omgranskningen visade att omförsöken i K16 inte rymdes i den yttre tidsgränsen, och K16 ändrades igen, med den nya kontrollen K30 (D63). Med K16 från D63 kördes beviset för K16, K14–K17 och K30 om 2026-11-22, av byggaren och av granskaren, med samma utfall: beviset gav fem `EXIT=0` av fem, K14–K17 gav EXIT=0 var, och K30 gav EXIT=28 efter 38 s. Granskaren godkände 1.4 2026-11-22. | Byggare | Kraven i "Beviset för K16" och i K30 ("Kontrollen av K16 mot stoppad stack") i `docs/ARKITEKTUR.md` 5.1 (D61, D63) är uppfyllda med K16 från D63. K14, K15, K16, K17 och K30 har körts en gång var enligt 5.1, och varje körnings utdata och `EXIT=<kod>` står ordagrant på en egen rad per K-id i avsnitt 12. Inga hemligheter i filen, bara variabler från `.env`. Commit gjord. |
 | **P3** | | **Webbgrund och CI** | | |
 | 1.5 | [x] | Webben: Vite + React + TypeScript + Tailwind, lint, Vitest och Testing Library. Ingångspunkten `main.tsx` och `App` med ett första test. | Byggare | `build`, `lint` och `test` ger exit 0 (utdata inklistrad). Commit gjord. |
 | 1.6 | [x] | GitHub Actions CI: bygg, lint och test för `/api` och `/web` på varje PR. | Byggare | Ett körningsresultat från GitHub är grönt (fjärrepot enligt F4). Commit gjord. |
@@ -136,10 +151,15 @@ Uppgifterna körs i tabellens ordning. 1.5b har samma namn som i
 
 ## Risker
 
-- **Docker hinner inte installeras före 1.4.** Då gäller beslutet under
-  "Arbetsgång": 1.4 blir ett eget paket, P2b, och Fas 1 kan inte bli klar
-  förrän det är godkänt. När 1.3 blev klar fanns Docker inte (koordinatorn
-  2026-11-20, `docs/ARKITEKTUR.md` avsnitt 12), och P3 startade före 1.4.
+- **Docker installerades inte före 1.4.** Det inträffade: när 1.3 blev klar
+  fanns Docker inte (koordinatorn 2026-11-20, `docs/ARKITEKTUR.md` avsnitt 12),
+  1.4 blev ett eget paket, P2b, och P3 startade före 1.4. Docker Desktop
+  29.9.3 fanns 2026-11-22, och granskaren godkände P2b 2026-11-22.
+- **Beviset för K16 kunde ge färre än fem `EXIT=0` trots omförsöken i D61.**
+  Ändringen i D61 var okörd när den skrevs in. Det inträffade inte: beviset
+  gav fem `EXIT=0` av fem 2026-11-22, både i byggarens körning
+  (`docs/ARKITEKTUR.md` avsnitt 12) och i granskarens. Med K16 från D63 gav
+  beviset också fem `EXIT=0` av fem.
 - **Kodarna i `ffmpeg-static` saknas (K18 i `docs/ARKITEKTUR.md`).** Då blockeras
   1.12. Vi märker det i kontrollen före 1.12, och det lämnas då tillbaka till
   arkitekten.
