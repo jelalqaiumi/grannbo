@@ -7,7 +7,7 @@ export interface LogoProps {
   className?: string;
 }
 
-const TAGLINE = 'Bokningssystem för fastigheter och föreningar';
+const TAGLINE = 'Bokning för föreningar och fastigheter';
 
 export function Logo({
   variant = 'full',

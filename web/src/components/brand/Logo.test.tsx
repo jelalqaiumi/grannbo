@@ -68,7 +68,7 @@ describe('Logo', () => {
     const { container } = render(<Logo withTagline />);
     expect(hiddenTexts(container)).toEqual([
       'Grannbo',
-      'Bokningssystem för fastigheter och föreningar',
+      'Bokning för föreningar och fastigheter',
     ]);
   });
 

@@ -7,7 +7,10 @@
 // Det spärren inte fångar: färger i andra former än hex (rgb(), hsl(),
 // färgnamn som fill="red", currentColor); hex som byggs ihop av delar vid
 // körning. Den fångar för mycket i ett fall: ett ankare som bara består av
-// hex-tecken (t.ex. href="#add") räknas också som en hex-färg.
+// hex-tecken (t.ex. href="#add") räknas också som en hex-färg. Hex som följs
+// direkt av en bokstav, en siffra eller _ (t.ex. #1b2a41z, eller fler än åtta
+// hex-tecken) räknas inte som färg, och därför räknas inte heller ett ankare
+// som börjar med hex-tecken men fortsätter med andra bokstäver (#background).
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { parseHex, readColorTokens } from './support/contrast';
@@ -38,6 +41,8 @@ describe('findHexColors', () => {
     'fill="rgb(27 42 65)"',
     'fill="red"',
     '',
+    'href="#background"',
+    '#123456789',
   ])('finds no hex colour in %s', (text) => {
     expect(findHexColors(text)).toEqual([]);
   });
