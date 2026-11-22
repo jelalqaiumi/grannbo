@@ -153,6 +153,16 @@ byggd kod, git-historik eller något som redan är publicerat.
   Färgvärdena i A1 mättes ur PNG:n.
 - **Svårt att ändra i efterhand:** Nej.
 
+### A14 – Taglinen följer logotypkällan
+- **Datum:** 2026-11-22
+- **Beslut (användarens beslut):** Taglinen är "Bokning för föreningar och
+  fastigheter", ordagrant som i den inbäddade JPEG:en i logotypens PDF.
+  Användaren beslutade 2026-11-22 att källans text gäller. Genomförandet
+  står i `docs/ARKITEKTUR.md` 4.5 och D64.
+- **Skäl:** Texten i specen och koden kom inte från källbilden, och inget
+  beslut motiverade skillnaden.
+- **Svårt att ändra i efterhand:** Nej.
+
 ## Frågor
 
 ### F1 – Namnet i footern

@@ -168,8 +168,9 @@ Regler för strukturen:
 - `docs/brand/logo-source.pdf` är en byte-identisk kopia av `K4 · Rutnätet.pdf`
   och `docs/brand/logo-source.png` av `K4 · Rutnätet@1x.png`, båda på
   användarens skrivbord. Filnamnen i repot är ASCII för att undvika problem med
-  `·` och mellanslag. 1.8 redovisar `Get-FileHash` (SHA256) för källfil och kopia,
-  för båda filerna. Ingen lokal sökväg med användarnamn skrivs i någon fil i
+  `·` och mellanslag. 1.8 redovisar SHA256 för källfil och kopia, för båda
+  filerna, med `sha256sum` (logg `sha256` i 5.1, "Beviset för 1.8, andra
+  varvet", D67). Ingen lokal sökväg med användarnamn skrivs i någon fil i
   repot.
 
 ## 2. Teknikval
@@ -635,8 +636,16 @@ Rubrikskala (Tailwinds standardstorlekar, mobil först):
   Måtten i tabellen är facit för SVG:n; de uppskattas inte på fri hand. Motivet: en
   kalender som ett rutnät 3×4 med två ringar upptill, ett orange hus i rad 2,
   kolumn 2, en ljusgrå ruta längst ned till höger, övriga rutor nattblå;
-  ordmärket "Grannbo" och taglinen "Bokningssystem för fastigheter och
-  föreningar".
+  ordmärket "Grannbo" och taglinen "Bokning för föreningar och
+  fastigheter", ordagrant som i den inbäddade JPEG:en (A14, D64).
+- Taglinen (D64): `Logo.tsx` har konstanten
+  `const TAGLINE = 'Bokning för föreningar och fastigheter';` (ingen punkt
+  i slutet), och testet i `Logo.test.tsx` som heter
+  `shows the tagline verbatim, hidden from screen readers, with withTagline`
+  förväntar sig `['Grannbo', 'Bokning för föreningar och fastigheter']`.
+  Mutation L16: literalen i `TAGLINE` byts mot
+  `'Bokning för fastigheter och föreningar'` (orden omkastade) och ska ge
+  EXIT≠0 med `Logo.test.tsx` bland de fallerade filerna.
 - `web/src/components/brand/Logo.tsx`:
 
 ```ts
@@ -671,6 +680,18 @@ export function Logo(props: LogoProps): JSX.Element;
     tom text); `favicon.svg` ska innehålla minst en hex-färg; filhuvudet har
     avsnittet "Det spärren inte fångar" (andra färgformer än hex, hex som
     byggs vid körning, och att ett ankare av bara hex-tecken räknas som färg).
+    Från 1.8 andra varvet (D65) prövar två fall utan träff `\b`, och de läggs
+    till i listan med fall utan träff (`it.each` med testnamnet
+    `finds no hex colour in %s`):
+    - `'href="#background"'` ger `[]` (utan `\b` blir det `['#bac']`);
+    - `'#123456789'` ger `[]` (utan `\b` blir det `['#12345678']`).
+    Filhuvudets avsnitt "Det spärren inte fångar" får också meningen att hex
+    som följs direkt av en bokstav, en siffra eller `_` (t.ex. `#1b2a41z`,
+    eller fler än åtta hex-tecken) inte räknas som färg, och att ett ankare
+    som börjar med hex-tecken men fortsätter med andra bokstäver
+    (`#background`) därför inte räknas, medan ett ankare av bara hex-tecken
+    (`#add`) fortfarande räknas. Mutationerna av regexen står i 5.1,
+    "Mutationerna i 1.8".
   - `web/src/components/brand/Logo.test.tsx` (jsdom). Testet läser
     `favicon.svg` med Vites `?raw`-import
     (`import faviconSvg from '../../../public/favicon.svg?raw'`), inte med
@@ -709,9 +730,11 @@ export function Logo(props: LogoProps): JSX.Element;
   skärmbild i `.scratch/logo/`, läser den bredvid den extraherade JPEG:en och
   redovisar skillnaderna i form i text. Ordmärket och taglinen är HTML-text i
   `font-heading` (F5) och jämförs inte geometriskt med källbilden; deras texter
-  kontrolleras i `Logo.test.tsx`. Färgkontroll:
-  hex-värdet för varje färgyta i PNG:n (rutor, hus, ljus ruta, ringar,
-  ordmärke) jämförs med token-värdet, och avvikelserna redovisas.
+  skrivs av ordagrant ur JPEG:en, jämförs tecken för tecken med texten i
+  `Logo.tsx` (D64, logg `text` i 5.1) och kontrolleras i `Logo.test.tsx`.
+  Färgkontroll: hex-värdet för varje färgyta i PNG:n (rutor, hus, ljus ruta,
+  ringar, ordmärke, tagline) jämförs med token-värdet, och avvikelserna
+  redovisas (form och regler i 5.1, "Beviset för 1.8, andra varvet").
 - Utfall i 1.8 (commit e5237ad, 2026-11-20): enligt commitmeddelandet mättes
   märket i den inbäddade JPEG:en (1560x1080) och färgerna kontrollerades mot
   PNG:n; måttabellen, skalan och jämförelserna i form och färg står inte i den
@@ -721,6 +744,9 @@ export function Logo(props: LogoProps): JSX.Element;
   `rect`, huset som en `path`. `favicon.svg` använde hex-värdena `#1b2a41`,
   `#e38b5c` och `#c9d2de`, som är tokens `primary-900`, `accent-500` och
   `neutral-300` i 4.6. Favicon-raden i `index.html` lades till enligt 7.10.
+  Körs om i 1.8 andra varvet: måttabellen, skalan, formjämförelsen,
+  färgjämförelsen och SHA256 tas fram enligt 5.1, "Beviset för 1.8, andra
+  varvet" (D67), och arkitekten för in dem här, ordagrant ur loggarna.
 
 ### 4.6 Filerna som 1.7 skapar eller ändrar i `web/src/` (ordagrant)
 
@@ -900,6 +926,33 @@ procentgränser; allt står i skriptet och på kommandoraden.
   otäckt rad (kolumnen `Uncovered Line #s`) skrivs en rad: `<fil>:<rad>` och
   antingen "onåbar, borttagen" eller "oprövad, test skrivet: <testnamn>".
   Därefter körs K29 igen, och den sista körningen redovisas.
+- Antalet mätta filer (D66). EXIT=0 räcker inte: Vitest ger EXIT=0 och
+  `Unknown% ( 0/0 )` när en `--coverage.include` inte matchar någon fil
+  (granskaren, 2026-11-22). Den sista körningen är godkänd först när alla tre
+  villkoren gäller:
+  1. utdatan har raden `No files with missing coverage.`;
+  2. utdatan har raden `<N> files fully covered.`, där `<N>` är antalet
+     `--coverage.include` i kommandot;
+  3. utdatan har ingen träff på `Unknown%` eller `0/0`.
+  Eftersom varje otäckt rad tas bort eller får ett test är den sista
+  körningen helt täckt, och då skriver Vitest 5.1.1 de två raderna (utdata
+  från 1.8 i `.scratch/logo/k29-final.log`: `No files with missing coverage.`
+  och `2 files fully covered.`). Kontrollen körs på K29-loggen (loggformen i
+  "Beviset för 1.8, andra varvet" nedan), från `web/`, med `N` satt till
+  antalet `--coverage.include`:
+
+  ```bash
+  grep -qx 'No files with missing coverage\.' "$LOG" && grep -qx "$N files fully covered\." "$LOG" && ! grep -qE 'Unknown%|0/0' "$LOG"; echo "K29-FILER EXIT=$?" >> "$LOG"
+  ```
+
+  Krav: `K29-FILER EXIT=0` sist i loggen för den sista körningen. Kontrollen
+  prövas en gång medvetet fel: K29 med bara
+  `--coverage.include=src/components/brand/Nope.tsx` och `N=1` ska ge
+  `K29-FILER EXIT=1` (K29 själv ger då EXIT=0). Kontrollen är skriven okörd
+  (D66). Ger den `K29-FILER EXIT=1` på en helt täckt körning (t.ex. för att
+  raderna slutar på CR, eller för att Vitest skriver `1 file fully covered.`
+  när `N=1` i en senare uppgift) ändras den inte på egen hand; den lämnas
+  tillbaka till arkitekten med loggen.
 - 1.8 körde K29 för `src/components/brand/Logo.tsx` och, eftersom den
   skapades i 1.7 före K29, för `tests/support/contrast.ts`, så att hela P4
   mättes före granskningen. Båda filerna var helt täckta, så ingen otäckt rad
@@ -907,6 +960,141 @@ procentgränser; allt står i skriptet och på kommandoraden.
 - Ger `--coverage.include` eller `--coverage.provider` fel i Vitest 5.1.1
   ändras inte skriptet på egen hand; det lämnas tillbaka till arkitekten med
   utdatan. (I 1.8 gav de inget fel; avsnitt 12.)
+
+**Mutationerna i 1.8 (D65).** Körs i en kopia av `web/` under `.scratch/`
+med byggarens skript `.scratch/mutate.mjs`, en mutation i taget mot en ren
+kopia, med `timeout 300 npx vitest run` (K11) per mutation. Listan i
+skriptet:
+- L1-L18 och G1-G6 som i 1.8 (`.scratch/mutate.mjs`), med L16 ändrad enligt
+  4.5 (D64): ankaret är `'Bokning för föreningar och fastigheter'` och
+  ersättningen `'Bokning för fastigheter och föreningar'`.
+- C1-C4 som i 1.8, och C5-C7 oförändrade (C5: `{3,8}` -> `{6}`, C6: flaggorna
+  `gi` -> `g`, C7: `?? []` -> `as string[]`).
+- En mutation per del av `HEX_COLOR` i `tests/logo-colors.test.ts`, ankare
+  `/#[0-9a-f]{3,8}\b/gi`:
+
+  | Id | Ersättning | Fall som ska fälla den |
+  |----|------------|------------------------|
+  | C8 | `/#[0-9a-f]{3,8}/gi` (`\b` borttagen) | `'href="#background"'` och `'#123456789'` |
+  | C9 | `/#[0-9a-f]{4,8}\b/gi` | `'#abc'` |
+  | C10 | `/#[0-9a-f]{3,7}\b/gi` | `'#1b2a41cc'` |
+  | C11 | `/#[0-9a-f]{3,9}\b/gi` | `'#123456789'` |
+  | C12 | `/#[0-9a-f]{3,8}\b/i` (`g` borttagen) | två färger på en rad |
+  | C13 | `/[0-9a-f]{3,8}\b/gi` (`#` borttagen) | `'className="fill-primary-900"'` |
+  | C14 | `/#[a-f]{3,8}\b/gi` (`0-9` borttagen) | `'#1b2a41'` |
+  | C15 | `/#[0-9]{3,8}\b/gi` (`a-f` borttagen) | `'#abc'` |
+
+- S1: raden `afterEach(cleanup);` tas bort ur `src/test/setup.ts` (D60);
+  `Logo.test.tsx` ska vara bland de fallerade filerna.
+
+Krav på skriptet och loggen:
+- Ett strängankare ska ge exakt en träff i filen. Ett regexankare (C4) ska
+  ge minst en träff, och antalet skrivs i loggen.
+- Ger ankaret fel antal träffar skriver skriptet
+  `<id> ANKARE GER <k> TRÄFFAR` och fortsätter med nästa mutation. Det
+  avbryter inte.
+- För varje körd mutation skriver skriptet
+  `<id> EXIT=<kod> FALLERADE: <testfiler>`. EXIT=124 räknas som ej körd.
+- Sista raden i loggen är `KÖRDA: <n> AV <m>`. `<m>` är antalet poster i
+  listan och `<n>` antalet med giltigt ankare och en exitkod som inte är 124.
+- Godkänt när n = m och varje mutation gav EXIT≠0 med den testfil som
+  mutationen gäller bland de fallerade: `Logo.test.tsx` för L och G samt
+  S1, `logo-colors.test.ts` för C.
+- Skriptet körs från roten som `timeout 14400 node .scratch/mutate.mjs`.
+  m × 300 s ska vara mindre än 14400 s, alltså m ≤ 47.
+
+**Beviset för 1.8, andra varvet (D64-D67).** Allt körs i Git Bash efter
+1.8:s sista kodcommit. Varje körning loggas med samma form (lärdomen om
+loggar som skrevs över). Formen är skriven okörd, efter lärdomens egen
+form:
+
+```bash
+R=$(git rev-parse --show-toplevel); mkdir -p "$R/.scratch/logo/r2"
+logrun() {
+  local id="$1" cmd="$2"
+  local log="$R/.scratch/logo/r2/$id-$(date +%Y%m%dT%H%M%S).log"
+  { echo "DATUM: $(date '+%Y-%m-%d %H:%M:%S %z')"; echo "HEAD: $(git rev-parse HEAD)"; echo "KATALOG: /$(git rev-parse --show-prefix)"; echo "ÄNDRADE: $(git status --porcelain | wc -l)"; echo "KOMMANDO: $cmd"; } > "$log"
+  bash -c "$cmd" >> "$log" 2>&1; echo "EXIT=$?" >> "$log"
+  echo "$log"
+}
+```
+
+- Loggens namn innehåller id och tidsstämpel, och den skrivs aldrig över.
+- `HEAD` ska vara 1.8:s sista kodcommit, och `ÄNDRADE: 0` ska stå i varje
+  logg.
+- `KOMMANDO` står med variabler som `$USERPROFILE` oexpanderade, så att inget
+  användarnamn hamnar i loggen via kommandot. Står ett användarnamn i
+  utdatan (t.ex. Vitests rad `RUN ... C:/Users/...`) skrivs det som
+  `%USERPROFILE%` när utdatan förs in i `docs/`. Loggen i `.scratch/` ändras
+  inte.
+- Anrop: `logrun <id> '<kommando>'`. Innehåller kommandot `'` (t.ex.
+  `text`) läses det in med `cmd=$(cat <<'EOF'` ... `EOF` + `)` och skickas
+  som `logrun text "$cmd"`, så att det står oförändrat i `KOMMANDO`.
+- Ger `logrun` själv fel lämnas det tillbaka till arkitekten med utdatan.
+
+Körningarna, med id, arbetskatalog och kommando. Varje logg ska ha
+`EXIT=<kod>`; kravet står sist på raden.
+
+| Id | Katalog | Kommando | Krav |
+|----|---------|----------|------|
+| `jpeg` | roten | byggarens skript som läser bildens mått ur JPEG-huvudet i `.scratch/logo/logo-source-embedded.jpg` (bilden extraheras ur `docs/brand/logo-source.pdf` enligt 4.5) | raden `JPEG: <bredd>x<höjd>`; EXIT=0 |
+| `matt` | roten | byggarens mätskript i `.scratch/logo/` | se "Måttabellen" nedan; EXIT=0 |
+| `skarmbild` | `web/` | byggarens Playwright-skript som öppnar `public/favicon.svg` i 512×512 px och sparar skärmbilden i `.scratch/logo/r2/` | skärmbildens namn i utdatan; EXIT=0 |
+| `farg` | roten | byggarens färgskript mot `docs/brand/logo-source.png` och `web/src/styles/tokens.css` | se "Färgjämförelsen" nedan; EXIT=0 |
+| `text` | roten | `grep -c "'Bokning för föreningar och fastigheter'" web/src/components/brand/Logo.tsx web/src/components/brand/Logo.test.tsx; grep -rn "Bokningssystem f[ö]r fastigheter" docs/ARKITEKTUR.md docs/plan.md docs/decisions.md README.md web/src web/tests web/public; test $? -eq 1` | `:1` för båda filerna, ingen träff i den andra sökningen; EXIT=0 |
+| `sha256` | roten | `(cd "$USERPROFILE/OneDrive/Desktop" && sha256sum "K4 · Rutnätet.pdf" "K4 · Rutnätet@1x.png") && sha256sum docs/brand/logo-source.pdf docs/brand/logo-source.png` | källfil och kopia har samma summa, för båda filerna; EXIT=0 |
+| `pdf-eol` | roten | `git ls-files --eol docs/brand/logo-source.pdf` | `i/-text` och `attr/-text`; EXIT=0 |
+| `pdf-blob` | roten | `git cat-file blob HEAD:docs/brand/logo-source.pdf \| sha256sum` | samma summa som för källfilen och kopian i `sha256`; EXIT=0 |
+| `npm-view` | `web/` | `timeout 120 npm view @vitest/coverage-v8@5.1.1 version peerDependencies` | `5.1.1` och peer-kravet `vitest: 5.1.1`; EXIT=0 |
+| `npm-install` | `web/` | `timeout 900 npm install --save-dev --save-exact @vitest/coverage-v8@5.1.1 && git status --porcelain -- package.json package-lock.json` | ingen rad från `git status` (paketet var redan installerat); EXIT=0 |
+| `k8` | `web/` | `timeout 300 npm run lint` | EXIT=0 |
+| `k9` | `web/` | `timeout 300 npm run format:check` | `All matched files use Prettier code style!`; EXIT=0 |
+| `k10` | `web/` | `timeout 600 npm run build` | EXIT=0 |
+| `k11` | `web/` | `timeout 900 npm test` | `Test Files  6 passed (6)`; antalet test är antalet i 1.8 (123) plus de nya fallen för `findHexColors` i 4.5, och 0 failed; EXIT=0 |
+| `k29` | `web/` | `timeout 900 npm run test:coverage -- --coverage.include=tests/support/contrast.ts --coverage.include=src/components/brand/Logo.tsx`, sedan kontrollen i "Täckning, K29" med `N=2` | EXIT=0 och därefter `K29-FILER EXIT=0` |
+| `k29-neg` | `web/` | `timeout 900 npm run test:coverage -- --coverage.include=src/components/brand/Nope.tsx`, sedan kontrollen med `N=1` | `K29-FILER EXIT=1` |
+| `k8b`, `k9b` | `web/` | K8 och K9 en gång till, efter `k10` och `k29` (5.1, genererade kataloger) | EXIT=0 |
+| `mutationer` | roten | `timeout 14400 node .scratch/mutate.mjs` | se "Mutationerna i 1.8"; sista raden `KÖRDA: <m> AV <m>`; ingen mutation med EXIT=0 |
+
+I `pdf-blob` står `\|` bara för att tabellen kräver det; kommandot har ett
+vanligt `|`. Kontrollen i `k29` och `k29-neg` skriver sin rad i samma logg
+som K29, med `LOG` satt till sökvägen som `logrun` skrev ut.
+
+Måttabellen (logg `matt`):
+- En rad per element i `Logo.tsx`, i samma ordning som i filen:
+  `<nr> <rect|path> JPEG x,y,b,h,rx = <px> -> SVG <beräknat> | Logo.tsx <värden> | diff <värden>`.
+- För huset står hörnpunkterna i JPEG-pixlar och motsvarande punkter i
+  `d`.
+- Före tabellen står `SKALA: <SVG-enheter per JPEG-pixel>` och
+  `ORIGO: JPEG (<x0>,<y0>) = SVG (0,0)`.
+- Det beräknade värdet är (JPEG − origo) × skala, avrundat till en decimal.
+- Ger någon rad en diff skild från 0 lämnas det tillbaka till arkitekten med
+  loggen. Byggaren ändrar inte `Logo.tsx` på egen hand.
+
+Formjämförelsen (byggarens text, efter `skarmbild`):
+- Skärmbilden läses bredvid JPEG:en.
+- En rad var för ringar, rutor, hörnradier, mellanrum, huset och den ljusa
+  rutan: `<form>: stämmer` eller `<form>: avviker, <hur>, <px i JPEG>`.
+- Därtill en rad
+  `TAGLINE JPEG: "<texten avskriven ur bilden>" | Logo.tsx: "<TAGLINE>" | lika: <ja|nej>`
+  och motsvarande rad för ordmärket.
+
+Färgjämförelsen (logg `farg`):
+- En rad per yta, med ytorna ringar, rutor, hus, ljus ruta, ordmärke och
+  tagline:
+  `<yta> RUTA <x0>,<y0>-<x1>,<y1>: PNG <hex> token <namn> <hex> diff R,G,B`.
+- PNG-värdet är det vanligaste pixelvärdet inom rutan (PNG-pixlar), med
+  bildens bakgrundsfärg (det vanligaste värdet i hela bilden) undantagen.
+- Token: `primary-900` för ringar, rutor och ordmärke, `accent-500` för
+  huset, `neutral-300` för den ljusa rutan och `neutral-600` för taglinen
+  (tonen `onLight`).
+- Ger någon yta en diff skild från `0,0,0` lämnas det tillbaka till
+  arkitekten med loggen.
+
+Redovisning: byggaren lämnar loggarnas fullständiga namn och utdatan
+ordagrant i sin slutrapport. Arkitekten för in måttabellen, skalan, form-
+och färgjämförelsen och SHA256 i 4.5 ("Utfall i 1.8"), och resten i avsnitt
+12, en rad per K-id, innan 1.8 lämnas till granskaren.
 
 **Kontrollen av skripten i 1.5** (arbetskatalog `web/`, Git Bash):
 - K26 `format` körs, och därefter ger K9 `format:check` EXIT=0.
@@ -2249,9 +2437,10 @@ Windows-utcheckning med `core.autocrlf=true`.
 Från 1.8 (D57) har filen också raden `*.pdf binary`, sist i filen. Kontroll
 (Git Bash, från roten): `git ls-files --eol docs/brand/logo-source.pdf` ska
 visa `i/-text` och `attr/-text`, och
-`git cat-file blob :docs/brand/logo-source.pdf | sha256sum` ska ge samma
+`git cat-file blob HEAD:docs/brand/logo-source.pdf | sha256sum` ska ge samma
 summa som `sha256sum docs/brand/logo-source.pdf` och som SHA256 för källfilen
-i 1.8 (avsnitt 1). Status i avsnitt 12.
+i 1.8 (avsnitt 1). Körs och loggas som `pdf-eol`, `pdf-blob` och `sha256` i
+5.1, "Beviset för 1.8, andra varvet" (D67). Status i avsnitt 12.
 
 Kontrollen i 1.2: byggaren skapar en tom fil av varje ignorerad sort
 (`api/x/bin/a.dll`, `web/node_modules/a.js`, `.env`, `.env.local`,
@@ -2275,7 +2464,9 @@ Ingen uppgift använder något som en senare uppgift skapar. Varje fil i
 mappstrukturen har exakt en skapande uppgift; senare uppgifter som ändrar en
 fil står under "Använder". Från 1.8 ingår i "Klar när" för varje uppgift som
 skapar eller ändrar en fil i K29:s urval (5.1, "Täckning, K29") att K29 har
-körts för de filerna med EXIT=0 och att varje otäckt rad är avgjord.
+körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
+`--coverage.include` (kontrollen "Antalet mätta filer" i 5.1 gav
+`K29-FILER EXIT=0`, D66) och att varje otäckt rad är avgjord.
 
 | # | Krav i den här filen | Skapar | Använder |
 |---|----------------------|--------|----------|
@@ -2287,7 +2478,7 @@ körts för de filerna med EXIT=0 och att varje otäckt rad är avgjord.
 | 1.5 | Avsnitt 2 (webbraderna och versionslåsningarna D39-D41), 5.1 (K7-K11, ignoreringslistorna, "Skripten per uppgift", "Kontrollen av skripten i 1.5" med K24-K26, och "Innehåll som 1.5 skapar"), struktur i avsnitt 1. Första testet `src/App.test.tsx`: heading level 1 med namnet "Grannbo". Versioner och avvikelser från create-vite-mallens tsconfig redovisas. | `web/.nvmrc`, `package.json` (skripten `dev`, `build`, `preview`, `lint`, `format`, `format:check`, `test`), `package-lock.json`, `vite.config.ts`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `index.html` (`lang`, `charset`, `viewport`, `<title>`), `src/main.tsx` (typsnittsimporterna läggs till i 1.7), `src/App.tsx`, `src/App.test.tsx`, `src/styles/index.css` (`@import 'tailwindcss';`), `src/test/setup.ts` (bara jest-dom) | - |
 | 1.6 | Avsnitt 5.4. Kräver push till remote `origin` (F4) och en grön körning av båda jobben på GitHub, med körningens resultat redovisat. | `.github/workflows/ci.yml` | `api/` (1.3), `web/` (1.5) |
 | 1.7 | Avsnitt 4.1-4.4, 4.2 (alla par T1-T19, N1-N5 och X1, feltabellen C1-C9, `readColorTokens`, `composite` och `contrast.test.ts`), 4.3 (typsnitten och `fonts-local.test.ts`), 4.6 (`tokens.css`, `index.css` och `main.tsx` ordagrant), K23. Typsnitt: Fraunces och Inter (F5), som `dependencies`. Avsnitt 5.1 "Typkontroll och lint av alla kataloger (1.7)": tsconfig-filerna och `eslint.config.js` får exakt det innehåll som står där, och `tsconfig.test.json` checkas in i samma commit som första filen i `tests/`. Klar när: `tokens-contrast.test.ts` visar WCAG AA-kontrast för paren i 4.2 och X1 < 3; `contrast.test.ts` prövar varje rad C1-C9 med hela meddelandet; `fonts-local.test.ts` är grön och föll (EXIT≠0) för varje mutation i 4.3; paketens `font-family`, `license` och export av `./index.css` är redovisade (4.3); K27 ger EXIT≠0 med `TS2322` för varje fall i tabellen (`src/`, `tests/`, `e2e/`, `vite.config.ts`, `playwright.config.ts`), K28 ger EXIT≠0 med `no-unused-vars` och utan `no-undef`, och därefter ger K8–K11 EXIT=0 i `web/`, med utdata inklistrad. Commit gjord. | `src/styles/tokens.css`, `tests/support/contrast.ts`, `tests/support/contrast.test.ts`, `tests/tokens-contrast.test.ts`, `tests/fonts-local.test.ts`, `tsconfig.test.json`, paketen `@fontsource-variable/fraunces` och `@fontsource-variable/inter` | `index.css`, `main.tsx`, `tsconfig.json`, `tsconfig.node.json`, `eslint.config.js` (1.5) |
-| 1.8 | Avsnitt 4.5 (A3, A13). Favicon-raden i `index.html` (7.10). Avsnitt 5.1 "Täckning, K29" (D54): `@vitest/coverage-v8` 5.1.1 och skriptet `test:coverage`. `@playwright/test` 1.65.1 (D56). `*.pdf binary` i `.gitattributes` (avsnitt 10, D57). `setup.ts` från 1.8 och borttagen städning i `Logo.test.tsx` (5.1, D60). Klar när: SVG:n använder bara tokenfärger och har en tillgänglig titel; måtten från JPEG:en och jämförelsen mot JPEG:en (form) och PNG:n (färg) är redovisade; K29 har körts för `tests/support/contrast.ts` och `src/components/brand/Logo.tsx` med EXIT=0, och varje otäckt rad är avgjord som onåbar (borttagen) eller oprövad (test skrivet), med utdata inklistrad; kontrollen av `*.pdf` i avsnitt 10 och beviset för `setup.ts` i 5.1 är redovisade med utdata och exitkod. Commit gjord. Utfall: commit e5237ad (2026-11-20) innehöll inte `*.pdf binary` och inte `setup.ts` från 1.8 (D57, D60), och utdata och exitkoder ur 1.8 i avsnitt 12 är ofullständiga; 1.8 är därför inte klar. | `src/components/brand/Logo.tsx`, `Logo.test.tsx`, `tests/logo-colors.test.ts`, `public/favicon.svg`, `docs/brand/logo-source.pdf`, `docs/brand/logo-source.png`, paketen `@playwright/test` och `@vitest/coverage-v8`, skriptet `test:coverage` | `tokens.css` och `tests/support/contrast.ts` (1.7), `index.html`, `package.json` och `src/test/setup.ts` (1.5), `.gitattributes` (1.2) |
+| 1.8 | Avsnitt 4.5 (A3, A13). Favicon-raden i `index.html` (7.10). Avsnitt 5.1 "Täckning, K29" (D54): `@vitest/coverage-v8` 5.1.1 och skriptet `test:coverage`. `@playwright/test` 1.65.1 (D56). `*.pdf binary` i `.gitattributes` (avsnitt 10, D57). `setup.ts` från 1.8 och borttagen städning i `Logo.test.tsx` (5.1, D60). Andra varvet (D64-D67): taglinen enligt källbilden i `Logo.tsx` och `Logo.test.tsx` (4.5, A14, D64); de två fallen för `\b` i `tests/logo-colors.test.ts` och meningen i filhuvudet (4.5, D65); "Mutationerna i 1.8", "Antalet mätta filer" under "Täckning, K29" och "Beviset för 1.8, andra varvet" i 5.1. Klar när: (1) SVG:n använder bara tokenfärger och har en tillgänglig titel; (2) `TAGLINE` i `Logo.tsx` är `'Bokning för föreningar och fastigheter'`, `Logo.test.tsx` förväntar sig samma text, och loggen `text` visar en träff per fil och ingen träff på den tidigare taglinen; (3) `findHexColors` har fallen `'href="#background"'` och `'#123456789'` som ger `[]`; (4) loggen `mutationer` slutar med `KÖRDA: <m> AV <m>`, och varje mutation (L1-L18 med nya L16, G1-G6, C1-C15, S1) gav EXIT≠0 med rätt testfil bland de fallerade; (5) loggarna `jpeg`, `matt`, `skarmbild` och `farg` och formjämförelsen i text uppfyller kraven i 5.1, alltså måttabell och skala, en rad per form och för tagline och ordmärke, och en rad per färgyta inklusive ordmärke och tagline, utan diff skild från 0; (6) loggen `sha256` visar samma summa för källfil och kopia, för båda filerna, och `pdf-eol` och `pdf-blob` uppfyller kraven i avsnitt 10; (7) `npm-view`, `npm-install`, `k8`, `k9`, `k10`, `k11`, `k8b` och `k9b` gav EXIT=0, och `k29` gav EXIT=0 och `K29-FILER EXIT=0`, `k29-neg` gav `K29-FILER EXIT=1`, och varje otäckt rad är avgjord; (8) varje logg har namnet `<id>-<tidsstämpel>.log` i `.scratch/logo/r2/`, rubrikraderna `DATUM`, `HEAD` (1.8:s sista kodcommit), `KATALOG`, `ÄNDRADE: 0` och `KOMMANDO`, och `EXIT=<kod>` sist; (9) arkitekten har fört in utfallen i 4.5 och avsnitt 12, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|Körs om i 1.8" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.8 utom den här raden, som själv innehåller mönstret. Commit gjord. Utfall: commit e5237ad (2026-11-20) innehöll inte `*.pdf binary` och inte `setup.ts` från 1.8 (D57, D60), och utdata och exitkoder ur 1.8 i avsnitt 12 är ofullständiga; granskningen 2026-11-22 (commit 2915197) underkände 1.8. 1.8 körs därför om i ett andra varv. | `src/components/brand/Logo.tsx`, `Logo.test.tsx`, `tests/logo-colors.test.ts`, `public/favicon.svg`, `docs/brand/logo-source.pdf`, `docs/brand/logo-source.png`, paketen `@playwright/test` och `@vitest/coverage-v8`, skriptet `test:coverage` | `tokens.css` och `tests/support/contrast.ts` (1.7), `index.html`, `package.json` och `src/test/setup.ts` (1.5), `.gitattributes` (1.2) |
 | 1.9 | Avsnitt 6.1, 6.2. `ButtonLink` med `to` renderar React Routers `<Link>`, så paketet installeras här, och testerna renderar i `MemoryRouter`. | `src/lib/cn.ts`, `ui/Button.tsx`, `ui/Input.tsx` (+ tester), `ui/index.ts`, paketet `react-router` | `tokens.css` (1.7) |
 | 1.10 | Avsnitt 6.3-6.6. | `ui/Card.tsx`, `ui/Badge.tsx`, `ui/Skeleton.tsx`, `ui/EmptyState.tsx` (+ tester) | `cn`, `ui/index.ts` (1.9) |
 | 1.11 | Avsnitt 6.7, 6.8. | `ui/Toast.tsx`, `ui/Accordion.tsx` (+ tester), ikonerna chevron och stäng i `components/icons/` | `cn`, `ui/index.ts` (1.9) |
@@ -2316,7 +2507,7 @@ körts för de filerna med EXIT=0 och att varje otäckt rad är avgjord.
 | K4 | `dotnet build Grannbo.slnx -c Release --no-restore` | Körd av byggaren 2026-11-20 i 1.3: EXIT=0, 0 varningar. |
 | K5 | `dotnet format Grannbo.slnx --verify-no-changes --no-restore` | Körd av byggaren 2026-11-20 i 1.3: EXIT=0. `.slnx` gick att läsa. |
 | K6 | `dotnet test Grannbo.slnx -c Release --no-build` | Med `xunit.v3` 4.0.3 gav K6 EXIT=1 (felet i D37). Med `xunit.v3.mtp-off` 4.0.3 i en kopia gav den 13/13 godkända och EXIT=0. Körd av byggaren 2026-11-20 i 1.3 med `xunit.v3.mtp-off` 4.0.3 (D37): Passed 13, Failed 0, EXIT=0 (commit 2c7b95c). |
-| K7-K11 | webbkommandona | Körda av byggaren 2026-11-20 i 1.5 (commit 0ea4b4a): alla gav EXIT=0; K11 gav 1 passed, 0 failed. K8 och K9 gav EXIT=0 även när de kördes efter K10. Körda igen av byggaren 2026-11-20 i 1.7 (commit 1ac1aef): K8–K11 gav alla EXIT=0; K11 gav 4 testfiler och 89 passed. Körda av byggaren 2026-11-20 i 1.8 (commit e5237ad), enligt loggarna i `.scratch/logo/`: K8 gav ingen utdata efter skriptraden, K9 gav `All matched files use Prettier code style!`, K10 gav `✓ built in 208ms`, K11 gav `Test Files  6 passed (6)` och `Tests  123 passed (123)`; ingen av loggarna innehåller exitkoden. Körs igen i varje senare webbuppgift. |
+| K7-K11 | webbkommandona | Körda av byggaren 2026-11-20 i 1.5 (commit 0ea4b4a): alla gav EXIT=0; K11 gav 1 passed, 0 failed. K8 och K9 gav EXIT=0 även när de kördes efter K10. Körda igen av byggaren 2026-11-20 i 1.7 (commit 1ac1aef): K8–K11 gav alla EXIT=0; K11 gav 4 testfiler och 89 passed. Körda av byggaren 2026-11-20 i 1.8 (commit e5237ad), enligt loggarna i `.scratch/logo/`: K8 gav ingen utdata efter skriptraden, K9 gav `All matched files use Prettier code style!`, K10 gav `✓ built in 208ms`, K11 gav `Test Files  6 passed (6)` och `Tests  123 passed (123)`; ingen av loggarna innehåller exitkoden. Körs om i 1.8 andra varvet: loggarna `k8`, `k9`, `k10`, `k11`, `k8b` och `k9b` (5.1, "Beviset för 1.8, andra varvet"). Körs igen i varje senare webbuppgift. |
 | K12 | `npm run test:e2e` | Okörd. Körs i 1.22. |
 | K13 | `npm run lighthouse` | Okörd. Körs i 1.23. |
 | K14 | `timeout 120 docker compose config --quiet` | Körd av byggaren efter D63, 2026-11-22 17:20:18 +0100, HEAD 62777bc0eb090351ee848cf23f682d45d43a6ab2, Docker 29.9.3 (`.scratch/compose/k14-k17.log`): ingen utdata, `EXIT=0`. Utdatan står ordagrant i blocket "K14-K17 efter D63" under tabellen. En tidigare körning samma dag 17:02 +0100, med K16 från D61, gav också EXIT=0. Samma dag jämfördes blocken i 5.3 med de tre filerna med `diff` och `cmp`: EXIT=0. 2026-11-20 saknades `docker` (koordinatorn: `docker: command not found`). |
@@ -2332,13 +2523,13 @@ körts för de filerna med EXIT=0 och att varje otäckt rad är avgjord.
 | K24-K26 | `dev`, `preview` och `format` med kontrollerna i 5.1 | Körda av byggaren 2026-11-20 i 1.5: K25 gav 200 och K26 EXIT=0. K24 gav 200 på port 5174 med `--strictPort`, eftersom 5173 var upptagen av en annan process; koordinatorn godtog det som belägg, och K24 skrivs sedan dess med `<ledig port>` (5.1). |
 | K27 | Typkontrollens täckning: sonden `export const typeErrProbe: number = 'text';` per fall i `.scratch/tc`, sedan `timeout 600 npm run build` (5.1, "Beviset i 1.7") | Körd av byggaren i en kopia i 1.7-förstudien 2026-11-20: EXIT=2 med `TS2322` för vart och ett av `src/`, `tests/`, `e2e/`, `vite.config.ts` och `playwright.config.ts`. Körd igen av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i en kopia av de incheckade filerna: EXIT=2 med `TS2322` för vart och ett av `src/`, `tests/`, `e2e/`, `vite.config.ts` och `playwright.config.ts`, och EXIT=0 utan sond. Krav: EXIT≠0 och `TS2322` med filens sökväg för varje fall. Granskarens körning i P3 (före ändringen): sonden i `tests/typeerr.test.ts` gav EXIT=0 i K8, K10 och K11 (LARDOMAR.md, posten om P3). |
 | K28 | Lint av `.mjs`: `scripts/probe.mjs` i `.scratch/tc`, sedan `timeout 300 npm run lint` (5.1, "Beviset i 1.7") | Körd av byggaren i en kopia i 1.7-förstudien 2026-11-20: EXIT=1 med `no-unused-vars` och 0 träffar på `no-undef`. Mutationen `globals: {}` gav `no-undef` för `console` och `process`, EXIT=1. Körd igen av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i en kopia av de incheckade filerna: EXIT=1 med `no-unused-vars` och 0 träffar på `no-undef`; utan sond gav lint EXIT=0. Krav: EXIT≠0, `no-unused-vars` i utdatan och inget `no-undef`. |
-| K29 | `npm run test:coverage -- --coverage.include=<fil> ...` (5.1, "Täckning, K29") | Efter 1.7 fanns varken paketet eller skriptet. Körd av byggaren 2026-11-20 i 1.8 (commit e5237ad) för `tests/support/contrast.ts` och `src/components/brand/Logo.tsx` (D54), två gånger. Sista körningen (`.scratch/logo/k29-final.log`): `Test Files  6 passed (6)`, `Tests  123 passed (123)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (49/49), Functions 100% (10/10), Lines 100% (68/68). Första körningen gav samma täckning med 122 test. Ingen otäckt rad fanns att avgöra. Loggen innehåller inte exitkoden, och utdatan från `npm view` och `npm install` för paketet (5.1) finns inte i underlaget; båda redovisas när K29 körs igen efter `setup.ts` från 1.8 (5.1, D60). |
+| K29 | `npm run test:coverage -- --coverage.include=<fil> ...` (5.1, "Täckning, K29") | Efter 1.7 fanns varken paketet eller skriptet. Körd av byggaren 2026-11-20 i 1.8 (commit e5237ad) för `tests/support/contrast.ts` och `src/components/brand/Logo.tsx` (D54), två gånger. Sista körningen (`.scratch/logo/k29-final.log`): `Test Files  6 passed (6)`, `Tests  123 passed (123)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (49/49), Functions 100% (10/10), Lines 100% (68/68). Första körningen gav samma täckning med 122 test. Ingen otäckt rad fanns att avgöra. Loggen innehåller inte exitkoden, och utdatan från `npm view` och `npm install` för paketet (5.1) finns inte i underlaget. Med en felstavad fil (`--coverage.include=src/components/brand/Nope.tsx`) gav K29 `Unknown% ( 0/0 )` och EXIT=0 (granskaren, 2026-11-22), så kontrollen "Antalet mätta filer" i 5.1 lades till (D66). Körs om i 1.8 andra varvet: loggarna `npm-view`, `npm-install`, `k29` och `k29-neg` (5.1, "Beviset för 1.8, andra varvet"). |
 | K30 | K16 mot stoppad stack (5.1, D63) | Körd av byggaren 2026-11-22 efter D63, mot HEAD 62777bc enligt koordinatorn; `.scratch/compose/k30.log` har ingen rad med datum eller HEAD. Sista raden `K30 EXIT=28 SEKUNDER=38`. Loggen har 13 rader som börjar med `curl: (`, alla `curl: (28) Connection timed out after <n> milliseconds` med `<n>` mellan 2002 och 2014, och 0 rader `Terminated`. Den sista `curl: (`-raden har `(28)`, samma som EXIT. Kraven i 5.1 är uppfyllda. Utdatan står ordagrant i blocket "K30 efter D63" under tabellen. |
 | - | Typsnittspaketen | Kontrollerade av byggaren i en kopia i 1.7-förstudien 2026-11-20: `@fontsource-variable/fraunces` 5.3.0 och `@fontsource-variable/inter` 5.3.0, båda med licens `OFL-1.1` och `font-family` `'Fraunces Variable'` respektive `'Inter Variable'`. Alla `url()` i paketens CSS pekade på lokala `./files/*.woff2`; sökningen efter `http` gav 0 träffar. Kontrollerade av byggaren i 1.7 (2026-11-20, commit 1ac1aef): `npm view` gav version 5.3.0 och licens `OFL-1.1` för båda paketen; `./index.css` exporteras via mönstret `"./*.css"`; `prettier --check` på `tokens.css`, `index.css` och `main.tsx`, maskinellt utdragna ur 4.6, gav EXIT=0. `font-family` ingick inte i byggarens redovisning i 1.7; arkitekten läste 2026-11-20 de installerade `web/node_modules/@fontsource-variable/fraunces/index.css` och `.../inter/index.css`: första `@font-face` har `font-family: 'Fraunces Variable';` respektive `font-family: 'Inter Variable';`, och båda paketens `package.json` har `"version": "5.3.0"`, `"license": "OFL-1.1"` och exporten `"./*.css"`. |
 | - | Spärren mot externa typsnittsvärdar, M1–M3 (4.3) | Körda av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i kopian `.scratch/tc`, en i taget: M1, M2 och M3 gav alla EXIT=1 i K11, och varje gång var `fonts-local.test.ts` den enda fallerade testfilen. |
 | - | Låsta webbversioner | Låsta av byggaren 2026-11-20 i 1.5 (`--save-exact`): react och react-dom 19.3.1, vite 8.3.8, @vitejs/plugin-react 6.3.0, typescript 6.0.3, tailwindcss och @tailwindcss/vite 4.3.5, eslint och @eslint/js 9.39.5, typescript-eslint 8.73.0, eslint-plugin-react-hooks 7.1.1, eslint-plugin-react-refresh 0.5.8, eslint-plugin-jsx-a11y 6.10.2, globals 17.14.0, eslint-config-prettier 10.1.8, prettier 3.10.1, vitest 5.1.1, jsdom 31.0.1, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/user-event 14.6.13, @testing-library/jest-dom 8.0.0, @types/react och @types/react-dom 19.3.0, @types/node 24.19.2. Låsta av byggaren 2026-11-20 i 1.8 (commit e5237ad, `web/package.json`): @playwright/test 1.65.1 (D56) och @vitest/coverage-v8 5.1.1 (D54). |
-| - | Logotypen, 1.8 (4.5) | Commit e5237ad (2026-11-20). Commitmeddelandet säger att märket mättes i den inbäddade JPEG:en (1560x1080) och att färgerna kontrollerades mot PNG:n. Måttabellen, skalan, Playwright-jämförelsen mot JPEG:en, färgjämförelsen mot PNG:n och `Get-FileHash` för `docs/brand/` (avsnitt 1) står inte här; de finns inte i underlaget arkitekten läste 2026-11-20. Mutationer enligt `.scratch/mutations.log`: L1-L18, G1-G6 och C1-C4 gav alla EXIT=1 med `Logo.test.tsx` eller `logo-colors.test.ts` som fallerad fil; C5 avbröts med `ANKARE GER 0 TRÄFFAR`. |
-| - | `*.pdf binary` i `.gitattributes` (avsnitt 10, D57) | Raden saknades i `.gitattributes` efter commit e5237ad (arkitekten läste filen 2026-11-20). Raden lades till i commit cca8e39 (enligt koordinatorn). Arkitekten läste filen 2026-11-22: `*.pdf binary` står sist i filen, på rad 12. Okört: kontrollkommandona i avsnitt 10 (`git ls-files --eol` och `sha256sum`); deras utdata finns inte i underlaget. |
+| - | Logotypen, 1.8 (4.5) | Commit e5237ad (2026-11-20). Commitmeddelandet säger att märket mättes i den inbäddade JPEG:en (1560x1080) och att färgerna kontrollerades mot PNG:n. Måttabellen, skalan, Playwright-jämförelsen mot JPEG:en, färgjämförelsen mot PNG:n och `Get-FileHash` för `docs/brand/` (avsnitt 1) står inte här; de finns inte i underlaget arkitekten läste 2026-11-20. Mutationer enligt `.scratch/mutations.log`: L1-L18, G1-G6 och C1-C4 gav alla EXIT=1 med `Logo.test.tsx` eller `logo-colors.test.ts` som fallerad fil; C5 avbröts med `ANKARE GER 0 TRÄFFAR`, och C6 och C7 kördes inte. Granskaren körde C5-C7 i en kopia 2026-11-22: EXIT=1 för alla tre. Mutationen `/#[0-9a-f]{3,8}\b/gi -> /#[0-9a-f]{3,8}/gi` gav EXIT=0 (123 passed), så `\b` prövades inte (D65). Taglinen avvek från källbilden (A14, D64). Körs om i 1.8 andra varvet: loggarna `jpeg`, `matt`, `skarmbild`, `farg`, `text`, `sha256` och `mutationer` (5.1, "Beviset för 1.8, andra varvet"). |
+| - | `*.pdf binary` i `.gitattributes` (avsnitt 10, D57) | Raden saknades i `.gitattributes` efter commit e5237ad (arkitekten läste filen 2026-11-20). Raden lades till i commit cca8e39 (enligt koordinatorn). Arkitekten läste filen 2026-11-22: `*.pdf binary` står sist i filen, på rad 12. Kontrollkommandona i avsnitt 10 (`git ls-files --eol` och `sha256sum`) har ingen utdata i underlaget. Körs om i 1.8 andra varvet: loggarna `pdf-eol`, `pdf-blob` och `sha256` (5.1, "Beviset för 1.8, andra varvet"). |
 | - | Versionslåsningar | Kontrollerade av byggaren 2026-11-20 med `npm view` och provinstallation: ESLint 10 med `eslint-plugin-jsx-a11y` 6.10.2 gav ERESOLVE, EXIT=1 (D39); `typescript-eslint` 8.73.0 kräver TypeScript `>=4.8.4 <6.1.0` (D40). |
 | - | Docker | 2026-11-20 fanns Docker inte (koordinatorn). Användaren installerade Docker Desktop själv (A12). 2026-11-22 gav `docker --version` utdatan `Docker version 29.9.3, build 5457199` (byggarens körningar 17:02 och 17:20 +0100, blocket "K14-K17 efter D63"). |
 | - | `git remote -v` | Koordinatorn 2026-11-20: remote `origin` finns och pekar på ett tomt GitHub-repo (adressen står bara i `docs/decisions.md` F4). `gh` saknas. |
@@ -2970,3 +3161,82 @@ Kvar är förutsättningar som inte är öppna frågor:
   tiden för ett misslyckat försök mot en stoppad tjänst, kräv att
   (försökstid + väntetid) × antal försök är mindre än den yttre gränsen, och
   kör kommandot en gång mot stoppad tjänst")
+- D64: Taglinen är "Bokning för föreningar och fastigheter", ordagrant som i
+  den inbäddade JPEG:en i `docs/brand/logo-source.pdf`. Användaren beslutade
+  2026-11-22 att källans text gäller (A14). 4.5 skrev tidigare en annan
+  tagline, med andra ord i en annan ordning. Den texten kom inte från
+  källbilden, och ingen D- eller A-post motiverade den (LARDOMAR.md
+  2026-11-22). Byggaren ändrar `TAGLINE` i
+  `web/src/components/brand/Logo.tsx` och förväntan i
+  `web/src/components/brand/Logo.test.tsx` (4.5). Mutation L16 byter
+  literalen mot samma ord i omvänd ordning
+  (`'Bokning för fastigheter och föreningar'`). Då prövas ordningen, som är
+  just det som skilde sig, och den tidigare texten behöver inte stå i
+  mutationslistan eller i specen. Bortvalt: att behålla den tidigare texten
+  med en motivering (användaren valde källan); att låta L16 byta till den
+  tidigare texten (den skulle då finnas kvar i `.scratch/mutate.mjs` och ge
+  träff i sökningar efter gamla texten). (påverkat av lärdom: ja, LARDOMAR.md
+  2026-11-22: "Varje text som syns i en källbild ... skrivs av ordagrant ur
+  bilden och jämförs tecken för tecken med specens text innan koden skrivs"
+  och generella regeln "Byter ett namn, en text eller ett värde: sök det
+  gamla ... och rätta varje träff i samma ändring.")
+- D65: `\b` står kvar i `HEX_COLOR` och får två testfall som bara klarar sig
+  med `\b`: `'href="#background"'` och `'#123456789'` ska båda ge `[]`
+  (4.5). Varje del av regexen får en egen mutation, C8-C15, utöver C5-C7, och
+  alla mutationer i 1.8 körs med en räknarrad `KÖRDA: <n> AV <m>`, där n = m
+  krävs (5.1, "Mutationerna i 1.8"). Skäl: utan `\b` räknas början av ett
+  ankare som `#background` som färgen `#bac`, och då kan spärren "Logo.tsx
+  innehåller ingen hex-färg" falla på en vanlig länk. Utan `\b` ger dessutom
+  ett värde med fler än åtta hex-tecken en träff på de första åtta, som om
+  det vore en giltig färg. Mutationen som tog bort `\b` gav EXIT=0, 123
+  passed (granskaren, 2026-11-22), så delen var oprövad. Bortvalt: att ta
+  bort `\b` ur 4.5 och koden. Då fångar spärren mer än i dag, och ett ord
+  som börjar med hex-tecken i `Logo.tsx` ger ett falskt fel. (påverkat av
+  lärdom: ja, LARDOMAR.md 2026-11-22: "Varje del av ett regex (kvantifierare,
+  flaggor, `\b`, ankare) får en egen mutation, och en överlevande del får ett
+  testfall som bara den klarar eller tas bort ur både koden och specen" och
+  "sista raden i loggen är `KÖRDA: <n> AV <m>`; uppgiften är inte klar
+  förrän n = m.")
+- D66: K29 är godkänd först när antalet mätta filer är lika med antalet
+  `--coverage.include`. Det kontrolleras på utdatan med raderna
+  `No files with missing coverage.` och `<N> files fully covered.`, och med
+  att `Unknown%` och `0/0` saknas (5.1, "Antalet mätta filer"). Kontrollen
+  prövas med en felstavad fil och ska då ge `K29-FILER EXIT=1`. Skäl: en
+  felstavad `--coverage.include` gav `Unknown% ( 0/0 )` och EXIT=0
+  (granskaren, 2026-11-22). Textraderna fanns i utdatan från 1.8
+  (`.scratch/logo/k29-final.log`), och skriptet behöver inte ändras.
+  Kontrollen skrevs in okörd. Byggaren kör den i 1.8 andra varvet, och ger
+  den fel lämnas det tillbaka till arkitekten. Bortvalt: reportern
+  `json-summary` med en räkning av filnycklar i Node (ändrar skriptet eller
+  kommandoraden och skriver `coverage/coverage-summary.json`, ett nytt
+  okört steg för samma sak); att räkna tabellrader (tabellen skrivs inte när
+  alla filer är helt täckta, enligt samma logg). (påverkat av lärdom: ja,
+  LARDOMAR.md 2026-11-22: "Redovisningen av K29 ska innehålla raden `<n>
+  files fully covered.` ... där antalet filer är lika med antalet
+  `--coverage.include`; `Unknown%` eller `0/0` i utdatan betyder ej klart
+  oavsett exitkod.")
+- D67: Allt som 1.8 ska redovisa körs i ett andra varv med `logrun` och de
+  loggid som står i 5.1, "Beviset för 1.8, andra varvet". Loggarna har unika
+  namn med id och tidsstämpel, rubrikraderna `DATUM`, `HEAD`, `KATALOG`,
+  `ÄNDRADE` och `KOMMANDO`, och `EXIT=<kod>` sist. Varje loggad körning görs
+  efter 1.8:s sista kodcommit, så att `HEAD` visar vilken kod som
+  prövades. Måttabell, skala, formjämförelse, färgjämförelse och SHA256 har
+  en fast radform. En diff skild från 0 i mått eller färg lämnas tillbaka
+  till arkitekten och avgörs inte av byggaren. SHA256 tas med `sha256sum` i
+  Git Bash med relativa filnamn i stället för `Get-FileHash`. Då står inget
+  användarnamn i utdatan, och samma verktyg används som i kontrollen i
+  avsnitt 10. `git cat-file` läser `HEAD:` i stället för indexet, eftersom
+  det är det committade innehållet som ska vara byte-identiskt. Skäl: commit
+  e5237ad och cca8e39 påstod mätningar och exitkoder som inte fanns i någon
+  logg, och en logg utan rubrik och med fast namn går inte att knyta till
+  ett kommando eller en commit. Taglinens färg (`neutral-600`) räknas som en
+  egen färgyta, eftersom texten syns i källbilden och A1 anger färgen för
+  den. Bortvalt: att låta byggaren skriva in utfallen i ARKITEKTUR.md
+  (byggaren ändrar inte filen; arkitekten för in dem ordagrant ur
+  loggarna). (påverkat av lärdom: ja, LARDOMAR.md 2026-11-22: "Ett
+  beviskommando ... skriver till en logg vars namn innehåller id och
+  tidsstämpel ... och loggens första rader är `DATUM:`, `HEAD:` ... och det
+  exakta kommandot", "Varje körning som ska redovisas skrivs med
+  `cmd > logg 2>&1; echo "EXIT=$?" >> logg`" och "Ett verb som 'mätt',
+  'kontrollerad' eller 'jämförd' ... skrivs bara tillsammans med kommandot
+  och dess utdata ordagrant")
