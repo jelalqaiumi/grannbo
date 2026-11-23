@@ -141,8 +141,7 @@ Faserna 2-6 får egna avsnitt först när de planeras.
    ├─ decisions.md             Beslut/ADR-logg (A*, F*)
    ├─ media-credits.md         Licens och källa per mediafil och typsnitt (1.20)
    └─ brand/
-      ├─ logo-source.pdf       Oförändrad kopia av logotypens PDF; den inbäddade bilden är facit för formen (1.8)
-      └─ logo-source.png       Oförändrad kopia av logotypens PNG (färgkontroll, 1.8)
+      └─ logo-source.png       Oförändrad kopia av grannbo-logo.png, facit för form och färg (1.8, A15)
 ```
 
 Regler för strukturen:
@@ -165,13 +164,12 @@ Regler för strukturen:
 - `docker-compose.yml` skapas i 1.4, inte i 1.1.
 - `mobile/README.md` innehåller exakt: en rubrik `# Grannbo mobil` och meningen
   `Expo-appen (React Native, TypeScript, Expo Router, Expo Notifications) byggs i Fas 5. Se docs/plan.md.`
-- `docs/brand/logo-source.pdf` är en byte-identisk kopia av `K4 · Rutnätet.pdf`
-  och `docs/brand/logo-source.png` av `K4 · Rutnätet@1x.png`, båda på
-  användarens skrivbord. Filnamnen i repot är ASCII för att undvika problem med
-  `·` och mellanslag. 1.8 redovisar SHA256 för källfil och kopia, för båda
-  filerna, med `sha256sum` (logg `sha256` i 5.1, "Beviset för 1.8, andra
-  varvet", D67). Ingen lokal sökväg med användarnamn skrivs i någon fil i
-  repot.
+- `docs/brand/logo-source.png` är en byte-identisk kopia av
+  `%USERPROFILE%\OneDrive\Desktop\grannbo-logo.png` (A15, D71). Det är den
+  enda filen under `docs/brand/`. `logo-source.pdf` tas bort i 1.8 tredje varvet (D71).
+  1.8 redovisar SHA256 för källfil och kopia med `sha256sum` (logg `sha256`
+  i 5.1, "Beviset för 1.8, tredje varvet"). Ingen lokal sökväg med
+  användarnamn skrivs i någon fil i repot.
 
 ## 2. Teknikval
 
@@ -537,8 +535,8 @@ med `toThrow(new Error('<hela texten>'))`. Testfall:
 
 | Token | Värde | Användning |
 |-------|-------|------------|
-| `--font-heading` | `'Fraunces Variable', ui-serif, Georgia, serif` | h1-h3, logotypens ordmärke, prisnivåer |
-| `--font-body` | `'Inter Variable', ui-sans-serif, system-ui, sans-serif` | All annan text |
+| `--font-heading` | `'Fraunces Variable', ui-serif, Georgia, serif` | h1-h3, prisnivåer |
+| `--font-body` | `'Inter Variable', ui-sans-serif, system-ui, sans-serif` | All annan text, och logotypens ordmärke (F9, 4.5) |
 
 (Enkla citattecken, eftersom `.prettierrc.json` har `singleQuote` och det
 gäller CSS, 5.1.)
@@ -620,52 +618,89 @@ Rubrikskala (Tailwinds standardstorlekar, mobil först):
 
 ### 4.5 Logotyp och favicon (1.8)
 
-- Källor (F2, A13): det finns ingen vektorkälla. `docs/brand/logo-source.pdf`
-  innehåller bara en inbäddad JPEG-bild som täcker hela sidan och inga banor
-  (koordinatorns kontroll 2026-11-20). Den inbäddade JPEG:en är samma logotyp i
-  högre upplösning än PNG:n och är facit för formen: proportioner, rutor,
-  mellanrum, hörnradier, husets form, ringarna och hur raderna och kolumnerna
-  ligger. `docs/brand/logo-source.png` är facit för färgerna.
-- Mätning i 1.8: byggaren extraherar den inbäddade JPEG:en ur PDF:en med ett
-  skript i `.scratch/logo/` (bytena från `FF D8` till och med `FF D9` i
-  PDF:ens bildström) till `.scratch/logo/logo-source-embedded.jpg`, redovisar
-  bildens mått med kommandot som läste dem, och mäter i den bilden, i pixlar:
-  varje ruta (x, y, bredd, höjd, hörnradie), mellanrummen, husets hörnpunkter
-  och ringarnas läge och storlek. Måtten redovisas som en tabell i 1.8, och
-  SVG:ns `viewBox` och koordinater räknas fram ur dem (skalan redovisas).
-  Måtten i tabellen är facit för SVG:n; de uppskattas inte på fri hand. Motivet: en
-  kalender som ett rutnät 3×4 med två ringar upptill, ett orange hus i rad 2,
-  kolumn 2, en ljusgrå ruta längst ned till höger, övriga rutor nattblå;
-  ordmärket "Grannbo" och taglinen "Bokning för föreningar och
-  fastigheter", ordagrant som i den inbäddade JPEG:en (A14, D64).
-- Taglinen (D64): `Logo.tsx` har konstanten
-  `const TAGLINE = 'Bokning för föreningar och fastigheter';` (ingen punkt
-  i slutet), och testet i `Logo.test.tsx` som heter
-  `shows the tagline verbatim, hidden from screen readers, with withTagline`
-  förväntar sig `['Grannbo', 'Bokning för föreningar och fastigheter']`.
-  Mutation L16: literalen i `TAGLINE` byts mot
-  `'Bokning för fastigheter och föreningar'` (orden omkastade) och ska ge
-  EXIT≠0 med `Logo.test.tsx` bland de fallerade filerna.
+- Källa (A15, D69): `docs/brand/logo-source.png`, en byte-identisk kopia av
+  `grannbo-logo.png` (1706×400 px, PNG RGBA med genomskinlig bakgrund). Den
+  är facit för både form och färg, och ingen annan logotypfil gäller.
+  - **Layouten:** liggande, med märket till vänster och ordmärket "Grannbo"
+    till höger.
+  - **Märket:** en kalender som rutnät 3×4 med två ringar upptill. Ett
+    orange hus står i rad 2, kolumn 2, och en ljusgrå ruta längst ned till
+    höger. Övriga rutor är nattblå.
+  - **Ingen tagline.**
+- Mätning: 5.1, "Måttabellen" (D70). Måtten i loggen `matt` är facit för
+  SVG:n och uppskattas inte på fri hand. Hörnradier och proportioner tas ur
+  den nya filen. Värdena från 1.8:s första och andra varv (JPEG:en, D68)
+  gäller inte längre.
 - `web/src/components/brand/Logo.tsx`:
 
 ```ts
 export interface LogoProps {
-  variant?: 'full' | 'mark';      // standard 'full': märke + ordmärket "Grannbo"
+  variant?: 'full' | 'mark';      // standard 'full': märke + ordmärke i samma SVG
   tone?: 'onLight' | 'onDark';    // standard 'onLight'
-  withTagline?: boolean;          // standard false; bara variant 'full'
   className?: string;
 }
 export function Logo(props: LogoProps): JSX.Element;
 ```
 
-  Märket är en inline-SVG med `role="img"` och `<title>Grannbo</title>`
-  (kopplad med `aria-labelledby` till ett `useId`-id). Ordmärke och tagline är
-  HTML-text i `font-heading` med `aria-hidden="true"`, så att skärmläsare läser
-  "Grannbo" en gång. SVG:n får inga hex-färger; färgerna sätts med klasserna
-  `fill-primary-900`, `fill-accent-500` och `fill-neutral-300` (`onDark`: rutor och
-  ringar `fill-white` i stället för `fill-primary-900`).
-- `web/public/favicon.svg`: bara märket, med hex-värden direkt i filen (filen
-  kan inte läsa CSS-variabler) och `<title>Grannbo</title>`.
+  `Logo` returnerar ett enda `<svg>`-element, utan omslutande `span` (D69).
+  - **Tillgänglighet:** `<svg>` har `role="img"` och `aria-labelledby` till
+    ett `useId`-id. Första barnet är `<title id={…}>Grannbo</title>`.
+  - **Klasser:** `class` är `h-12 w-auto`, följt av ett mellanslag och
+    `className` om den är satt. Utan `className` står varken en tom klass
+    eller `undefined`.
+  - **`viewBox`:** `variant="mark"` har märkets `viewBox` (`0 0 <mw> <mh>`).
+    `variant="full"` har `0 0 <fw> <mh>`, där `fw` når till ordmärkets
+    högerkant. Talen kommer ur loggen `matt` (5.1).
+  - **Märkets element** står i samma ordning i båda varianterna:
+    1. de två ringarna, vänster och sedan höger, som `rect` med `rx` lika med
+       halva bredden;
+    2. rad 1: fyra `rect`;
+    3. rad 2: en `rect`, huset som en `path`, och två `rect`;
+    4. rad 3: fyra `rect`, där den sista är den ljusa rutan.
+
+    Koordinaterna är desamma i båda varianterna.
+  - **Ordmärket (F9, D72):** finns bara i `variant="full"`, efter märket.
+    Det är ett `<text>` med texten `Grannbo` och de här attributen, i den
+    här ordningen:
+
+    ```tsx
+    <text
+      x="<x>"
+      y="<y>"
+      fontSize="<s>"
+      fontWeight="<w>"
+      letterSpacing="<ls>"
+      aria-hidden="true"
+      className={`font-body ${base}`}
+    >
+      Grannbo
+    </text>
+    ```
+
+    Raden `letterSpacing` finns bara om regeln för `<ls>` nedan kräver den.
+    `font-body` är token `--font-body` (`'Inter Variable'`, 4.3). Det är
+    Inter från det paket som redan finns, så inget nytt beroende behövs.
+    Talen räknar byggaren fram med reglerna i 5.1, "Ordmärket", och de
+    skrivs med en decimal (`<ls>` med två):
+    - `<w>`: vikten vars stamtjocklek ligger närmast PNG:ns;
+    - `<s>`: storleken där höjden från baslinjen till överkanten av `b`
+      blir lika med PNG:ns;
+    - `<y>`: baslinjen ur `matt`;
+    - `<x>`: läget där bläckets vänsterkant hamnar som i PNG:n;
+    - `<ls>`: finns bara om bläckets bredd annars avviker mer än
+      toleransen.
+
+    Arkitekten för in talen här när loggarna finns.
+  - **Färger:** bara klasser, inga hex-värden. Variabeln `base` är
+    `fill-primary-900` (`onLight`) eller `fill-white` (`onDark`) och sitter
+    på ringar, rutor och ordmärket. Huset har `fill-accent-500` och den
+    ljusa rutan `fill-neutral-300`, i båda tonerna.
+- `web/public/favicon.svg` (D69): bara märket.
+  - **`viewBox` och geometri:** märkets `viewBox`, och samma element i samma
+    ordning och med samma geometri som `variant="mark"`.
+  - **Färger:** hex-värden direkt i `fill` (`#1b2a41`, `#e38b5c`,
+    `#c9d2de`), eftersom filen inte kan läsa CSS-variabler.
+  - **Titel:** `<title>Grannbo</title>`.
 - Tester:
   - `web/tests/logo-colors.test.ts` (`// @vitest-environment node`, läser bara
     filer): varje hex-värde i `public/favicon.svg` finns bland färgtokens i
@@ -695,55 +730,51 @@ export function Logo(props: LogoProps): JSX.Element;
   - `web/src/components/brand/Logo.test.tsx` (jsdom). Testet läser
     `favicon.svg` med Vites `?raw`-import
     (`import faviconSvg from '../../../public/favicon.svg?raw'`), inte med
-    `node:fs`, och kan därför ligga intill komponenten i jsdom-miljön. Logo i varje kombination
-    av `variant` och `tone` har tillgängligt namn "Grannbo"
-    (`getByRole('img', { name: 'Grannbo' })`); ordmärke och tagline har
-    `aria-hidden="true"`; `withTagline` visar taglinen ordagrant.
-    Facit sedan 1.8 (D59), utöver det: tillgängligt namn även med
-    standardvärdena; två `Logo` på samma sida har olika `aria-labelledby`;
-    standard visar ordmärket men ingen tagline; `variant="mark"` visar varken
-    ordmärke eller tagline, även med `withTagline`; per `tone` har märkets
-    former i ordning klasserna basfärg på rutor och ringar, `fill-accent-500`
-    på huset och `fill-neutral-300` på sista rutan, och den andra tonens
-    basfärg förekommer inte; ordmärke och tagline har `text-primary-900`
-    respektive `text-neutral-600` (`onLight`) och `text-white` respektive
-    `text-neutral-300` (`onDark`); `className` hamnar på det yttersta
-    elementet i båda varianterna; `tone` är `onLight` som standard; utan
-    `className` innehåller det yttersta elementets `class` varken en tom
-    klass eller `undefined`; `favicon.svg` har `<title>Grannbo</title>`.
-    Testfilen har ingen egen `afterEach(cleanup)`; städningen ligger i
-    `src/test/setup.ts` (5.1, D60).
-  - Klasser i `Logo.tsx` som inget test kräver, facit sedan 1.8 (D59): märkets
-    `<svg>` har `h-12 w-auto`; variant `full` omsluts av
-    `inline-flex flex-col items-center gap-2`; ordmärket har
-    `font-heading text-3xl font-semibold` och taglinen `font-heading text-sm`,
-    plus tonens textfärg ovan.
-- `index.html` får favicon-raden i 7.10. `Logo` används första gången av
-  `SiteHeader` i 1.5b.
-- Märkets geometri finns både i `Logo.tsx` och i `favicon.svg`.
-  `Logo.test.tsx` kräver att de stämmer: samma `viewBox` och, element för
-  element i samma ordning, samma elementtyp och samma geometriattribut (`x`,
-  `y`, `width`, `height`, `rx`, `cx`, `cy`, `r`, `d`, `points`); bara färgen
-  får skilja (klass i `Logo.tsx`, hex i `favicon.svg`).
-- Huset från 1.8 andra varvet (D68): husets `path` får i både `Logo.tsx`
-  och `favicon.svg` exakt
-  `d="M78.6 185.2L113.6 150.5A5 5 0 0 1 120.7 150.5L155.6 185.2V224.2A5 5 0 0 1 150.6 229.2H83.6A5 5 0 0 1 78.6 224.2Z"`.
-  Värdena kommer från loggen `.scratch/logo/r2/matt-20261122T213717.log`,
-  rad `8 path -> SVG`, med `A5.0 5.0` skrivet som `A5 5`. Övriga element och
-  `viewBox` ändras inte. Mutation G3 i `.scratch/mutate.mjs` får ankaret
-  `L113.6 150.5A5 5 0 0 1` och ersättningen
-  `L113.6 150.5A5.1 5.1 0 0 1`, eftersom `A5 5 0 0 1` nu förekommer tre
-  gånger i `favicon.svg`.
-- Visuell jämförelse (sidorna finns inte än i 1.8, därför mot favicon-filen):
-  byggaren öppnar `public/favicon.svg` med Playwright i 512×512 px, sparar en
-  skärmbild i `.scratch/logo/`, läser den bredvid den extraherade JPEG:en och
-  redovisar skillnaderna i form i text. Ordmärket och taglinen är HTML-text i
-  `font-heading` (F5) och jämförs inte geometriskt med källbilden; deras texter
-  skrivs av ordagrant ur JPEG:en, jämförs tecken för tecken med texten i
-  `Logo.tsx` (D64, logg `text` i 5.1) och kontrolleras i `Logo.test.tsx`.
-  Färgkontroll: hex-värdet för varje färgyta i PNG:n (rutor, hus, ljus ruta,
-  ringar, ordmärke, tagline) jämförs med token-värdet, och avvikelserna
-  redovisas (form och regler i 5.1, "Beviset för 1.8, andra varvet").
+    `node:fs`, och kan därför ligga intill komponenten i jsdom-miljön. Från
+    1.8 tredje varvet (D69) kräver testet:
+    1. tillgängligt namn "Grannbo" (`getByRole('img', { name: 'Grannbo' })`)
+       för varje kombination av `variant` och `tone`, och med
+       standardvärdena;
+    2. att två `Logo` på samma sida har olika `aria-labelledby`;
+    3. att `variant="mark"` har samma `viewBox` som `favicon.svg`, och att
+       `variant="full"` har `viewBox` `0 0 <fw> <mh>` ur loggen `matt`,
+       skriven som literal i testfilen;
+    4. att märkets element stämmer med `favicon.svg` element för element, i
+       båda varianterna. Märkets element är alla barn till `<svg>` utom
+       `title` och `text`. De ska ha samma ordning, samma elementtyp och samma
+       geometriattribut (`x`, `y`, `width`, `height`, `rx`, `d`). Bara färgen
+       får skilja (klass i `Logo.tsx`, hex i `favicon.svg`);
+    5. klasserna per `tone`, i elementens ordning: `base` på ringar och
+       rutor, `fill-accent-500` på huset och `fill-neutral-300` på sista
+       rutan. Den andra tonens basfärg förekommer inte;
+    6. att `className` hamnar på `<svg>` i båda varianterna, och att `class`
+       utan `className` är exakt `h-12 w-auto`;
+    7. att `tone` är `onLight` som standard;
+    8. att `favicon.svg` har `<title>Grannbo</title>`;
+    9. ordmärket (D72):
+       - `variant="full"`, också som standard, har exakt ett `<text>`;
+       - `<text>` har `textContent` `Grannbo` och `aria-hidden="true"`;
+       - klasserna är `font-body` och tonens basfärg (`fill-primary-900`
+         för `onLight`, `fill-white` för `onDark`);
+       - `x`, `y`, `font-size`, `font-weight` och, om det finns,
+         `letter-spacing` är lika med literaler i testfilen;
+       - `variant="mark"` har inget `<text>`.
+
+    Testerna för taglinen och för ordmärket som HTML-text (`aria-hidden`
+    på `span`, `text-*`-klasser) tas bort. Testfilen har ingen egen
+    `afterEach(cleanup)`; städningen ligger i `src/test/setup.ts` (5.1, D60).
+- `index.html` har favicon-raden i 7.10, oförändrad. `Logo` används första
+  gången av `SiteHeader` i 1.5b.
+- Visuell jämförelse (D70):
+  - Byggaren öppnar `public/favicon.svg` med Playwright i en vy där 1
+    SVG-enhet är 1 px, så att `<mw>`×`<mh>` px avrundas uppåt.
+  - Skärmbilden sparas i `.scratch/logo/r3/` och läses bredvid märket i
+    `docs/brand/logo-source.png`.
+  - Skillnaderna i form redovisas i text (5.1, "Formjämförelsen").
+  - Ordmärket jämförs med mätningen i 5.1, "Ordmärket" (D72).
+- Färgkontroll: hex-värdet för varje färgyta i PNG:n (ringar, rutor, hus,
+  ljus ruta, ordmärke) jämförs med token-värdet. Form och regler står i 5.1,
+  "Färgjämförelsen".
 - Utfall i 1.8 (commit e5237ad, 2026-11-20): enligt commitmeddelandet mättes
   märket i den inbäddade JPEG:en (1560x1080) och färgerna kontrollerades mot
   PNG:n; måttabellen, skalan och jämförelserna i form och färg står inte i den
@@ -753,9 +784,12 @@ export function Logo(props: LogoProps): JSX.Element;
   `rect`, huset som en `path`. `favicon.svg` använde hex-värdena `#1b2a41`,
   `#e38b5c` och `#c9d2de`, som är tokens `primary-900`, `accent-500` och
   `neutral-300` i 4.6. Favicon-raden i `index.html` lades till enligt 7.10.
-  Körs om i 1.8 andra varvet: måttabellen, skalan, formjämförelsen,
-  färgjämförelsen och SHA256 tas fram enligt 5.1, "Beviset för 1.8, andra
-  varvet" (D67), och arkitekten för in dem här, ordagrant ur loggarna.
+  I andra varvet (commit 3bcf6dd) fick huset nya mått ur JPEG:en enligt
+  D68. Användaren bytte sedan källa (A15). All geometri i `Logo.tsx` och
+  `favicon.svg` räknas därför om i 1.8 tredje varvet ur
+  `docs/brand/logo-source.png`, enligt 5.1, "Beviset för 1.8, tredje varvet"
+  (D69-D71). Arkitekten för in måttabellen, skalan, formjämförelsen,
+  färgjämförelsen och SHA256 här, ordagrant ur loggarna.
 
 ### 4.6 Filerna som 1.7 skapar eller ändrar i `web/src/` (ordagrant)
 
@@ -947,7 +981,7 @@ procentgränser; allt står i skriptet och på kommandoraden.
   körningen helt täckt, och då skriver Vitest 5.1.1 de två raderna (utdata
   från 1.8 i `.scratch/logo/k29-final.log`: `No files with missing coverage.`
   och `2 files fully covered.`). Kontrollen körs på K29-loggen (loggformen i
-  "Beviset för 1.8, andra varvet" nedan), från `web/`, med `N` satt till
+  "Beviset för 1.8, tredje varvet" nedan), från `web/`, med `N` satt till
   antalet `--coverage.include`:
 
   ```bash
@@ -970,15 +1004,68 @@ procentgränser; allt står i skriptet och på kommandoraden.
   ändras inte skriptet på egen hand; det lämnas tillbaka till arkitekten med
   utdatan. (I 1.8 gav de inget fel; avsnitt 12.)
 
-**Mutationerna i 1.8 (D65).** Körs i en kopia av `web/` under `.scratch/`
-med byggarens skript `.scratch/mutate.mjs`, en mutation i taget mot en ren
-kopia, med `timeout 300 npx vitest run` (K11) per mutation. Listan i
-skriptet:
-- L1-L18 och G1-G6 som i 1.8 (`.scratch/mutate.mjs`), med L16 ändrad enligt
-  4.5 (D64): ankaret är `'Bokning för föreningar och fastigheter'` och
-  ersättningen `'Bokning för fastigheter och föreningar'`. G3 ändras enligt
-  4.5 (D68): ankaret är `L113.6 150.5A5 5 0 0 1` och ersättningen
-  `L113.6 150.5A5.1 5.1 0 0 1`.
+**Mutationerna i 1.8 (D65, tredje varvet D69).** Körs i en kopia av `web/`
+under `.scratch/` med byggarens skript `.scratch/mutate.mjs`, en mutation i
+taget mot en ren kopia, med `timeout 300 npx vitest run` (K11) per mutation.
+
+Från 1.8 tredje varvet har `Logo.tsx` de här raderna ordagrant, så att
+ankarna nedan ger exakt en träff. `<…>` ersätts med talen ur loggen `matt`.
+
+```ts
+const MARK_VIEWBOX = '0 0 <mw> <mh>';
+const FULL_VIEWBOX = '0 0 <fw> <mh>';
+const onDark = tone === 'onDark';
+const base = onDark ? 'fill-white' : 'fill-primary-900';
+const full = variant === 'full';
+const classes = ['h-12 w-auto', className].filter(Boolean).join(' ');
+```
+
+`<svg>` har `viewBox={full ? FULL_VIEWBOX : MARK_VIEWBOX}` och
+`className={classes}`. Standardvärdena skrivs `variant = 'full',` och
+`tone = 'onLight',` i parameterlistan.
+
+Listan i skriptet. Varje L- och G-mutation ska fälla `Logo.test.tsx`.
+
+| Id | Fil | Ankare -> ersättning |
+|----|-----|----------------------|
+| L1 | `Logo.tsx` | `const onDark = tone === 'onDark';` -> `const onDark = tone !== 'onDark';` (oförändrad) |
+| L2 | `Logo.tsx` | `onDark ? 'fill-white' : 'fill-primary-900'` -> `onDark ? 'fill-primary-900' : 'fill-white'` (oförändrad) |
+| L3 | `Logo.tsx` | `const full = variant === 'full';` -> `const full = variant !== 'full';` (ny) |
+| L4 | `Logo.tsx` | `const full = variant === 'full';` -> `const full = true;` (ny) |
+| L5 | `Logo.tsx` | `.filter(Boolean)` -> tom sträng (oförändrad) |
+| L10 | `Logo.tsx` | `variant = 'full',` -> `variant = 'mark',` (oförändrad) |
+| L11 | `Logo.tsx` | `tone = 'onLight',` -> `tone = 'onDark',` (oförändrad) |
+| L13 | `Logo.tsx` | `aria-labelledby={titleId}` -> tom sträng (oförändrad) |
+| L14 | `Logo.tsx` | `<title id={titleId}>Grannbo</title>` -> `<title id={titleId}>Granbo</title>` (oförändrad) |
+| L17 | `Logo.tsx` | `['h-12 w-auto', className]` -> `['h-12 w-auto']` (ny) |
+| L18 | `Logo.tsx` | `const titleId = useId();` -> `const titleId = 'logo-title' + String(useId).length;` (oförändrad) |
+| L19 | `Logo.tsx` | `const full = variant === 'full';` -> `const full = false;` (ny) |
+| L20 | `Logo.tsx` | `const FULL_VIEWBOX = '0 0 <fw> <mh>';` -> samma med `<fw>` + 0,1 (ny) |
+| L21 | `Logo.tsx` | `const MARK_VIEWBOX = '0 0 <mw> <mh>';` -> samma med `<mw>` + 0,1 (ny) |
+| G1 | `favicon.svg` | `viewBox="0 0 <mw> <mh>"` -> bredden + 0,1 |
+| G2 | `favicon.svg` | `<rect x="<x för rad 1, kolumn 2>" y="<y för rad 1>"` -> `x` + 0,1 |
+| G3 | `favicon.svg` | husets första båge, med punkten före: `L<x> <y>A<r> <r> 0 0 1` -> båda radierna + 0,1 |
+| G4 | `Logo.tsx` | den ljusa rutans `rx="<r>"` med radbrytningen och `className="fill-neutral-300"` efter -> `rx` + 0,1 |
+| G5 | `favicon.svg` | hela raden för första `rect` i rad 2 -> tom sträng |
+| G6 | `favicon.svg` | `<title>Grannbo</title>` -> tom sträng |
+
+- L6, L7, L8, L9, L12, L15 och L16 utgår. De gällde taglinen eller
+  ordmärket som HTML-text, som inte finns längre.
+- G1-G6 skrivs om med de nya talen och samma mönster.
+- För ordmärket (D72) tillkommer de här mutationerna. Alla ska fälla
+  `Logo.test.tsx`, och ankarna ska ge exakt en träff i `Logo.tsx`:
+
+  | Id | Ankare -> ersättning |
+  |----|----------------------|
+  | T1 | `aria-hidden="true"` -> tom sträng (`<text>` är enda elementet med attributet) |
+  | T2 | raden `Grannbo` före `</text>`, med radbrytning och indrag som efter K26 -> samma rad med `Granbo` |
+  | T3 | `` className={`font-body ${base}`} `` -> `` className={`font-body fill-primary-900`} `` |
+  | T4 | `` className={`font-body ${base}`} `` -> `` className={`${base}`} `` |
+  | T5 | `fontWeight="<w>"` -> `fontWeight="<w + 100>"` |
+  | T6 | `fontSize="<s>"` -> `fontSize="<s + 1>"` |
+
+  Ger ett ankare fel antal träffar loggar skriptet det, och byggaren lämnar
+  det tillbaka till arkitekten.
 - C1-C4 som i 1.8, och C5-C7 oförändrade (C5: `{3,8}` -> `{6}`, C6: flaggorna
   `gi` -> `g`, C7: `?? []` -> `as string[]`).
 - En mutation per del av `HEX_COLOR` i `tests/logo-colors.test.ts`, ankare
@@ -1009,21 +1096,25 @@ Krav på skriptet och loggen:
 - Sista raden i loggen är `KÖRDA: <n> AV <m>`. `<m>` är antalet poster i
   listan och `<n>` antalet med giltigt ankare och en exitkod som inte är 124.
 - Godkänt när n = m och varje mutation gav EXIT≠0 med den testfil som
-  mutationen gäller bland de fallerade: `Logo.test.tsx` för L och G samt
+  mutationen gäller bland de fallerade: `Logo.test.tsx` för L, G, T och
   S1, `logo-colors.test.ts` för C.
 - Skriptet körs från roten som `timeout 14400 node .scratch/mutate.mjs`.
-  m × 300 s ska vara mindre än 14400 s, alltså m ≤ 47.
+  m × 300 s ska vara mindre än 14400 s, alltså m ≤ 47. (Listan i tredje
+  varvet har L1-L5, L10, L11, L13, L14, L17-L21, G1-G6, T1-T6, C1-C15 och
+  S1.)
 
-**Beviset för 1.8, andra varvet (D64-D68).** Allt körs i Git Bash efter
-1.8:s sista kodcommit. Varje körning loggas med samma form (lärdomen om
-loggar som skrevs över). Formen är skriven okörd, efter lärdomens egen
-form:
+**Beviset för 1.8, tredje varvet (D67, D69-D71).** Andra varvets bevis
+(D64-D68) gällde JPEG:en och den gamla PNG:n. Det ersattes av det här efter
+användarens källbyte (A15); dess loggar ligger kvar i `.scratch/logo/r2/`
+som historik. Allt körs i Git Bash efter 1.8:s sista kodcommit. Varje
+körning loggas med samma form (lärdomen om loggar som skrevs över). Formen
+kommer från andra varvet, där den kördes; bara katalogen är ny:
 
 ```bash
-R=$(git rev-parse --show-toplevel); mkdir -p "$R/.scratch/logo/r2"
+R=$(git rev-parse --show-toplevel); mkdir -p "$R/.scratch/logo/r3"
 logrun() {
   local id="$1" cmd="$2"
-  local log="$R/.scratch/logo/r2/$id-$(date +%Y%m%dT%H%M%S).log"
+  local log="$R/.scratch/logo/r3/$id-$(date +%Y%m%dT%H%M%S).log"
   { echo "DATUM: $(date '+%Y-%m-%d %H:%M:%S %z')"; echo "HEAD: $(git rev-parse HEAD)"; echo "KATALOG: /$(git rev-parse --show-prefix)"; echo "ÄNDRADE: $(git status --porcelain | wc -l)"; echo "KOMMANDO: $cmd"; } > "$log"
   bash -c "$cmd" >> "$log" 2>&1; echo "EXIT=$?" >> "$log"
   echo "$log"
@@ -1035,7 +1126,7 @@ logrun() {
   logg.
 - `KOMMANDO` står med variabler som `$USERPROFILE` oexpanderade, så att inget
   användarnamn hamnar i loggen via kommandot. Står ett användarnamn i
-  utdatan (t.ex. Vitests rad `RUN ... C:/Users/...`) skrivs det som
+  utdatan (t.ex. Vitests rad `RUN`, som visar arbetskatalogens fulla sökväg) skrivs det som
   `%USERPROFILE%` när utdatan förs in i `docs/`. Loggen i `.scratch/` ändras
   inte.
 - Anrop: `logrun <id> '<kommando>'`. Innehåller kommandot `'` (t.ex.
@@ -1048,84 +1139,186 @@ Körningarna, med id, arbetskatalog och kommando. Varje logg ska ha
 
 | Id | Katalog | Kommando | Krav |
 |----|---------|----------|------|
-| `jpeg` | roten | byggarens skript som läser bildens mått ur JPEG-huvudet i `.scratch/logo/logo-source-embedded.jpg` (bilden extraheras ur `docs/brand/logo-source.pdf` enligt 4.5) | raden `JPEG: <bredd>x<höjd>`; EXIT=0 |
-| `matt-fore` | roten | samma mätskript med `.scratch/logo/r2/Logo-37c9059.tsx` som andra argument (D68) | `RADER UTANFÖR TOLERANS 0,25: 1` (huset); EXIT=0 |
-| `matt` | roten | byggarens mätskript i `.scratch/logo/` (`.scratch/logo/matt.mjs` med toleransen i D68) | se "Måttabellen" nedan, `RADER UTANFÖR TOLERANS 0,25: 0`; EXIT=0 |
-| `skarmbild` | `web/` | byggarens Playwright-skript som öppnar `public/favicon.svg` i 512×512 px och sparar skärmbilden i `.scratch/logo/r2/` | skärmbildens namn i utdatan; EXIT=0 |
+| `png` | roten | byggarens skript som läser IHDR i `docs/brand/logo-source.png` | raden `PNG: 1706x400 bitdjup 8 färgtyp 6` (färgtyp 6 = RGBA); EXIT=0 |
+| `brand-filer` | roten | `git ls-files docs/brand` | exakt en rad, `docs/brand/logo-source.png`; EXIT=0 |
+| `sha256` | roten | `(cd "$USERPROFILE/OneDrive/Desktop" && sha256sum grannbo-logo.png) && sha256sum docs/brand/logo-source.png` | samma summa för källfil och kopia, och den börjar med `e379c6729460a151`; EXIT=0 |
+| `png-eol` | roten | `git ls-files --eol docs/brand/logo-source.png` | `i/-text` och `attr/-text`; EXIT=0 |
+| `png-blob` | roten | `git cat-file blob HEAD:docs/brand/logo-source.png \| sha256sum` | samma summa som i `sha256`; EXIT=0 |
+| `matt` | roten | `.scratch/logo/matt.mjs` omskriven enligt D70, med `docs/brand/logo-source.png` (via byggarens dump till RGBA) och `web/src/components/brand/Logo.tsx` som argument | se "Måttabellen" nedan, `RADER UTANFÖR TOLERANS 0,25: 0`; EXIT=0 |
+| `matt-neg` | roten | samma skript med `.scratch/logo/r3/Logo-neg.tsx`: en kopia av `Logo.tsx` där bara den vänstra ringens `rx` är ökad med 1,0. `diff` mellan filerna skrivs i samma logg | `RADER UTANFÖR TOLERANS 0,25: 1`, och raden är ring 1; EXIT=0 |
+| `skarmbild` | `web/` | byggarens Playwright-skript som öppnar `public/favicon.svg` med 1 SVG-enhet = 1 px och sparar skärmbilden i `.scratch/logo/r3/` | skärmbildens namn och mått i utdatan; EXIT=0 |
 | `farg` | roten | byggarens färgskript mot `docs/brand/logo-source.png` och `web/src/styles/tokens.css` | se "Färgjämförelsen" nedan; EXIT=0 |
-| `text` | roten | `grep -c "'Bokning för föreningar och fastigheter'" web/src/components/brand/Logo.tsx web/src/components/brand/Logo.test.tsx; grep -rn "Bokningssystem f[ö]r fastigheter" docs/ARKITEKTUR.md docs/plan.md docs/decisions.md README.md web/src web/tests web/public; test $? -eq 1` | `:1` för båda filerna, ingen träff i den andra sökningen; EXIT=0 |
-| `sha256` | roten | `(cd "$USERPROFILE/OneDrive/Desktop" && sha256sum "K4 · Rutnätet.pdf" "K4 · Rutnätet@1x.png") && sha256sum docs/brand/logo-source.pdf docs/brand/logo-source.png` | källfil och kopia har samma summa, för båda filerna; EXIT=0 |
-| `pdf-eol` | roten | `git ls-files --eol docs/brand/logo-source.pdf` | `i/-text` och `attr/-text`; EXIT=0 |
-| `pdf-blob` | roten | `git cat-file blob HEAD:docs/brand/logo-source.pdf \| sha256sum` | samma summa som för källfilen och kopian i `sha256`; EXIT=0 |
+| `text` | roten | `grep -rnE "Bokning\|withTagline\|TAGLINE\|font-heading" web/src/components/brand; test $? -eq 1` | ingen träff; EXIT=0 |
+| `ordmarke-vikt` | roten | byggarens Playwright-skript, regel 1 i "Ordmärket" | en rad `VIKT` per prövad vikt, `document.fonts.check` `true` för varje vikt, och den valda vikten; EXIT=0 |
+| `ordmarke-matt` | roten | samma skript, regel 2-5 | `<s>`, `<y>`, `<x>` och eventuellt `<ls>` med mellanleden; EXIT=0 |
+| `ordmarke` | roten | samma skript, kontrollen med talen i `Logo.tsx` | `RADER UTANFÖR TOLERANS 1,0: 0`; EXIT=0 |
+| `ordmarke-neg` | roten | samma kontroll med `<s>` + 3 % | minst en rad utanför toleransen; EXIT=0 |
 | `npm-view` | `web/` | `timeout 120 npm view @vitest/coverage-v8@5.1.1 version peerDependencies` | `5.1.1` och peer-kravet `vitest: 5.1.1`; EXIT=0 |
 | `npm-install` | `web/` | `timeout 900 npm install --save-dev --save-exact @vitest/coverage-v8@5.1.1 && git status --porcelain -- package.json package-lock.json` | ingen rad från `git status` (paketet var redan installerat); EXIT=0 |
 | `k8` | `web/` | `timeout 300 npm run lint` | EXIT=0 |
 | `k9` | `web/` | `timeout 300 npm run format:check` | `All matched files use Prettier code style!`; EXIT=0 |
 | `k10` | `web/` | `timeout 600 npm run build` | EXIT=0 |
-| `k11` | `web/` | `timeout 900 npm test` | `Test Files  6 passed (6)`; antalet test är antalet i 1.8 (123) plus de nya fallen för `findHexColors` i 4.5, och 0 failed; EXIT=0 |
+| `k11` | `web/` | `timeout 900 npm test` | `Test Files  6 passed (6)` och 0 failed; antalet test redovisas med raden `Tests` ordagrant (det ändras med de nya testerna i 4.5); EXIT=0 |
 | `k29` | `web/` | `timeout 900 npm run test:coverage -- --coverage.include=tests/support/contrast.ts --coverage.include=src/components/brand/Logo.tsx`, sedan kontrollen i "Täckning, K29" med `N=2` | EXIT=0 och därefter `K29-FILER EXIT=0` |
 | `k29-neg` | `web/` | `timeout 900 npm run test:coverage -- --coverage.include=src/components/brand/Nope.tsx`, sedan kontrollen med `N=1` | `K29-FILER EXIT=1` |
 | `k8b`, `k9b` | `web/` | K8 och K9 en gång till, efter `k10` och `k29` (5.1, genererade kataloger) | EXIT=0 |
 | `mutationer` | roten | `timeout 14400 node .scratch/mutate.mjs` | se "Mutationerna i 1.8"; sista raden `KÖRDA: <m> AV <m>`; ingen mutation med EXIT=0 |
 
-I `pdf-blob` står `\|` bara för att tabellen kräver det; kommandot har ett
-vanligt `|`. Kontrollen i `k29` och `k29-neg` skriver sin rad i samma logg
+I `png-blob` och `text` står `\|` bara för att tabellen kräver det;
+kommandona har ett vanligt `|`. Kontrollen i `k29` och `k29-neg` skriver sin rad i samma logg
 som K29, med `LOG` satt till sökvägen som `logrun` skrev ut.
 
-Måttabellen (logg `matt`):
-- En rad per element i `Logo.tsx`, i samma ordning som i filen:
-  `<nr> <rect|path> JPEG x,y,b,h,rx = <px> -> SVG <beräknat> | Logo.tsx <värden> | diff <värden>`.
-- För huset står hörnpunkterna i JPEG-pixlar och motsvarande punkter i
-  `d`.
-- Före tabellen står `SKALA: <SVG-enheter per JPEG-pixel>` och
-  `ORIGO: JPEG (<x0>,<y0>) = SVG (0,0)`.
-- Skala och origo (D68): skalan är 1 SVG-enhet per JPEG-pixel. Origo är
+Måttabellen (logg `matt`, D70):
+- Inläsning: PNG:n läses som RGBA, 4 byte per pixel, utan förmultiplicerad
+  alfa (t.ex. `dump.ps1` med `Format32bppArgb`). Täckningen för en pixel är
+  alfa/255. Bakgrunden är genomskinlig, så ingen bakgrundsfärg skattas.
+- Former: sammanhängande områden (4-grannskap) av pixlar med alfa ≥ 128 och
+  fler än 50 pixlar.
+- Märke och ordmärke: kolumnprojektionen av alfa har en bredaste lucka av
+  helt genomskinliga kolumner mellan första och sista icke-genomskinliga
+  kolumnen. Former till vänster om den hör till märket, former till höger
+  till ordmärket. Märket ska ha ringar, rutor och hus som i 4.5, annars
+  lämnas det tillbaka till arkitekten.
+- Kanter och radier: kanter mäts som summan av täckningen längs en rad eller
+  kolumn, och hörnradier ur ytans underskott mot en rektangel (metoden i
+  `matt.mjs` från andra varvet, med täckning = alfa/255).
+- Huset: väggar, botten, taklinjer (anpassade linjer), nock och hörnradier
+  mäts som i andra varvet. Husets `d` har samma kommandon som förut
+  (`M L A L V A H A Z`), alltså spetsigt tak med rundad nock, skarpa takfötter
+  och rundade bottenhörn. Visar formjämförelsen en annan husform lämnas det
+  tillbaka till arkitekten.
+- Före tabellen står `SKALA: <SVG-enheter per PNG-pixel>` och
+  `ORIGO: PNG (<x0>,<y0>) = SVG (0,0)`.
+- Skala och origo (D70): skalan är 1 SVG-enhet per PNG-pixel. Origo är
   `x0` = medelvärdet av vänsterkanterna för rutorna i kolumn 1 (rad 1-3) och
-  `y0` = medelvärdet av överkanterna för de två ringarna. Det är märkets
-  vänstra och övre kant, alltså de former som ligger längst till vänster och
-  högst upp. Medelvärdet minskar mätbruset. `viewBox` har bredden
-  (x + b för rutan längst upp till höger) − `x0` och höjden (y + h för den
-  ljusa rutan längst ned till höger) − `y0`.
-- Kolumnen `SVG` visar det beräknade värdet (JPEG − origo) × skala, avrundat
-  till en decimal.
-- Kolumnen `diff` (D68) visar för varje tal det oavrundade beräknade värdet
-  minus talet i `Logo.tsx`, med två decimaler. Det gäller också varje tal i
-  husets `d` och de två måtten i `viewBox`.
-- Tolerans (D68): en rad ligger utanför toleransen om något `|diff|` är
-  större än 0,25. Precis 0,25 ligger innanför. Sista raden i loggen är
-  `RADER UTANFÖR TOLERANS 0,25: <k>`, och kravet är k = 0.
-- `Logo.tsx` och `favicon.svg` beskriver ett regelbundet rutnät: alla rutor
-  har samma storlek och radie, och värdena räknades fram ur medelvärden
-  (`.scratch/logo/geometry.mjs`). Värdena skrivs inte om per element för att
-  följa mätbruset.
+  `y0` = medelvärdet av överkanterna för de två ringarna, samma definition
+  som i D68.
+- `viewBox`:
+  - **Märkets** (`<mw> <mh>`): bredden är (x + b för rutan längst upp till
+    höger) − `x0`. Höjden är (y + h för den ljusa rutan) − `y0`.
+  - **Hela logotypens** (`<fw> <mh>`): bredden är ordmärkets högra
+    bläckkant − `x0`.
+  - **Kontroll:** ligger ordmärkets bläck över `y0` eller under
+    `y0 + <mh>` lämnas det tillbaka till arkitekten.
+- Ordmärket mäts också i `matt`, och måtten används i "Ordmärket" nedan. Raderna är
+  `ORDMÄRKE BLÄCK: PNG <x0>,<y0>-<x1>,<y1> -> SVG <…>` och
+  `ORDMÄRKE BASLINJE: PNG <y> -> SVG <…>`. Baslinjen är medelvärdet av
+  underkanten för formerna `r`, `n` och `n` (andra, fjärde och femte formen
+  från vänster), som har platt botten.
+- Tabellen har en rad per element i `Logo.tsx`, i filens ordning, och en rad
+  per `viewBox`-konstant:
+  `<nr> <rect|path|viewBox> PNG <px> -> SVG <beräknat> | Logo.tsx <värden> | diff <värden>`.
+  För huset står hörnpunkterna i PNG-pixlar och motsvarande punkter i `d`.
+- Beräkningen:
+  - `SVG` är (PNG − origo) × skala, avrundat till en decimal.
+  - `diff` är det oavrundade beräknade värdet minus talet i `Logo.tsx`, med
+    två decimaler.
+- Tolerans (D70, samma regel som D68 men i PNG-pixlar): en rad ligger
+  utanför toleransen om något `|diff|` är större än 0,25. Precis 0,25 ligger
+  innanför.
+  - Sista raden i loggen är `RADER UTANFÖR TOLERANS 0,25: <k>`, och kravet är
+    k = 0.
+  - Loggen skriver också `STÖRSTA |DIFF|: <värde> (<nr>)`.
+- Värdena i `Logo.tsx` och `favicon.svg` beskriver ett regelbundet rutnät,
+  som i andra varvet (byggarens `geometry.mjs`, med de nya måtten):
+  - kolumnernas `x` är medelvärdet per kolumn och radernas `y` medelvärdet
+    per rad;
+  - alla rutor har samma bredd, höjd och `rx`, nämligen medelvärdena över
+    alla rutor;
+  - ringarna har gemensam bredd, höjd och `rx` (halva bredden) och var sitt
+    `x`.
 - Ligger någon rad utanför toleransen lämnas det tillbaka till arkitekten med
-  loggen. Byggaren ändrar inte `Logo.tsx` på egen hand.
-- Prov på båda sidor av gränsen (D68): skriptet med toleransen körs en gång
-  mot `Logo.tsx` från commit 37c9059. Filen tas fram med
-  `git show 37c9059:web/src/components/brand/Logo.tsx > .scratch/logo/r2/Logo-37c9059.tsx`
-  och ges som andra argument till `matt.mjs`. Det loggas som `matt-fore` och ska ge
-  `RADER UTANFÖR TOLERANS 0,25: 1`, där raden är huset (8). Efter husets nya
-  `d` (4.5, D68) ska `matt` ge `RADER UTANFÖR TOLERANS 0,25: 0`.
+  loggen. Byggaren ändrar inte toleransen och skriver inte in mätbrus per
+  element.
+- Prov på båda sidor av gränsen: `matt-neg` ska ge exakt en rad utanför
+  toleransen, och `matt` ska ge noll.
 
 Formjämförelsen (byggarens text, efter `skarmbild`):
-- Skärmbilden läses bredvid JPEG:en.
+- Skärmbilden av `favicon.svg` läses bredvid märket i
+  `docs/brand/logo-source.png`.
 - En rad var för ringar, rutor, hörnradier, mellanrum, huset och den ljusa
-  rutan: `<form>: stämmer` eller `<form>: avviker, <hur>, <px i JPEG>`.
-- Därtill en rad
-  `TAGLINE JPEG: "<texten avskriven ur bilden>" | Logo.tsx: "<TAGLINE>" | lika: <ja|nej>`
-  och motsvarande rad för ordmärket.
+  rutan: `<form>: stämmer` eller `<form>: avviker, <hur>, <px i PNG>`.
+- Ordmärket jämförs med loggarna i "Ordmärket" nedan, och en rad i text
+  säger hur bokstävernas form skiljer sig från PNG:ns (Inter mot källans
+  typsnitt, F9).
 
 Färgjämförelsen (logg `farg`):
-- En rad per yta, med ytorna ringar, rutor, hus, ljus ruta, ordmärke och
-  tagline:
-  `<yta> RUTA <x0>,<y0>-<x1>,<y1>: PNG <hex> token <namn> <hex> diff R,G,B`.
-- PNG-värdet är det vanligaste pixelvärdet inom rutan (PNG-pixlar), med
-  bildens bakgrundsfärg (det vanligaste värdet i hela bilden) undantagen.
+- En rad per yta, med ytorna ringar, rutor (de nattblå), hus, ljus ruta och
+  ordmärke:
+  `<yta> FORMER <k> PIXLAR <n>: PNG <hex> token <namn> <hex> diff R,G,B`.
+- PNG-värdet är det vanligaste RGB-värdet bland pixlarna med alfa = 255 i
+  ytans former. Kantpixlar med lägre alfa räknas inte.
 - Token: `primary-900` för ringar, rutor och ordmärke, `accent-500` för
-  huset, `neutral-300` för den ljusa rutan och `neutral-600` för taglinen
-  (tonen `onLight`).
+  huset och `neutral-300` för den ljusa rutan.
 - Ger någon yta en diff skild från `0,0,0` lämnas det tillbaka till
-  arkitekten med loggen.
+  arkitekten med loggen. Tokens och A1 ändras inte av byggaren.
+
+Ordmärket (D72). Talen i `<text>` (4.5) räknas fram med de här reglerna,
+inte uppskattas.
+
+Renderingen (byggarens Playwright-skript i `.scratch/logo/`):
+- Sidan har en `@font-face` för `'Inter Variable'` med `font-weight: 100 900`.
+  Källan är latin-filen med `wght`-axeln under
+  `web/node_modules/@fontsource-variable/inter/files/`, och dess namn
+  redovisas i loggen.
+- Skriptet väntar på `document.fonts.ready` och skriver resultatet av
+  `document.fonts.check('<w> 100px "Inter Variable"')` för varje vikt det
+  använder. Är något `false` är mätningen ogiltig, eftersom en
+  reservfont då mättes.
+- SVG:n har märkets `viewBox` för hela logotypen (`0 0 <fw> <mh>`) och renderas
+  i `<fw>`×`<mh>` px avrundat uppåt, med `deviceScaleFactor: 1` och
+  genomskinlig bakgrund (`omitBackground: true`).
+- Bläcket mäts med samma metod som i `matt`: täckning = alfa/255, kanter som
+  summa av täckning.
+
+Mått (samma definition i PNG:n och i renderingen, i SVG-enheter):
+- `STAM`: tjockleken på vänstra stammen i första `n` (fjärde formen från
+  vänster). Den är summan av täckningen längs raden
+  `y = baslinje − 0,3 × (baslinje − b-topp)`, inom formens vänstra 40 %.
+- `B-TOPP`: överkanten på `b` (sjätte formen), mätt i stammens mitt.
+- `VÄNSTER` och `HÖGER`: ordmärkets bläckkanter.
+- `BASLINJE`: som i `matt`.
+
+Reglerna, i ordning:
+1. Vikt `<w>` (logg `ordmarke-vikt`): rendera `Grannbo` i storlek 100 med
+   vikterna 600, 700, 800 och 900, och skriv
+   `VIKT <w>: STAM <render> PNG <png> diff <d>`, där STAM i renderingen
+   skalas till PNG:ns storlek med kvoten av `b`-höjderna.
+   - Vikten med minst `|d|` väljs. Vid lika väljs den lägre.
+   - Är bästa `|d|` större än 1,0 prövas också vikterna 50 över och 50
+     under den. Är bästa `|d|` fortfarande större än 1,0 lämnas det
+     tillbaka till arkitekten.
+2. Storlek `<s>` = 100 × (PNG:ns `BASLINJE − B-TOPP`) / (samma mått i
+   renderingen i storlek 100 med vikten `<w>`), avrundat till en decimal.
+3. `<y>` = PNG:ns `BASLINJE` i SVG-enheter ur `matt`, avrundat till en
+   decimal.
+4. `<x>`: rendera med `x="0"` och `<s>`, `<w>`, och mät `VÄNSTER` = `v0`.
+   `<x>` = PNG:ns `VÄNSTER` − `v0`, avrundat till en decimal.
+5. `<ls>`: rendera med `<x>`, `<y>`, `<s>` och `<w>`. Är
+   `|HÖGER(render) − HÖGER(PNG)|` större än toleransen sätts
+   `<ls>` = (HÖGER(PNG) − HÖGER(render)) / 6, avrundat till två decimaler
+   (6 mellanrum mellan 7 bokstäver). Annars utelämnas `letterSpacing`.
+
+Kontrollen (logg `ordmarke`): den slutliga `<text>` renderas tillsammans med
+märket ur `favicon.svg`.
+- En rad per mått, för `VÄNSTER`, `HÖGER`, `B-TOPP` och `BASLINJE`:
+  `<mått>: PNG <v> RENDER <v> diff <d>`.
+- Därtill den valda vikten med sin `STAM`-diff.
+- Sista raden är `RADER UTANFÖR TOLERANS 1,0: <k>`, och kravet är k = 0.
+
+Toleransen för ordmärket är 1,0 SVG-enhet (= PNG-pixel). Skäl:
+- Text rastreras med kantutjämning och teckensnittets egna kurvor, och
+  Chromes rendering av Inter är inte samma rastrering som källbildens. Det
+  ger mer brus i kanterna än för rektanglarna, där toleransen är 0,25.
+- Bokstäverna är dessutom inte källans typsnitt (F9). Kanter som ligger
+  rätt inom en pixel är vad som går att kräva.
+- 1,0 är under 0,5 % av ordmärkets höjd i PNG:n, och mindre än en halv
+  CSS-pixel i `h-12`.
+
+Prov på båda sidor av gränsen (logg `ordmarke-neg`): samma kontroll med
+`<s>` + 3 % ska ge minst en rad utanför toleransen. Visar
+`ordmarke` en `|diff|` mellan 0,75 och 1,0 skrivs det i rapporten, så att
+arkitekten kan se hur nära gränsen det är.
 
 Redovisning: byggaren lämnar loggarnas fullständiga namn och utdatan
 ordagrant i sin slutrapport. Arkitekten för in måttabellen, skalan, form-
@@ -2178,7 +2371,7 @@ svar som litteral.
 
 ### 7.8 Footer (1.19) - `SiteFooter`, `bg-primary-900`
 
-- `Logo tone="onDark" withTagline`.
+- `Logo tone="onDark"` (ingen tagline, A15).
 - Navigering `<nav aria-label="Sidfot">` med länkarna, i den här ordningen:
   `Så fungerar det` → `/#sa-fungerar-det`, `Lokalerna` → `/#lokalerna`,
   `För styrelsen` → `/#for-styrelsen`, `Mobilappen` → `/#mobilappen`,
@@ -2470,13 +2663,16 @@ checkas in och får inte matchas av någon rad i `.gitignore`.
 `.gitattributes`: `* text=auto eol=lf`, och `binary` för `*.png *.jpg *.jpeg *.webp *.avif *.webm *.mp4 *.woff *.woff2 *.ico`.
 Skäl: Prettier kräver LF; utan regeln ger `prettier --check` fel på en
 Windows-utcheckning med `core.autocrlf=true`.
-Från 1.8 (D57) har filen också raden `*.pdf binary`, sist i filen. Kontroll
-(Git Bash, från roten): `git ls-files --eol docs/brand/logo-source.pdf` ska
-visa `i/-text` och `attr/-text`, och
-`git cat-file blob HEAD:docs/brand/logo-source.pdf | sha256sum` ska ge samma
-summa som `sha256sum docs/brand/logo-source.pdf` och som SHA256 för källfilen
-i 1.8 (avsnitt 1). Körs och loggas som `pdf-eol`, `pdf-blob` och `sha256` i
-5.1, "Beviset för 1.8, andra varvet" (D67). Status i avsnitt 12.
+Från 1.8 (D57) har filen också raden `*.pdf binary`, sist i filen. Raden
+står kvar, fast `docs/brand/logo-source.pdf` tas bort i 1.8 tredje varvet
+(D71). Kontroll (Git Bash, från roten):
+- `git ls-files --eol docs/brand/logo-source.png` ska visa `i/-text` och
+  `attr/-text`;
+- `git cat-file blob HEAD:docs/brand/logo-source.png | sha256sum` ska ge
+  samma summa som källfilen och kopian i loggen `sha256` (avsnitt 1).
+
+Kontrollen körs och loggas som `png-eol`, `png-blob` och `sha256` i 5.1,
+"Beviset för 1.8, tredje varvet". Status i avsnitt 12.
 
 Kontrollen i 1.2: byggaren skapar en tom fil av varje ignorerad sort
 (`api/x/bin/a.dll`, `web/node_modules/a.js`, `.env`, `.env.local`,
@@ -2514,7 +2710,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.5 | Avsnitt 2 (webbraderna och versionslåsningarna D39-D41), 5.1 (K7-K11, ignoreringslistorna, "Skripten per uppgift", "Kontrollen av skripten i 1.5" med K24-K26, och "Innehåll som 1.5 skapar"), struktur i avsnitt 1. Första testet `src/App.test.tsx`: heading level 1 med namnet "Grannbo". Versioner och avvikelser från create-vite-mallens tsconfig redovisas. | `web/.nvmrc`, `package.json` (skripten `dev`, `build`, `preview`, `lint`, `format`, `format:check`, `test`), `package-lock.json`, `vite.config.ts`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `index.html` (`lang`, `charset`, `viewport`, `<title>`), `src/main.tsx` (typsnittsimporterna läggs till i 1.7), `src/App.tsx`, `src/App.test.tsx`, `src/styles/index.css` (`@import 'tailwindcss';`), `src/test/setup.ts` (bara jest-dom) | - |
 | 1.6 | Avsnitt 5.4. Kräver push till remote `origin` (F4) och en grön körning av båda jobben på GitHub, med körningens resultat redovisat. | `.github/workflows/ci.yml` | `api/` (1.3), `web/` (1.5) |
 | 1.7 | Avsnitt 4.1-4.4, 4.2 (alla par T1-T19, N1-N5 och X1, feltabellen C1-C9, `readColorTokens`, `composite` och `contrast.test.ts`), 4.3 (typsnitten och `fonts-local.test.ts`), 4.6 (`tokens.css`, `index.css` och `main.tsx` ordagrant), K23. Typsnitt: Fraunces och Inter (F5), som `dependencies`. Avsnitt 5.1 "Typkontroll och lint av alla kataloger (1.7)": tsconfig-filerna och `eslint.config.js` får exakt det innehåll som står där, och `tsconfig.test.json` checkas in i samma commit som första filen i `tests/`. Klar när: `tokens-contrast.test.ts` visar WCAG AA-kontrast för paren i 4.2 och X1 < 3; `contrast.test.ts` prövar varje rad C1-C9 med hela meddelandet; `fonts-local.test.ts` är grön och föll (EXIT≠0) för varje mutation i 4.3; paketens `font-family`, `license` och export av `./index.css` är redovisade (4.3); K27 ger EXIT≠0 med `TS2322` för varje fall i tabellen (`src/`, `tests/`, `e2e/`, `vite.config.ts`, `playwright.config.ts`), K28 ger EXIT≠0 med `no-unused-vars` och utan `no-undef`, och därefter ger K8–K11 EXIT=0 i `web/`, med utdata inklistrad. Commit gjord. | `src/styles/tokens.css`, `tests/support/contrast.ts`, `tests/support/contrast.test.ts`, `tests/tokens-contrast.test.ts`, `tests/fonts-local.test.ts`, `tsconfig.test.json`, paketen `@fontsource-variable/fraunces` och `@fontsource-variable/inter` | `index.css`, `main.tsx`, `tsconfig.json`, `tsconfig.node.json`, `eslint.config.js` (1.5) |
-| 1.8 | Avsnitt 4.5 (A3, A13). Favicon-raden i `index.html` (7.10). Avsnitt 5.1 "Täckning, K29" (D54): `@vitest/coverage-v8` 5.1.1 och skriptet `test:coverage`. `@playwright/test` 1.65.1 (D56). `*.pdf binary` i `.gitattributes` (avsnitt 10, D57). `setup.ts` från 1.8 och borttagen städning i `Logo.test.tsx` (5.1, D60). Andra varvet (D64-D68): taglinen enligt källbilden i `Logo.tsx` och `Logo.test.tsx` (4.5, A14, D64); de två fallen för `\b` i `tests/logo-colors.test.ts` och meningen i filhuvudet (4.5, D65); "Mutationerna i 1.8", "Antalet mätta filer" under "Täckning, K29" och "Beviset för 1.8, andra varvet" i 5.1. Klar när: (1) SVG:n använder bara tokenfärger och har en tillgänglig titel; (2) `TAGLINE` i `Logo.tsx` är `'Bokning för föreningar och fastigheter'`, `Logo.test.tsx` förväntar sig samma text, och loggen `text` visar en träff per fil och ingen träff på den tidigare taglinen; (3) `findHexColors` har fallen `'href="#background"'` och `'#123456789'` som ger `[]`; (4) loggen `mutationer` slutar med `KÖRDA: <m> AV <m>`, och varje mutation (L1-L18 med nya L16, G1-G6, C1-C15, S1) gav EXIT≠0 med rätt testfil bland de fallerade; (5) husets `d` i `Logo.tsx` och `favicon.svg` är det i 4.5 (D68), med G3 enligt 4.5. Loggarna `jpeg`, `matt-fore`, `matt`, `skarmbild` och `farg` och formjämförelsen i text uppfyller kraven i 5.1: måttabell med skala och origo enligt D68, `matt-fore` ger `RADER UTANFÖR TOLERANS 0,25: 1` och `matt` ger `RADER UTANFÖR TOLERANS 0,25: 0`, en rad per form och för tagline och ordmärke, och en rad per färgyta inklusive ordmärke och tagline, med diff `0,0,0`; (6) loggen `sha256` visar samma summa för källfil och kopia, för båda filerna, och `pdf-eol` och `pdf-blob` uppfyller kraven i avsnitt 10; (7) `npm-view`, `npm-install`, `k8`, `k9`, `k10`, `k11`, `k8b` och `k9b` gav EXIT=0, och `k29` gav EXIT=0 och `K29-FILER EXIT=0`, `k29-neg` gav `K29-FILER EXIT=1`, och varje otäckt rad är avgjord; (8) varje logg har namnet `<id>-<tidsstämpel>.log` i `.scratch/logo/r2/`, rubrikraderna `DATUM`, `HEAD` (1.8:s sista kodcommit), `KATALOG`, `ÄNDRADE: 0` och `KOMMANDO`, och `EXIT=<kod>` sist; (9) arkitekten har fört in utfallen i 4.5 och avsnitt 12, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|Körs om i 1.8" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.8 utom den här raden, som själv innehåller mönstret. Commit gjord. Utfall: commit e5237ad (2026-11-20) innehöll inte `*.pdf binary` och inte `setup.ts` från 1.8 (D57, D60), och utdata och exitkoder ur 1.8 i avsnitt 12 är ofullständiga; granskningen 2026-11-22 (commit 2915197) underkände 1.8. 1.8 körs därför om i ett andra varv. | `src/components/brand/Logo.tsx`, `Logo.test.tsx`, `tests/logo-colors.test.ts`, `public/favicon.svg`, `docs/brand/logo-source.pdf`, `docs/brand/logo-source.png`, paketen `@playwright/test` och `@vitest/coverage-v8`, skriptet `test:coverage` | `tokens.css` och `tests/support/contrast.ts` (1.7), `index.html`, `package.json` och `src/test/setup.ts` (1.5), `.gitattributes` (1.2) |
+| 1.8 | Avsnitt 4.5 (A15, F9, D69-D72). Favicon-raden i `index.html` (7.10). Avsnitt 5.1 "Täckning, K29" (D54, D66): `@vitest/coverage-v8` 5.1.1 och skriptet `test:coverage`. `@playwright/test` 1.65.1 (D56). `*.pdf binary` i `.gitattributes` (avsnitt 10, D57). `setup.ts` från 1.8 och borttagen städning i `Logo.test.tsx` (5.1, D60). Fallen för `\b` i `tests/logo-colors.test.ts` (4.5, D65). Tredje varvet (A15, D69-D71): logotypen ritas om efter `grannbo-logo.png` som liggande logotyp utan tagline; `docs/brand/logo-source.png` ersätts med kopian och `docs/brand/logo-source.pdf` tas bort; "Mutationerna i 1.8" och "Beviset för 1.8, tredje varvet" och "Ordmärket" i 5.1 (D72). Klar när: (1) ordmärket är ett `<text>` i Inter (`font-body`, F9 besvarad 2026-11-23, D72) med vikt, storlek, `x`, `y` och eventuellt `letterSpacing` framräknade med reglerna i 5.1, "Ordmärket"; `ordmarke-vikt` (alla `document.fonts.check` `true`), `ordmarke-matt`, `ordmarke` (`RADER UTANFÖR TOLERANS 1,0: 0`) och `ordmarke-neg` (minst en rad utanför) uppfyller kraven, och arkitekten har fört in talen i 4.5; (2) `Logo.tsx` har `LogoProps` och strukturen i 4.5: ett `<svg>`, `viewBox`-konstanterna, märkets element i ordning, `<text>` bara i `full` och inget `withTagline`. SVG:n använder bara tokenfärger och har en tillgänglig titel. `favicon.svg` är bara märket med samma geometri; (3) `Logo.test.tsx` kräver punkterna 1-9 i 4.5, `findHexColors` har fallen `'href="#background"'` och `'#123456789'` som ger `[]`, och loggen `text` ger ingen träff; (4) loggen `mutationer` slutar med `KÖRDA: <m> AV <m>`, och varje mutation i 5.1, "Mutationerna i 1.8" (L1-L5, L10, L11, L13, L14, L17-L21, G1-G6, T1-T6, C1-C15, S1), gav EXIT≠0 med rätt testfil bland de fallerade; (5) `png`, `brand-filer`, `sha256` (summan börjar med `e379c6729460a151`), `png-eol` och `png-blob` uppfyller kraven i 5.1 och avsnitt 10; (6) `matt` ger `RADER UTANFÖR TOLERANS 0,25: 0` med skala och origo enligt D70, `matt-neg` ger `RADER UTANFÖR TOLERANS 0,25: 1`, formjämförelsen har en rad per form för märket och för ordmärket, och `farg` har en rad per yta (ringar, rutor, hus, ljus ruta, ordmärke) med diff `0,0,0`; (7) `npm-view`, `npm-install`, `k8`, `k9`, `k10`, `k11`, `k8b` och `k9b` gav EXIT=0, `k29` gav EXIT=0 och `K29-FILER EXIT=0`, `k29-neg` gav `K29-FILER EXIT=1`, och varje otäckt rad är avgjord; (8) varje logg har namnet `<id>-<tidsstämpel>.log` i `.scratch/logo/r3/`, rubrikraderna `DATUM`, `HEAD` (1.8:s sista kodcommit), `KATALOG`, `ÄNDRADE: 0` och `KOMMANDO`, och `EXIT=<kod>` sist; (9) arkitekten har fört in utfallen i 4.5 och avsnitt 12, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|Körs om i 1.8" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.8 utom den här raden, som själv innehåller mönstret. Commit gjord. Utfall: commit e5237ad (2026-11-20) innehöll inte `*.pdf binary` och inte `setup.ts` från 1.8 (D57, D60), och utdata och exitkoder var ofullständiga. Granskningen 2026-11-22 (commit 2915197) underkände 1.8. Andra varvet gav taglinen och `\b`-fallen (37c9059) och huset efter D68 (3bcf6dd). Användaren bytte därefter källa (A15), så 1.8 körs i ett tredje varv. | `src/components/brand/Logo.tsx`, `Logo.test.tsx`, `tests/logo-colors.test.ts`, `public/favicon.svg`, `docs/brand/logo-source.png` (`logo-source.pdf` tas bort i tredje varvet, D71), paketen `@playwright/test` och `@vitest/coverage-v8`, skriptet `test:coverage` | `tokens.css` och `tests/support/contrast.ts` (1.7), `index.html`, `package.json` och `src/test/setup.ts` (1.5), `.gitattributes` (1.2) |
 | 1.9 | Avsnitt 6.1, 6.2. `ButtonLink` med `to` renderar React Routers `<Link>`, så paketet installeras här, och testerna renderar i `MemoryRouter`. | `src/lib/cn.ts`, `ui/Button.tsx`, `ui/Input.tsx` (+ tester), `ui/index.ts`, paketet `react-router` | `tokens.css` (1.7) |
 | 1.10 | Avsnitt 6.3-6.6. | `ui/Card.tsx`, `ui/Badge.tsx`, `ui/Skeleton.tsx`, `ui/EmptyState.tsx` (+ tester) | `cn`, `ui/index.ts` (1.9) |
 | 1.11 | Avsnitt 6.7, 6.8. | `ui/Toast.tsx`, `ui/Accordion.tsx` (+ tester), ikonerna chevron och stäng i `components/icons/` | `cn`, `ui/index.ts` (1.9) |
@@ -2543,7 +2739,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | K4 | `dotnet build Grannbo.slnx -c Release --no-restore` | Körd av byggaren 2026-11-20 i 1.3: EXIT=0, 0 varningar. |
 | K5 | `dotnet format Grannbo.slnx --verify-no-changes --no-restore` | Körd av byggaren 2026-11-20 i 1.3: EXIT=0. `.slnx` gick att läsa. |
 | K6 | `dotnet test Grannbo.slnx -c Release --no-build` | Med `xunit.v3` 4.0.3 gav K6 EXIT=1 (felet i D37). Med `xunit.v3.mtp-off` 4.0.3 i en kopia gav den 13/13 godkända och EXIT=0. Körd av byggaren 2026-11-20 i 1.3 med `xunit.v3.mtp-off` 4.0.3 (D37): Passed 13, Failed 0, EXIT=0 (commit 2c7b95c). |
-| K7-K11 | webbkommandona | Körda av byggaren 2026-11-20 i 1.5 (commit 0ea4b4a): alla gav EXIT=0; K11 gav 1 passed, 0 failed. K8 och K9 gav EXIT=0 även när de kördes efter K10. Körda igen av byggaren 2026-11-20 i 1.7 (commit 1ac1aef): K8–K11 gav alla EXIT=0; K11 gav 4 testfiler och 89 passed. Körda av byggaren 2026-11-20 i 1.8 (commit e5237ad), enligt loggarna i `.scratch/logo/`: K8 gav ingen utdata efter skriptraden, K9 gav `All matched files use Prettier code style!`, K10 gav `✓ built in 208ms`, K11 gav `Test Files  6 passed (6)` och `Tests  123 passed (123)`; ingen av loggarna innehåller exitkoden. Körs om i 1.8 andra varvet: loggarna `k8`, `k9`, `k10`, `k11`, `k8b` och `k9b` (5.1, "Beviset för 1.8, andra varvet"). Körs igen i varje senare webbuppgift. |
+| K7-K11 | webbkommandona | Körda av byggaren 2026-11-20 i 1.5 (commit 0ea4b4a): alla gav EXIT=0; K11 gav 1 passed, 0 failed. K8 och K9 gav EXIT=0 även när de kördes efter K10. Körda igen av byggaren 2026-11-20 i 1.7 (commit 1ac1aef): K8–K11 gav alla EXIT=0; K11 gav 4 testfiler och 89 passed. Körda av byggaren 2026-11-20 i 1.8 (commit e5237ad), enligt loggarna i `.scratch/logo/`: K8 gav ingen utdata efter skriptraden, K9 gav `All matched files use Prettier code style!`, K10 gav `✓ built in 208ms`, K11 gav `Test Files  6 passed (6)` och `Tests  123 passed (123)`; ingen av loggarna innehåller exitkoden. I 1.8 andra varvet (commit 37c9059) gav K11 125 passed enligt koordinatorn. Loggarna i `.scratch/logo/r2/` har inte förts in här. Körs om i 1.8 tredje varvet: loggarna `k8`, `k9`, `k10`, `k11`, `k8b` och `k9b` (5.1, "Beviset för 1.8, tredje varvet"). Körs igen i varje senare webbuppgift. |
 | K12 | `npm run test:e2e` | Okörd. Körs i 1.22. |
 | K13 | `npm run lighthouse` | Okörd. Körs i 1.23. |
 | K14 | `timeout 120 docker compose config --quiet` | Körd av byggaren efter D63, 2026-11-22 17:20:18 +0100, HEAD 62777bc0eb090351ee848cf23f682d45d43a6ab2, Docker 29.9.3 (`.scratch/compose/k14-k17.log`): ingen utdata, `EXIT=0`. Utdatan står ordagrant i blocket "K14-K17 efter D63" under tabellen. En tidigare körning samma dag 17:02 +0100, med K16 från D61, gav också EXIT=0. Samma dag jämfördes blocken i 5.3 med de tre filerna med `diff` och `cmp`: EXIT=0. 2026-11-20 saknades `docker` (koordinatorn: `docker: command not found`). |
@@ -2559,13 +2755,13 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | K24-K26 | `dev`, `preview` och `format` med kontrollerna i 5.1 | Körda av byggaren 2026-11-20 i 1.5: K25 gav 200 och K26 EXIT=0. K24 gav 200 på port 5174 med `--strictPort`, eftersom 5173 var upptagen av en annan process; koordinatorn godtog det som belägg, och K24 skrivs sedan dess med `<ledig port>` (5.1). |
 | K27 | Typkontrollens täckning: sonden `export const typeErrProbe: number = 'text';` per fall i `.scratch/tc`, sedan `timeout 600 npm run build` (5.1, "Beviset i 1.7") | Körd av byggaren i en kopia i 1.7-förstudien 2026-11-20: EXIT=2 med `TS2322` för vart och ett av `src/`, `tests/`, `e2e/`, `vite.config.ts` och `playwright.config.ts`. Körd igen av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i en kopia av de incheckade filerna: EXIT=2 med `TS2322` för vart och ett av `src/`, `tests/`, `e2e/`, `vite.config.ts` och `playwright.config.ts`, och EXIT=0 utan sond. Krav: EXIT≠0 och `TS2322` med filens sökväg för varje fall. Granskarens körning i P3 (före ändringen): sonden i `tests/typeerr.test.ts` gav EXIT=0 i K8, K10 och K11 (LARDOMAR.md, posten om P3). |
 | K28 | Lint av `.mjs`: `scripts/probe.mjs` i `.scratch/tc`, sedan `timeout 300 npm run lint` (5.1, "Beviset i 1.7") | Körd av byggaren i en kopia i 1.7-förstudien 2026-11-20: EXIT=1 med `no-unused-vars` och 0 träffar på `no-undef`. Mutationen `globals: {}` gav `no-undef` för `console` och `process`, EXIT=1. Körd igen av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i en kopia av de incheckade filerna: EXIT=1 med `no-unused-vars` och 0 träffar på `no-undef`; utan sond gav lint EXIT=0. Krav: EXIT≠0, `no-unused-vars` i utdatan och inget `no-undef`. |
-| K29 | `npm run test:coverage -- --coverage.include=<fil> ...` (5.1, "Täckning, K29") | Efter 1.7 fanns varken paketet eller skriptet. Körd av byggaren 2026-11-20 i 1.8 (commit e5237ad) för `tests/support/contrast.ts` och `src/components/brand/Logo.tsx` (D54), två gånger. Sista körningen (`.scratch/logo/k29-final.log`): `Test Files  6 passed (6)`, `Tests  123 passed (123)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (49/49), Functions 100% (10/10), Lines 100% (68/68). Första körningen gav samma täckning med 122 test. Ingen otäckt rad fanns att avgöra. Loggen innehåller inte exitkoden, och utdatan från `npm view` och `npm install` för paketet (5.1) finns inte i underlaget. Med en felstavad fil (`--coverage.include=src/components/brand/Nope.tsx`) gav K29 `Unknown% ( 0/0 )` och EXIT=0 (granskaren, 2026-11-22), så kontrollen "Antalet mätta filer" i 5.1 lades till (D66). Körs om i 1.8 andra varvet: loggarna `npm-view`, `npm-install`, `k29` och `k29-neg` (5.1, "Beviset för 1.8, andra varvet"). |
+| K29 | `npm run test:coverage -- --coverage.include=<fil> ...` (5.1, "Täckning, K29") | Efter 1.7 fanns varken paketet eller skriptet. Körd av byggaren 2026-11-20 i 1.8 (commit e5237ad) för `tests/support/contrast.ts` och `src/components/brand/Logo.tsx` (D54), två gånger. Sista körningen (`.scratch/logo/k29-final.log`): `Test Files  6 passed (6)`, `Tests  123 passed (123)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (49/49), Functions 100% (10/10), Lines 100% (68/68). Första körningen gav samma täckning med 122 test. Ingen otäckt rad fanns att avgöra. Loggen innehåller inte exitkoden, och utdatan från `npm view` och `npm install` för paketet (5.1) finns inte i underlaget. Med en felstavad fil (`--coverage.include=src/components/brand/Nope.tsx`) gav K29 `Unknown% ( 0/0 )` och EXIT=0 (granskaren, 2026-11-22), så kontrollen "Antalet mätta filer" i 5.1 lades till (D66). Körs om i 1.8 tredje varvet: loggarna `npm-view`, `npm-install`, `k29` och `k29-neg` (5.1, "Beviset för 1.8, tredje varvet"). |
 | K30 | K16 mot stoppad stack (5.1, D63) | Körd av byggaren 2026-11-22 efter D63, mot HEAD 62777bc enligt koordinatorn; `.scratch/compose/k30.log` har ingen rad med datum eller HEAD. Sista raden `K30 EXIT=28 SEKUNDER=38`. Loggen har 13 rader som börjar med `curl: (`, alla `curl: (28) Connection timed out after <n> milliseconds` med `<n>` mellan 2002 och 2014, och 0 rader `Terminated`. Den sista `curl: (`-raden har `(28)`, samma som EXIT. Kraven i 5.1 är uppfyllda. Utdatan står ordagrant i blocket "K30 efter D63" under tabellen. |
 | - | Typsnittspaketen | Kontrollerade av byggaren i en kopia i 1.7-förstudien 2026-11-20: `@fontsource-variable/fraunces` 5.3.0 och `@fontsource-variable/inter` 5.3.0, båda med licens `OFL-1.1` och `font-family` `'Fraunces Variable'` respektive `'Inter Variable'`. Alla `url()` i paketens CSS pekade på lokala `./files/*.woff2`; sökningen efter `http` gav 0 träffar. Kontrollerade av byggaren i 1.7 (2026-11-20, commit 1ac1aef): `npm view` gav version 5.3.0 och licens `OFL-1.1` för båda paketen; `./index.css` exporteras via mönstret `"./*.css"`; `prettier --check` på `tokens.css`, `index.css` och `main.tsx`, maskinellt utdragna ur 4.6, gav EXIT=0. `font-family` ingick inte i byggarens redovisning i 1.7; arkitekten läste 2026-11-20 de installerade `web/node_modules/@fontsource-variable/fraunces/index.css` och `.../inter/index.css`: första `@font-face` har `font-family: 'Fraunces Variable';` respektive `font-family: 'Inter Variable';`, och båda paketens `package.json` har `"version": "5.3.0"`, `"license": "OFL-1.1"` och exporten `"./*.css"`. |
 | - | Spärren mot externa typsnittsvärdar, M1–M3 (4.3) | Körda av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i kopian `.scratch/tc`, en i taget: M1, M2 och M3 gav alla EXIT=1 i K11, och varje gång var `fonts-local.test.ts` den enda fallerade testfilen. |
 | - | Låsta webbversioner | Låsta av byggaren 2026-11-20 i 1.5 (`--save-exact`): react och react-dom 19.3.1, vite 8.3.8, @vitejs/plugin-react 6.3.0, typescript 6.0.3, tailwindcss och @tailwindcss/vite 4.3.5, eslint och @eslint/js 9.39.5, typescript-eslint 8.73.0, eslint-plugin-react-hooks 7.1.1, eslint-plugin-react-refresh 0.5.8, eslint-plugin-jsx-a11y 6.10.2, globals 17.14.0, eslint-config-prettier 10.1.8, prettier 3.10.1, vitest 5.1.1, jsdom 31.0.1, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/user-event 14.6.13, @testing-library/jest-dom 8.0.0, @types/react och @types/react-dom 19.3.0, @types/node 24.19.2. Låsta av byggaren 2026-11-20 i 1.8 (commit e5237ad, `web/package.json`): @playwright/test 1.65.1 (D56) och @vitest/coverage-v8 5.1.1 (D54). |
-| - | Logotypen, 1.8 (4.5) | Commit e5237ad (2026-11-20). Commitmeddelandet säger att märket mättes i den inbäddade JPEG:en (1560x1080) och att färgerna kontrollerades mot PNG:n. Måttabellen, skalan, Playwright-jämförelsen mot JPEG:en, färgjämförelsen mot PNG:n och `Get-FileHash` för `docs/brand/` (avsnitt 1) står inte här; de finns inte i underlaget arkitekten läste 2026-11-20. Mutationer enligt `.scratch/mutations.log`: L1-L18, G1-G6 och C1-C4 gav alla EXIT=1 med `Logo.test.tsx` eller `logo-colors.test.ts` som fallerad fil; C5 avbröts med `ANKARE GER 0 TRÄFFAR`, och C6 och C7 kördes inte. Granskaren körde C5-C7 i en kopia 2026-11-22: EXIT=1 för alla tre. Mutationen `/#[0-9a-f]{3,8}\b/gi -> /#[0-9a-f]{3,8}/gi` gav EXIT=0 (123 passed), så `\b` prövades inte (D65). Taglinen avvek från källbilden (A14, D64). Körs om i 1.8 andra varvet: loggarna `jpeg`, `matt`, `skarmbild`, `farg`, `text`, `sha256` och `mutationer` (5.1, "Beviset för 1.8, andra varvet"). |
-| - | `*.pdf binary` i `.gitattributes` (avsnitt 10, D57) | Raden saknades i `.gitattributes` efter commit e5237ad (arkitekten läste filen 2026-11-20). Raden lades till i commit cca8e39 (enligt koordinatorn). Arkitekten läste filen 2026-11-22: `*.pdf binary` står sist i filen, på rad 12. Kontrollkommandona i avsnitt 10 (`git ls-files --eol` och `sha256sum`) har ingen utdata i underlaget. Körs om i 1.8 andra varvet: loggarna `pdf-eol`, `pdf-blob` och `sha256` (5.1, "Beviset för 1.8, andra varvet"). |
+| - | Logotypen, 1.8 (4.5) | Commit e5237ad (2026-11-20). Commitmeddelandet säger att märket mättes i den inbäddade JPEG:en (1560x1080) och att färgerna kontrollerades mot PNG:n. Måttabellen, skalan, Playwright-jämförelsen mot JPEG:en, färgjämförelsen mot PNG:n och `Get-FileHash` för `docs/brand/` (avsnitt 1) står inte här; de finns inte i underlaget arkitekten läste 2026-11-20. Mutationer enligt `.scratch/mutations.log`: L1-L18, G1-G6 och C1-C4 gav alla EXIT=1 med `Logo.test.tsx` eller `logo-colors.test.ts` som fallerad fil; C5 avbröts med `ANKARE GER 0 TRÄFFAR`, och C6 och C7 kördes inte. Granskaren körde C5-C7 i en kopia 2026-11-22: EXIT=1 för alla tre. Mutationen `/#[0-9a-f]{3,8}\b/gi -> /#[0-9a-f]{3,8}/gi` gav EXIT=0 (123 passed), så `\b` prövades inte (D65). Taglinen avvek från källbilden (A14, D64). I andra varvet gav `matt` mot JPEG:en (`.scratch/logo/r2/matt-20261122T213717.log`, HEAD 37c9059) `RADER MED DIFF SKILD FRÅN 0: 10`, vilket ledde till D68. Efter husets nya `d` (3bcf6dd) gav `matt-fore` `RADER UTANFÖR TOLERANS 0,25: 1` (huset) och `matt` 0, med största absoluta diff 0,17 (koordinatorn, 2026-11-22). Användaren bytte sedan källa (A15). Körs om i 1.8 tredje varvet: loggarna `png`, `brand-filer`, `sha256`, `png-eol`, `png-blob`, `matt`, `matt-neg`, `skarmbild`, `farg`, `text` och `mutationer` (5.1, "Beviset för 1.8, tredje varvet"). |
+| - | `*.pdf binary` i `.gitattributes` (avsnitt 10, D57) | Raden saknades i `.gitattributes` efter commit e5237ad (arkitekten läste filen 2026-11-20). Raden lades till i commit cca8e39 (enligt koordinatorn). Arkitekten läste filen 2026-11-22: `*.pdf binary` står sist i filen, på rad 12. Kontrollkommandona för PDF:en i avsnitt 10 har ingen utdata i underlaget. PDF:en tas bort i 1.8 tredje varvet (D71), och raden står kvar. Kontrollen gäller nu `docs/brand/logo-source.png`. Körs om i 1.8 tredje varvet: loggarna `png-eol`, `png-blob` och `sha256` (5.1, "Beviset för 1.8, tredje varvet"). |
 | - | Versionslåsningar | Kontrollerade av byggaren 2026-11-20 med `npm view` och provinstallation: ESLint 10 med `eslint-plugin-jsx-a11y` 6.10.2 gav ERESOLVE, EXIT=1 (D39); `typescript-eslint` 8.73.0 kräver TypeScript `>=4.8.4 <6.1.0` (D40). |
 | - | Docker | 2026-11-20 fanns Docker inte (koordinatorn). Användaren installerade Docker Desktop själv (A12). 2026-11-22 gav `docker --version` utdatan `Docker version 29.9.3, build 5457199` (byggarens körningar 17:02 och 17:20 +0100, blocket "K14-K17 efter D63"). |
 | - | `git remote -v` | Koordinatorn 2026-11-20: remote `origin` finns och pekar på ett tomt GitHub-repo (adressen står bara i `docs/decisions.md` F4). `gh` saknas. |
@@ -2816,7 +3012,8 @@ Kvar är förutsättningar som inte är öppna frågor:
   bilderna skrivs här; byggaren redovisar dem i 1.8 med kommandot som mätte
   dem. (påverkat av
   lärdom: ja, LARDOMAR.md: "Ett mått eller antal i ARKITEKTUR.md skrivs bara
-  tillsammans med kommandot som mätte det")
+  tillsammans med kommandot som mätte det") Ersatt av D69 (2026-11-22):
+  källan är `grannbo-logo.png` (A15).
 - D22: `postgres:17-alpine` i stället för 18, för att datavolymens sökväg i 18
   har ändrats. (påverkat av lärdom: nej)
 - D23: Färgerna utgår från logotypens uppmätta värden (A1, användarens krav):
@@ -3093,7 +3290,8 @@ Kvar är förutsättningar som inte är öppna frågor:
   avsnitt 10 visar om bloben ändå är oförändrad. Bortvalt: att lita på
   Gits gissning (oprövad för den här filen); Git LFS (ett verktyg till för en
   fil). (påverkat av lärdom: ja, LARDOMAR.md: "Misstänks radslut: jämför
-  `git diff` med `git diff -w`.")
+  `git diff` med `git diff -w`.") Ändrat av D71 (2026-11-22): PDF:en tas
+  bort, och raden står kvar.
 - D58: `tests/logo-colors.test.ts` läser tokenvärdena med `readColorTokens`
   och tolkar hex i både `tokens.css` och `favicon.svg` med `parseHex`, båda
   importerade från `tests/support/contrast.ts`, och jämför tolkade värden.
@@ -3116,7 +3314,9 @@ Kvar är förutsättningar som inte är öppna frågor:
   koden. Bortvalt: att lämna tillbaka 1.8 för att ta bort dem (de prövar
   beteende som 4.5 kräver eller som syns för användaren). (påverkat av lärdom:
   ja, LARDOMAR.md: "Skiljer sig `docs/ARKITEKTUR.md` från det koden faktiskt
-  gör lämnas paketet tillbaka till arkitekten.")
+  gör lämnas paketet tillbaka till arkitekten.") Delvis ersatt av D69
+  (2026-11-22): fallen för textfärger, tagline och layoutklasser utgår, och
+  fallen för `findHexColors` står kvar.
 - D60: `src/test/setup.ts` registrerar `afterEach(cleanup)` för alla
   testfiler, med innehållet i 5.1 ("`setup.ts` från 1.8"), och den lokala
   städningen i `Logo.test.tsx` tas bort i samma ändring. Skäl: Vitest körs
@@ -3215,7 +3415,9 @@ Kvar är förutsättningar som inte är öppna frågor:
   2026-11-22: "Varje text som syns i en källbild ... skrivs av ordagrant ur
   bilden och jämförs tecken för tecken med specens text innan koden skrivs"
   och generella regeln "Byter ett namn, en text eller ett värde: sök det
-  gamla ... och rätta varje träff i samma ändring.")
+  gamla ... och rätta varje träff i samma ändring.") Ersatt av D69
+  (2026-11-22): den nya källan har ingen tagline (A15), så `TAGLINE`,
+  `withTagline` och L16 utgår.
 - D65: `\b` står kvar i `HEX_COLOR` och får två testfall som bara klarar sig
   med `\b`: `'href="#background"'` och `'#123456789'` ska båda ge `[]`
   (4.5). Varje del av regexen får en egen mutation, C8-C15, utöver C5-C7, och
@@ -3259,7 +3461,9 @@ Kvar är förutsättningar som inte är öppna frågor:
   prövades. Måttabell, skala, formjämförelse, färgjämförelse och SHA256 har
   en fast radform. En diff skild från 0 i mått eller färg lämnas tillbaka
   till arkitekten och avgörs inte av byggaren. (För måtten ersatt av D68:
-  tolerans 0,25.) SHA256 tas med `sha256sum` i
+  tolerans 0,25.) (Från 2026-11-22 gäller loggformen för tredje varvet, i
+  `.scratch/logo/r3/`. `sha256` gäller `grannbo-logo.png`, och `pdf-*` har
+  bytts mot `png-*`, D71.) SHA256 tas med `sha256sum` i
   Git Bash med relativa filnamn i stället för `Get-FileHash`. Då står inget
   användarnamn i utdatan, och samma verktyg används som i kontrollen i
   avsnitt 10. `git cat-file` läser `HEAD:` i stället för indexet, eftersom
@@ -3334,3 +3538,123 @@ Kvar är förutsättningar som inte är öppna frågor:
     sidor körts", därav `matt-fore` och `matt`. Och LARDOMAR.md: "Använd ett
     sökbart ankare som ger exakt en träff; samma krav gäller kodcitat och
     mutationer i specen", därav det nya ankaret för G3.)
+  - Delvis ersatt av D70 (2026-11-22): tolerans, origo och regelbundet
+    rutnät gäller fortfarande, men mätt i den nya PNG:n. Husets `d` och
+    `matt-fore` utgår.
+- D69: Logotypen ritas om efter `grannbo-logo.png` (A15), som är enda källa
+  för form och färg (4.5).
+  - **Ett enda `<svg>`:** `Logo` returnerar ett `<svg>` med märket och,
+    i `variant="full"`, ordmärket som `<text>`. `withTagline`, `TAGLINE`
+    och den omslutande `span` tas bort.
+  - **Favicon:** bara märket, med samma geometri som `variant="mark"`.
+  - **Testerna** i `Logo.test.tsx` skrivs om enligt 4.5, och mutationerna
+    enligt 5.1.
+  - **Ordmärket väntade på F9.** Dess typsnitt går inte att avgöra ur
+    bilden. Det är en fet sans-serif, inte Fraunces, som 4.3 angav för
+    ordmärket. F9 besvarades 2026-11-23 (D72).
+  - **Skäl för `<text>` i samma SVG:** ordmärkets läge och storlek i
+    förhållande till märket kommer då ur samma koordinatsystem och samma
+    mätning, i stället för ur Tailwind-klasser för avstånd och textstorlek.
+  - **Skäl för favicon utan ordmärke:** text blir oläslig i 16-32 px, och
+    en favicon ska vara ungefär kvadratisk.
+  - **Skäl för att ta bort taglinen:** källan har ingen, och användaren
+    beslutade att den nya filen ersätter allt.
+  - Bortvalt:
+    - Ordmärket som `path` utritade för hand ur rasterbilden. Konturer kan
+      inte mätas med samma metod som rutor och skulle vara gissningar.
+    - Ordmärket som HTML-text bredvid SVG:n. Läget och storleken skulle då
+      bero på flexbox och teckensnittets mått, utanför mätningen.
+    - Ordmärket i Inter utan fråga. Det vore en avvikelse från källan som
+      användaren inte har godkänt (F9).
+    - Att behålla `withTagline` för senare bruk. Ingen uppgift i planen
+      behöver den, och det vore att bygga för framtiden.
+  - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-22: "Varje text som syns i
+    en källbild ... skrivs av ordagrant ur bilden"; källbilden har ingen
+    tagline. Och LARDOMAR.md: "När en ny funktion tar över en gammal tas den
+    gamla bort i samma paket", därav att `withTagline` tas bort.)
+- D70: Mätningen görs i `docs/brand/logo-source.png`, som RGBA. Täckningen
+  är alfa/255, och skalan är 1 SVG-enhet per PNG-pixel. Origo är definierat
+  som i D68: medelvärdet av vänsterkanterna i kolumn 1 och medelvärdet av
+  ringarnas överkanter. Toleransen är 0,25 per tal, oavrundat, och värdena
+  beskriver ett regelbundet rutnät (5.1, "Måttabellen").
+  - **Täckning ur alfa:** bakgrunden är genomskinlig. Då är täckningen
+    direkt alfa, och ingen bakgrundsfärg behöver skattas. Det var
+    bakgrundsskattningen som gav husets fel i första varvet.
+  - **Toleransen** behålls från D68, nu i PNG-pixlar. PNG:n är förlustfri,
+    så kanterna bör vara mindre brusiga än JPEG:ens. Det är inte prövat. Ger
+    rutnätet något |diff| över 0,25 lämnas det tillbaka till arkitekten i
+    stället för att toleransen ändras. Gränsen prövas med `matt-neg` (en
+    `rx` + 1,0 ger exakt en rad utanför) och `matt` (noll rader utanför).
+  - **Färger:** det vanligaste RGB-värdet bland pixlar med alfa = 255, så
+    att kantpixlarnas blandning med genomskinligt inte räknas.
+  - **Ordmärkets bläckkanter och baslinje** mäts redan nu, så att F9 kan
+    besvaras utan ny mätning.
+  - Bortvalt:
+    - Att räkna om från JPEG-måtten med en skalfaktor. Proportioner och
+      hörnradier kan skilja, och användaren valde den nya filen som facit.
+    - En ny tolerans utan uppmätta värden.
+    - `matt-fore` mot den gamla `Logo.tsx`. All geometri byts, så alla rader
+      skulle ligga utanför, och provet säger då inget om gränsen.
+  - (påverkat av lärdom: ja, LARDOMAR.md: "Ett påstående om exakthet eller
+    en gräns ... skrivs först när gränsvärdet och värdena precis på båda
+    sidor körts", därav `matt-neg` och `matt`.)
+- D71: `docs/brand/logo-source.png` ersätts med en byte-identisk kopia av
+  `grannbo-logo.png`. Namnet behålls, så att inga hänvisningar behöver byta
+  filnamn. `docs/brand/logo-source.pdf` tas bort med `git rm`.
+  - **Varför PDF:en tas bort:** den är inte längre källa för något, och en
+    oanvänd källfil i `docs/brand/` kan läsas som facit. Den finns kvar i
+    git-historiken.
+  - **`*.pdf binary` står kvar** i `.gitattributes`. Raden kostar inget och
+    skyddar en framtida PDF på samma sätt som `*.ico` står med utan att
+    någon sådan fil finns.
+  - **Kontrollerna:** `sha256` (relativa namn, D67), `png-eol`, `png-blob`
+    och `brand-filer` (5.1) ersätter `pdf-eol` och `pdf-blob`.
+  - Bortvalt:
+    - Ett nytt filnamn, `grannbo-logo.png`, i repot. Hänvisningarna i
+      ARKITEKTUR och testerna fick byta namn utan vinst.
+    - Att behålla PDF:en som historik. Git har historiken.
+  - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-20, posten om användarnamn
+    i dokument: källan skrivs med `%USERPROFILE%`. Och LARDOMAR.md: "Tas en export
+    eller konstant bort: sök efter det den refererade till och ta bort det
+    som blivit oanvänt".)
+- D72: Ordmärket sätts i Inter (`font-body`), enligt användarens svar på F9
+  2026-11-23. Talen i `<text>` räknas fram med reglerna i 5.1, "Ordmärket".
+  - **Vikten** är den av 600, 700, 800 och 900 vars stamtjocklek i
+    `n` ligger närmast PNG:ns. Ligger ingen inom 1,0 prövas också ±50.
+  - **Storleken** ges av höjden från baslinjen till överkanten av `b`.
+  - **`y`** är den uppmätta baslinjen.
+  - **`x`** ges av bläckets vänsterkant.
+  - **`letterSpacing`** sätts bara om högerkanten annars avviker mer än
+    toleransen.
+  - **Toleransen** är 1,0 per bläckkant.
+  - **Mutationer:** T1-T6 i 5.1.
+  - **Skäl för vikten ur stamtjockleken:** vikt syns som stamtjocklek och
+    kan mätas med samma täckningsmetod som rutorna. Användaren sa "fet",
+    men Inter variabel har ingen bestämd fet vikt, så en mätt regel ersätter
+    en gissning.
+  - **Skäl för storleken ur `b`:** `b` har platt topp och är den högsta
+    formen utan överskjutning, så höjden är ett säkert mått.
+  - **Skäl för `x` ur bläcket:** bläckets vänsterkant mäts i stället för
+    textens startpunkt, eftersom sidmarginalen för `G` är teckensnittets
+    egen och inte syns i PNG:n.
+  - **Skäl för toleransen 1,0** och inte rektanglarnas 0,25: textens
+    kanter rastreras med kurvor och kantutjämning i en annan motor än
+    källbildens, och bokstäverna är inte källans typsnitt. 1,0 är under
+    0,5 % av ordmärkets höjd.
+  - **Prov på båda sidor av gränsen:** `ordmarke` ska ge 0 rader utanför,
+    och `ordmarke-neg` (storleken + 3 %) minst en.
+  - **Reservfont:** `document.fonts.check` krävs, så att en reservfont inte
+    kan mätas i stället för Inter.
+  - Bortvalt:
+    - En fast vikt (700 eller 800) utan mätning.
+    - `textLength` med `lengthAdjust="spacingAndGlyphs"`. Det trycker ihop
+      eller drar ut bokstäverna, och bredden avser textens framsteg, inte
+      bläcket.
+    - En gemensam tolerans 0,25 för text, som Chromes rastrering inte kan
+      förväntas klara.
+    - Ett nytt typsnittspaket. Användaren valde Inter.
+  - (påverkat av lärdom: ja, LARDOMAR.md: "Ett påstående om exakthet eller
+    en gräns ... skrivs först när gränsvärdet och värdena precis på båda
+    sidor körts", därav `ordmarke-neg`. Och LARDOMAR.md: "Jämför svaret mot
+    en literal i testfilen", därav att punkt 9 i 4.5 jämför attributen med
+    literaler.)

@@ -20,9 +20,13 @@ byggd kod, git-historik eller något som redan är publicerat.
 - **Svårt att ändra i efterhand:** Nej, så länge alla färger bara finns som
   tokens i Tailwind-konfigen.
 - **Uppdaterat 2026-11-20 (användarens krav: sidan ska matcha logotypens
-  färger):** Värdena nedan mättes ur logotypens PNG genom att räkna pixlar med
-  System.Drawing. De ersätter de ungefärliga värdena som användaren först
-  angav.
+  färger):** Värdena nedan mättes ur den dåvarande logotypens PNG
+  (`K4 · Rutnätet@1x.png`) genom att räkna pixlar med System.Drawing. De
+  ersatte de ungefärliga värdena som användaren först angav.
+- **Uppdaterat 2026-11-23 (A15):** Sedan A15 är `grannbo-logo.png` den enda
+  logotypkällan. I 1.8 jämförs färgerna mot den (loggen `farg`). Avviker
+  de lämnas det tillbaka till arkitekten. Logotypen har ingen tagline
+  längre, så `#475569` används bara för sekundär text och brödtext.
 
   | Roll | Värde i logotypen | Användning |
   |---|---|---|
@@ -30,7 +34,7 @@ byggd kod, git-historik eller något som redan är publicerat.
   | Accent (orange) | `#E38B5C` | huset i logotypen, detaljer och ikoner |
   | Neutral ljus | `#C9D2DE` | ramar, inaktiva och låsta pass |
   | Bakgrund | `#F4F6F9` | sidans bakgrund |
-  | Sekundär text | `#475569` | taglinen och brödtext |
+  | Sekundär text | `#475569` | sekundär text och brödtext (till 2026-11-22 även taglinen, se A15) |
 
   Logotypens bakgrund är kall och inte "varm off-white" som specen skriver.
   Användarens krav att följa logotypen går före, så bakgrunden blir `#F4F6F9`.
@@ -56,6 +60,8 @@ byggd kod, git-historik eller något som redan är publicerat.
   inte färgstyras. Det finns ingen vektorkälla, så SVG:n måste ritas för hand
   efter uppmätta mått.
 - **Svårt att ändra i efterhand:** Nej.
+- **Delvis ersatt av A15 (2026-11-22):** SVG:n ritas fortfarande efter mått,
+  men måtten tas i `grannbo-logo.png`, inte i JPEG:en i PDF:en.
 
 ### A4 – Platshållarvideo och platshållarposter
 - **Datum:** 2026-11-20
@@ -152,6 +158,8 @@ byggd kod, git-historik eller något som redan är publicerat.
   komprimerad med förluster, så dess färger är mindre pålitliga än PNG:ns.
   Färgvärdena i A1 mättes ur PNG:n.
 - **Svårt att ändra i efterhand:** Nej.
+- **Ersatt av A15 (2026-11-22):** `grannbo-logo.png` är källa för både form
+  och färg.
 
 ### A14 – Taglinen följer logotypkällan
 - **Datum:** 2026-11-22
@@ -161,6 +169,30 @@ byggd kod, git-historik eller något som redan är publicerat.
   står i `docs/ARKITEKTUR.md` 4.5 och D64.
 - **Skäl:** Texten i specen och koden kom inte från källbilden, och inget
   beslut motiverade skillnaden.
+- **Svårt att ändra i efterhand:** Nej.
+- **Ersatt av A15 (2026-11-22):** Den nya källan har ingen tagline, så
+  logotypen får ingen tagline.
+
+### A15 – En enda logotypkälla: `grannbo-logo.png`
+- **Datum:** 2026-11-22
+- **Beslut (användarens beslut):** Filen `grannbo-logo.png` på användarens
+  skrivbord (`%USERPROFILE%\OneDrive\Desktop\grannbo-logo.png`) är den enda
+  källan för logotypen, för både form och färg. Den gäller i stället för
+  JPEG:en i `K4 · Rutnätet.pdf` (formen, A13) och `K4 · Rutnätet@1x.png`
+  (färgerna, A13).
+  - **Filen:** 1706×400 px, PNG RGBA med genomskinlig bakgrund, 42860 byte.
+    SHA256 börjar med `e379c6729460a151` (enligt koordinatorn).
+  - **Layouten:** liggande. Märket står till vänster och ordmärket "Grannbo"
+    till höger.
+  - **Ingen tagline.** Logotypen får därför ingen tagline, och A14 gäller inte
+    längre.
+  - **Märket:** motivet är detsamma som förut (kalender som rutnät med två
+    ringar, ett orange hus och en ljus ruta). Mått, hörnradier och
+    proportioner mäts om i den nya filen.
+  - **Genomförandet:** `docs/ARKITEKTUR.md` 4.5 och D69–D72.
+- **Skäl:** Användaren valde filen. En enda källa för form och färg tar bort
+  frågan om vilken fil som gäller för vad. Bilden är förlustfri och har
+  alfakanal, så kanterna kan mätas utan att bakgrunden skattas.
 - **Svårt att ändra i efterhand:** Nej.
 
 ## Frågor
@@ -187,6 +219,8 @@ byggd kod, git-historik eller något som redan är publicerat.
   formen. PNG:n är facit för färgerna (A13). PNG:n kopieras till repot som
   referens i uppgift 1.8.
 - **Svårt att ändra i efterhand:** Nej.
+- **Nytt svar 2026-11-22 (A15):** Användaren valde `grannbo-logo.png` som
+  enda källa för form och färg.
 
 ### F3 – "Klar när" för faserna 3–6
 - **Datum:** 2026-11-20
@@ -253,3 +287,29 @@ byggd kod, git-historik eller något som redan är publicerat.
   ta bort dem ur en publicerad historik.
 - **Svårt att ändra i efterhand:** Ja, åt ena hållet. Därför är "ut"
   standardvalet.
+
+### F9 – Ordmärkets typsnitt
+- **Datum:** 2026-11-22
+- **Fråga:** Vilket typsnitt, och vilken vikt, har ordmärket "Grannbo" i
+  `grannbo-logo.png`?
+  - Ordmärket är en fet sans-serif. Det går inte att avgöra ur bilden vilket
+    typsnitt det är.
+  - Det är inte Fraunces, som 4.3 i `docs/ARKITEKTUR.md` hittills angav för
+    ordmärket.
+  - Svarsalternativ:
+    - (a) Typsnittets namn och licens. Det måste få självhostas, enligt A2.
+      Finns det som `@fontsource`-paket blir det ett nytt beroende.
+    - (b) Inter, som redan finns i projektet, godtas i den vikt som ligger
+      närmast. Ordmärket blir då en avvikelse från källan.
+    - (c) Användaren lämnar ordmärket som vektor (SVG eller PDF med banor).
+- **Skäl:** Ordmärket är text i SVG:n (D69), och dess mått beror på typsnittets
+  mått. Svaret behövs för att ordmärket i 1.8 ska kunna specificeras och
+  mätas. Märket, favicon och mätningen kan byggas innan frågan är besvarad.
+- **Blockerade:** att 1.8 blev klar. 1.5b och 1.19 använder `Logo` och
+  kommer efter 1.8 i planen.
+- **Svårt att ändra i efterhand:** Nej.
+- **Besvarad 2026-11-23 (användarens beslut):** Ordmärket sätts i Inter,
+  fet, från det självhostade paketet `@fontsource-variable/inter` som redan
+  finns, i den vikt som ligger närmast bilden. Inget nytt typsnittspaket.
+  Hur vikten fastställs står i `docs/ARKITEKTUR.md` 5.1, "Ordmärket"
+  (D72).
