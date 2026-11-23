@@ -1,8 +1,16 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import type { ReactNode } from 'react';
+import { createRef, type ReactNode } from 'react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import { Button, ButtonLink } from './Button';
 
 const BASE = [
@@ -127,6 +135,13 @@ describe('Button', () => {
     expect(first).toContainElement(screen.getByTestId('ikon'));
   });
 
+  it('ref pekar på button-elementet', () => {
+    const ref = createRef<HTMLButtonElement>();
+    render(<Button ref={ref}>Spara</Button>);
+    expect(ref.current).toBe(screen.getByRole('button'));
+    expect(ref.current?.tagName).toBe('BUTTON');
+  });
+
   it('har inget aria-hidden utan ikon', () => {
     render(<Button>Spara</Button>);
     expect(
@@ -179,5 +194,49 @@ describe('ButtonLink', () => {
     const link = screen.getByRole('link');
     expect(link).not.toHaveAttribute('variant');
     expect(link).not.toHaveAttribute('size');
+  });
+
+  it('ref pekar på a-elementet med to', () => {
+    const ref = createRef<HTMLAnchorElement>();
+    inRouter(
+      <ButtonLink ref={ref} to="/demo">
+        Testa demon
+      </ButtonLink>,
+    );
+    expect(ref.current).toBe(screen.getByRole('link'));
+    expect(ref.current?.tagName).toBe('A');
+  });
+
+  it('ref pekar på a-elementet med href', () => {
+    const ref = createRef<HTMLAnchorElement>();
+    inRouter(
+      <ButtonLink ref={ref} href="#sa-fungerar-det">
+        Se hur det fungerar
+      </ButtonLink>,
+    );
+    expect(ref.current).toBe(screen.getByRole('link'));
+    expect(ref.current?.tagName).toBe('A');
+  });
+
+  describe('tomma mål', () => {
+    let spy: MockInstance<typeof console.error>;
+    beforeEach(() => {
+      spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    });
+    afterEach(() => {
+      spy.mockRestore();
+    });
+
+    it('to="" kastar', () => {
+      expect(() =>
+        inRouter(<ButtonLink to="">Testa demon</ButtonLink>),
+      ).toThrow(new Error('ButtonLink: to och href får inte vara tomma.'));
+    });
+
+    it('href="" kastar', () => {
+      expect(() =>
+        inRouter(<ButtonLink href="">Se hur det fungerar</ButtonLink>),
+      ).toThrow(new Error('ButtonLink: to och href får inte vara tomma.'));
+    });
   });
 });

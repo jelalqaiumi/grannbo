@@ -1,8 +1,9 @@
-import { useId, type InputHTMLAttributes, type JSX } from 'react';
+import { useId } from 'react';
+import type * as React from 'react';
 import { cn } from '../../lib/cn';
 
 export interface InputProps extends Omit<
-  InputHTMLAttributes<HTMLInputElement>,
+  React.ComponentPropsWithRef<'input'>,
   'size' | 'aria-describedby' | 'aria-invalid'
 > {
   label: string;
@@ -23,9 +24,9 @@ export function Input({
   required,
   className,
   ...rest
-}: InputProps): JSX.Element {
+}: InputProps): React.JSX.Element {
   const generatedId = useId();
-  const id = idProp ?? generatedId;
+  const id = idProp || generatedId;
   const hasHint = Boolean(hint);
   const hasError = Boolean(error);
   const hintId = `${id}-hint`;

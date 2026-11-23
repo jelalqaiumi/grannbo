@@ -1,9 +1,4 @@
-import type {
-  AnchorHTMLAttributes,
-  ButtonHTMLAttributes,
-  JSX,
-  ReactNode,
-} from 'react';
+import type * as React from 'react';
 import { Link } from 'react-router';
 import { cn } from '../../lib/cn';
 import {
@@ -12,10 +7,10 @@ import {
   type ButtonVariant,
 } from './buttonClassName';
 
-export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends React.ComponentPropsWithRef<'button'> {
   variant?: ButtonVariant;
   size?: ButtonSize;
-  icon?: ReactNode;
+  icon?: React.ReactNode;
 }
 
 export function Button({
@@ -26,7 +21,7 @@ export function Button({
   className,
   children,
   ...rest
-}: ButtonProps): JSX.Element {
+}: ButtonProps): React.JSX.Element {
   return (
     <button
       {...rest}
@@ -39,7 +34,7 @@ export function Button({
   );
 }
 
-type ButtonLinkBase = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
+type ButtonLinkBase = Omit<React.ComponentPropsWithRef<'a'>, 'href'> & {
   variant?: ButtonVariant;
   size?: ButtonSize;
 };
@@ -56,14 +51,20 @@ export function ButtonLink({
   to,
   href,
   ...rest
-}: ButtonLinkProps): JSX.Element {
+}: ButtonLinkProps): React.JSX.Element {
   const classes = cn(buttonClassName({ variant, size }), className);
   if (to !== undefined) {
+    if (to === '') {
+      throw new Error('ButtonLink: to och href får inte vara tomma.');
+    }
     return (
       <Link {...rest} to={to} className={classes}>
         {children}
       </Link>
     );
+  }
+  if (href === '') {
+    throw new Error('ButtonLink: to och href får inte vara tomma.');
   }
   return (
     <a {...rest} href={href} className={classes}>

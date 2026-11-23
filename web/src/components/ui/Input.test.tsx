@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { createRef } from 'react';
 import { describe, expect, it } from 'vitest';
 import { Input } from './Input';
 
@@ -20,6 +21,20 @@ describe('Input', () => {
     expect(id).not.toBe('');
     expect(input).toHaveAttribute('aria-describedby', `${id}-hint`);
     expect(document.getElementById(`${id}-hint`)).toHaveTextContent(HINT);
+  });
+
+  it('id="" ger ett genererat id', () => {
+    render(<Input label={LABEL} id="" hint={HINT} />);
+    const input = screen.getByLabelText('E-post');
+    expect(input.id).not.toBe('');
+    expect(input).toHaveAttribute('aria-describedby', `${input.id}-hint`);
+  });
+
+  it('ref pekar på input-elementet', () => {
+    const ref = createRef<HTMLInputElement>();
+    render(<Input label={LABEL} ref={ref} />);
+    expect(ref.current).toBe(screen.getByLabelText('E-post'));
+    expect(ref.current?.tagName).toBe('INPUT');
   });
 
   it('hideLabel behåller namnet och ger etiketten sr-only', () => {
