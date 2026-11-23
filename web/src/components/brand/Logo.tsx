@@ -3,166 +3,152 @@ import { useId, type JSX } from 'react';
 export interface LogoProps {
   variant?: 'full' | 'mark';
   tone?: 'onLight' | 'onDark';
-  withTagline?: boolean;
   className?: string;
 }
 
-const TAGLINE = 'Bokning för föreningar och fastigheter';
+const MARK_VIEWBOX = '0 0 335.3 324.7';
+const FULL_VIEWBOX = '0 0 1632.6 324.7';
 
 export function Logo({
   variant = 'full',
   tone = 'onLight',
-  withTagline = false,
   className,
 }: LogoProps): JSX.Element {
   const titleId = useId();
   const onDark = tone === 'onDark';
   const base = onDark ? 'fill-white' : 'fill-primary-900';
+  const full = variant === 'full';
+  const classes = ['h-12 w-auto', className].filter(Boolean).join(' ');
 
-  const mark = (
+  return (
     <svg
       role="img"
       aria-labelledby={titleId}
-      viewBox="0 0 317.9 307.8"
-      className="h-12 w-auto"
+      viewBox={full ? FULL_VIEWBOX : MARK_VIEWBOX}
+      className={classes}
     >
       <title id={titleId}>Grannbo</title>
       <rect
-        x="73.6"
+        x="77.6"
         y="0"
-        width="26.8"
-        height="53.6"
-        rx="13.4"
+        width="28.2"
+        height="56.4"
+        rx="14.1"
         className={base}
       />
       <rect
-        x="220.9"
+        x="232.9"
         y="0"
-        width="26.8"
-        height="53.6"
-        rx="13.4"
+        width="28.2"
+        height="56.4"
+        rx="14.1"
         className={base}
       />
       <rect
         x="0"
-        y="73.6"
-        width="66.9"
-        height="66.9"
-        rx="16.7"
+        y="77.6"
+        width="70.6"
+        height="70.6"
+        rx="17.7"
         className={base}
       />
       <rect
-        x="83.6"
-        y="73.6"
-        width="66.9"
-        height="66.9"
-        rx="16.7"
+        x="88.2"
+        y="77.6"
+        width="70.6"
+        height="70.6"
+        rx="17.7"
         className={base}
       />
       <rect
-        x="167.3"
-        y="73.6"
-        width="66.9"
-        height="66.9"
-        rx="16.7"
+        x="176.5"
+        y="77.6"
+        width="70.6"
+        height="70.6"
+        rx="17.7"
         className={base}
       />
       <rect
-        x="251"
-        y="73.6"
-        width="66.9"
-        height="66.9"
-        rx="16.7"
+        x="264.7"
+        y="77.6"
+        width="70.6"
+        height="70.6"
+        rx="17.7"
         className={base}
       />
       <rect
         x="0"
-        y="157.3"
-        width="66.9"
-        height="66.9"
-        rx="16.7"
+        y="165.8"
+        width="70.6"
+        height="70.6"
+        rx="17.7"
         className={base}
       />
       <path
-        d="M78.6 185.2L113.6 150.5A5 5 0 0 1 120.7 150.5L155.6 185.2V224.2A5 5 0 0 1 150.6 229.2H83.6A5 5 0 0 1 78.6 224.2Z"
+        d="M82.9 197.6A5.3 5.3 0 0 1 84.5 193.9L119.8 158.6A5.3 5.3 0 0 1 127.3 158.6L162.6 193.9A5.3 5.3 0 0 1 164.1 197.6V236.4A5.3 5.3 0 0 1 158.8 241.7H88.2A5.3 5.3 0 0 1 82.9 236.4Z"
         className="fill-accent-500"
       />
       <rect
-        x="167.3"
-        y="157.3"
-        width="66.9"
-        height="66.9"
-        rx="16.7"
+        x="176.5"
+        y="165.8"
+        width="70.6"
+        height="70.6"
+        rx="17.7"
         className={base}
       />
       <rect
-        x="251"
-        y="157.3"
-        width="66.9"
-        height="66.9"
-        rx="16.7"
+        x="264.7"
+        y="165.8"
+        width="70.6"
+        height="70.6"
+        rx="17.7"
         className={base}
       />
       <rect
         x="0"
-        y="240.9"
-        width="66.9"
-        height="66.9"
-        rx="16.7"
+        y="254.1"
+        width="70.6"
+        height="70.6"
+        rx="17.7"
         className={base}
       />
       <rect
-        x="83.6"
-        y="240.9"
-        width="66.9"
-        height="66.9"
-        rx="16.7"
+        x="88.2"
+        y="254.1"
+        width="70.6"
+        height="70.6"
+        rx="17.7"
         className={base}
       />
       <rect
-        x="167.3"
-        y="240.9"
-        width="66.9"
-        height="66.9"
-        rx="16.7"
+        x="176.5"
+        y="254.1"
+        width="70.6"
+        height="70.6"
+        rx="17.7"
         className={base}
       />
       <rect
-        x="251"
-        y="240.9"
-        width="66.9"
-        height="66.9"
-        rx="16.7"
+        x="264.7"
+        y="254.1"
+        width="70.6"
+        height="70.6"
+        rx="17.7"
         className="fill-neutral-300"
       />
-    </svg>
-  );
-
-  if (variant === 'mark') {
-    return <span className={className}>{mark}</span>;
-  }
-
-  return (
-    <span
-      className={['inline-flex flex-col items-center gap-2', className]
-        .filter(Boolean)
-        .join(' ')}
-    >
-      {mark}
-      <span
-        aria-hidden="true"
-        className={`font-heading text-3xl font-semibold ${onDark ? 'text-white' : 'text-primary-900'}`}
-      >
-        Grannbo
-      </span>
-      {withTagline && (
-        <span
+      {full && (
+        <text
+          x="435.9"
+          y="307"
+          fontSize="290.6"
+          fontWeight="669"
+          letterSpacing="-1.96"
           aria-hidden="true"
-          className={`font-heading text-sm ${onDark ? 'text-neutral-300' : 'text-neutral-600'}`}
+          className={`font-body ${base}`}
         >
-          {TAGLINE}
-        </span>
+          Grannbo
+        </text>
       )}
-    </span>
+    </svg>
   );
 }

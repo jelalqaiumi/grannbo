@@ -8,27 +8,22 @@ const TONES: NonNullable<LogoProps['tone']>[] = ['onLight', 'onDark'];
 const COMBINATIONS = VARIANTS.flatMap((variant) =>
   TONES.map((tone) => ({ variant, tone })),
 );
-const GEOMETRY_ATTRIBUTES = [
-  'x',
-  'y',
-  'width',
-  'height',
-  'rx',
-  'cx',
-  'cy',
-  'r',
-  'd',
-  'points',
-];
+const GEOMETRY_ATTRIBUTES = ['x', 'y', 'width', 'height', 'rx', 'd'];
+const FULL_VIEWBOX = '0 0 1632.6 324.7';
 
-function shapes(svg: Element): Element[] {
-  return [...svg.children].filter((child) => child.tagName !== 'title');
+const favicon = new DOMParser().parseFromString(
+  faviconSvg,
+  'image/svg+xml',
+).documentElement;
+
+function markShapes(svg: Element): Element[] {
+  return [...svg.children].filter(
+    (child) => child.tagName !== 'title' && child.tagName !== 'text',
+  );
 }
 
-function hiddenTexts(container: HTMLElement): (string | null)[] {
-  return [...container.querySelectorAll('span[aria-hidden="true"]')].map(
-    (element) => element.textContent,
-  );
+function texts(svg: Element): Element[] {
+  return [...svg.children].filter((child) => child.tagName === 'text');
 }
 
 describe('Logo', () => {
@@ -59,33 +54,62 @@ describe('Logo', () => {
     );
   });
 
-  it('shows the wordmark hidden from screen readers and no tagline by default', () => {
-    const { container } = render(<Logo />);
-    expect(hiddenTexts(container)).toEqual(['Grannbo']);
-  });
-
-  it('shows the tagline verbatim, hidden from screen readers, with withTagline', () => {
-    const { container } = render(<Logo withTagline />);
-    expect(hiddenTexts(container)).toEqual([
-      'Grannbo',
-      'Bokning för föreningar och fastigheter',
-    ]);
-  });
-
-  it('shows neither wordmark nor tagline for variant mark, even with withTagline', () => {
-    const { container } = render(<Logo variant="mark" withTagline />);
-    expect(hiddenTexts(container)).toEqual([]);
-    expect(container.textContent).toBe('Grannbo');
-  });
-
-  it.each([
-    { tone: 'onLight' as const, base: 'fill-primary-900', other: 'fill-white' },
-    { tone: 'onDark' as const, base: 'fill-white', other: 'fill-primary-900' },
-  ])(
-    'tone $tone colours the squares and rings with $base',
-    ({ tone, base, other }) => {
+  it.each(TONES)(
+    'variant mark, tone %s has the viewBox of favicon.svg',
+    (tone) => {
       render(<Logo variant="mark" tone={tone} />);
-      const classes = shapes(screen.getByRole('img')).map((shape) =>
+      expect(screen.getByRole('img').getAttribute('viewBox')).toBe(
+        favicon.getAttribute('viewBox'),
+      );
+    },
+  );
+
+  it.each(TONES)('variant full, tone %s has the full viewBox', (tone) => {
+    render(<Logo variant="full" tone={tone} />);
+    expect(screen.getByRole('img').getAttribute('viewBox')).toBe(FULL_VIEWBOX);
+  });
+
+  it.each(COMBINATIONS)(
+    'variant $variant, tone $tone has the same mark shapes as favicon.svg',
+    ({ variant, tone }) => {
+      render(<Logo variant={variant} tone={tone} />);
+      const logoShapes = markShapes(screen.getByRole('img'));
+      const faviconShapes = markShapes(favicon);
+      expect(logoShapes.map((shape) => shape.tagName)).toEqual(
+        faviconShapes.map((shape) => shape.tagName),
+      );
+      logoShapes.forEach((shape, index) => {
+        for (const attribute of GEOMETRY_ATTRIBUTES) {
+          expect(
+            shape.getAttribute(attribute),
+            `${shape.tagName} ${index} ${attribute}`,
+          ).toBe(faviconShapes[index].getAttribute(attribute));
+        }
+      });
+    },
+  );
+
+  it.each(
+    VARIANTS.flatMap((variant) => [
+      {
+        variant,
+        tone: 'onLight' as const,
+        base: 'fill-primary-900',
+        other: 'fill-white',
+      },
+      {
+        variant,
+        tone: 'onDark' as const,
+        base: 'fill-white',
+        other: 'fill-primary-900',
+      },
+    ]),
+  )(
+    'variant $variant, tone $tone colours the rings and squares with $base',
+    ({ variant, tone, base, other }) => {
+      render(<Logo variant={variant} tone={tone} />);
+      const svg = screen.getByRole('img');
+      const classes = markShapes(svg).map((shape) =>
         shape.getAttribute('class'),
       );
       expect(classes).toEqual([
@@ -104,97 +128,79 @@ describe('Logo', () => {
         base,
         'fill-neutral-300',
       ]);
-      expect(classes).not.toContain(other);
+      const allClasses = [...svg.querySelectorAll('[class]')].map((element) =>
+        element.getAttribute('class'),
+      );
+      expect(allClasses.join(' ')).not.toContain(other);
     },
   );
 
-  it.each([
-    {
-      tone: 'onLight' as const,
-      wordmark: 'text-primary-900',
-      tagline: 'text-neutral-600',
-    },
-    {
-      tone: 'onDark' as const,
-      wordmark: 'text-white',
-      tagline: 'text-neutral-300',
-    },
-  ])(
-    'tone $tone gives the wordmark $wordmark and the tagline $tagline',
-    ({ tone, wordmark, tagline }) => {
-      const { container } = render(<Logo tone={tone} withTagline />);
-      const [wordmarkElement, taglineElement] = container.querySelectorAll(
-        'span[aria-hidden="true"]',
-      );
-      expect(wordmarkElement).toHaveClass(wordmark);
-      expect(taglineElement).toHaveClass(tagline);
-    },
-  );
+  it.each(VARIANTS)('variant %s puts className on the svg', (variant) => {
+    render(<Logo variant={variant} className="test-class" />);
+    expect(screen.getByRole('img').getAttribute('class')).toBe(
+      'h-12 w-auto test-class',
+    );
+  });
 
   it.each(VARIANTS)(
-    'variant %s puts className on the outermost element',
+    'variant %s has exactly the class h-12 w-auto without className',
     (variant) => {
-      const { container } = render(
-        <Logo variant={variant} className="test-class" />,
-      );
-      expect(container.firstElementChild).toHaveClass('test-class');
+      render(<Logo variant={variant} />);
+      expect(screen.getByRole('img').getAttribute('class')).toBe('h-12 w-auto');
     },
   );
 
   it('uses tone onLight by default', () => {
-    const { container } = render(<Logo withTagline />);
-    const classes = shapes(screen.getByRole('img')).map((shape) =>
-      shape.getAttribute('class'),
-    );
+    render(<Logo />);
+    const svg = screen.getByRole('img');
+    const classes = markShapes(svg).map((shape) => shape.getAttribute('class'));
     expect(classes).toContain('fill-primary-900');
     expect(classes).not.toContain('fill-white');
-    const [wordmarkElement, taglineElement] = container.querySelectorAll(
-      'span[aria-hidden="true"]',
+    expect(texts(svg)[0].getAttribute('class')).toBe(
+      'font-body fill-primary-900',
     );
-    expect(wordmarkElement).toHaveClass('text-primary-900');
-    expect(taglineElement).toHaveClass('text-neutral-600');
   });
-
-  it('writes no empty or undefined class without className', () => {
-    const { container } = render(<Logo />);
-    const classes = (
-      container.firstElementChild?.getAttribute('class') ?? ''
-    ).split(' ');
-    expect(classes).not.toContain('');
-    expect(classes).not.toContain('undefined');
-  });
-});
-
-describe('Logo geometry matches favicon.svg', () => {
-  const favicon = new DOMParser().parseFromString(
-    faviconSvg,
-    'image/svg+xml',
-  ).documentElement;
 
   it('favicon.svg has the title Grannbo', () => {
     expect(favicon.querySelector('title')?.textContent).toBe('Grannbo');
   });
+});
 
-  it.each(COMBINATIONS)(
-    'variant $variant, tone $tone has the same viewBox and shapes as favicon.svg',
-    ({ variant, tone }) => {
-      render(<Logo variant={variant} tone={tone} />);
-      const svg = screen.getByRole('img', { name: 'Grannbo' });
-      expect(svg.getAttribute('viewBox')).toBe(favicon.getAttribute('viewBox'));
+describe('Logo wordmark', () => {
+  it.each([
+    { props: {}, label: 'default' },
+    { props: { variant: 'full' as const }, label: 'full' },
+  ])('variant $label has exactly one text element', ({ props }) => {
+    render(<Logo {...props} />);
+    expect(texts(screen.getByRole('img'))).toHaveLength(1);
+  });
 
-      const logoShapes = shapes(svg);
-      const faviconShapes = shapes(favicon);
-      expect(logoShapes.map((shape) => shape.tagName)).toEqual(
-        faviconShapes.map((shape) => shape.tagName),
-      );
-      logoShapes.forEach((shape, index) => {
-        for (const attribute of GEOMETRY_ATTRIBUTES) {
-          expect(
-            shape.getAttribute(attribute),
-            `${shape.tagName} ${index} ${attribute}`,
-          ).toBe(faviconShapes[index].getAttribute(attribute));
-        }
-      });
+  it.each([
+    { tone: 'onLight' as const, fill: 'fill-primary-900' },
+    { tone: 'onDark' as const, fill: 'fill-white' },
+  ])(
+    'tone $tone gives the wordmark the classes font-body and $fill',
+    ({ tone, fill }) => {
+      render(<Logo tone={tone} />);
+      const [text] = texts(screen.getByRole('img'));
+      expect(text.textContent).toBe('Grannbo');
+      expect(text.getAttribute('aria-hidden')).toBe('true');
+      expect(text.getAttribute('class')).toBe(`font-body ${fill}`);
     },
   );
+
+  it('has the measured position, size, weight and letter spacing', () => {
+    render(<Logo />);
+    const [text] = texts(screen.getByRole('img'));
+    expect(text.getAttribute('x')).toBe('435.9');
+    expect(text.getAttribute('y')).toBe('307');
+    expect(text.getAttribute('font-size')).toBe('290.6');
+    expect(text.getAttribute('font-weight')).toBe('669');
+    expect(text.getAttribute('letter-spacing')).toBe('-1.96');
+  });
+
+  it.each(TONES)('variant mark, tone %s has no text element', (tone) => {
+    render(<Logo variant="mark" tone={tone} />);
+    expect(texts(screen.getByRole('img'))).toHaveLength(0);
+  });
 });
