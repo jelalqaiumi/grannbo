@@ -1,6 +1,10 @@
 @import 'tailwindcss';
 @import './tokens.css';
 
+@source not '../**/*.test.ts';
+@source not '../**/*.test.tsx';
+@source not '../../tests';
+
 @layer base {
   body {
     @apply bg-neutral-50 font-body text-primary-900;

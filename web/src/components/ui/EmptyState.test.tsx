@@ -19,6 +19,10 @@ function wrapperOf(container: HTMLElement): Element {
   return wrapper;
 }
 
+function classSet(element: Element): string[] {
+  return (element.getAttribute('class') ?? '').split(' ').sort();
+}
+
 describe('EmptyState', () => {
   it('standardvärden ger rubriknivå 2', () => {
     render(<EmptyState title={TITLE} />);
@@ -74,6 +78,31 @@ describe('EmptyState', () => {
     const children = wrapperOf(container).children;
     expect(children).toHaveLength(1);
     expect(children[0].tagName).toBe('H2');
+  });
+
+  it('omslag, rubrik och beskrivning har sina klasser', () => {
+    const { container } = render(
+      <EmptyState title={TITLE} description={DESCRIPTION} />,
+    );
+    const wrapper = wrapperOf(container);
+    expect(classSet(wrapper)).toEqual([
+      'flex',
+      'flex-col',
+      'gap-4',
+      'items-center',
+      'py-16',
+      'text-center',
+    ]);
+    expect(classSet(screen.getByRole('heading', { name: TITLE }))).toEqual([
+      'font-heading',
+      'font-semibold',
+      'text-3xl',
+      'text-primary-900',
+    ]);
+    expect(classSet(screen.getByText(DESCRIPTION))).toEqual([
+      'max-w-prose',
+      'text-neutral-600',
+    ]);
   });
 
   describe('tom rubrik', () => {
