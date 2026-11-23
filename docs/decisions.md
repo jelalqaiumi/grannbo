@@ -65,7 +65,7 @@ byggd kod, git-historik eller något som redan är publicerat.
 
 ### A4 – Platshållarvideo och platshållarposter
 - **Datum:** 2026-11-20
-- **Beslut:** Hero använder platshållarna `/web/public/media/hero-drone.webm`,
+- **Beslut:** Ersatt av A16 (2026-11-23). Ursprungligt beslut: Hero använder platshållarna `/web/public/media/hero-drone.webm`,
   `hero-drone.mp4` (specen kräver WebM + MP4) och `hero-poster.jpg` tills
   riktig film finns. Specen anger själv namnen på mp4-filen och postern.
   Platshållarna ska ha fri licens eller vara egna och stå i
@@ -195,6 +195,25 @@ byggd kod, git-historik eller något som redan är publicerat.
   alfakanal, så kanterna kan mätas utan att bakgrunden skattas.
 - **Svårt att ändra i efterhand:** Nej.
 
+### A16 – Hero-videon är användarens egen film
+- **Datum:** 2026-11-23
+- **Beslut (användarens beslut):** Hero använder användarens video
+  `%USERPROFILE%\OneDrive\Desktop\14452037_3840_2160_50fps.mp4`
+  (157 842 483 byte, 3840×2160, 50 fps, enligt koordinatorn). Videon loopar.
+  Den ersätter platshållarvideon och platshållarpostern i A4.
+  - **Postern:** första bildrutan i den färdiga videon.
+  - **Källa och licens:** anges inte, på användarens begäran ("ta inte med
+    det, ta med videon bara"). Ursprunget är "användarens egen fil", och
+    användaren ansvarar för rätten att använda den.
+  - **Originalet checkas inte in.** Bara de konverterade filerna
+    `hero-drone.webm`, `hero-drone.mp4` och `hero-poster.jpg` checkas in.
+  - **Genomförandet:** `docs/ARKITEKTUR.md` 7.1, avsnitt 8 och D81
+    (uppgift 1.12).
+- **Skäl:** Användaren har en riktig film och vill använda den i stället för
+  en platshållare.
+- **Svårt att ändra i efterhand:** Delvis. Filerna kan bytas utan
+  kodändring, men det som en gång publicerats i git-historiken ligger kvar.
+
 ## Frågor
 
 ### F1 – Namnet i footern
@@ -278,6 +297,9 @@ byggd kod, git-historik eller något som redan är publicerat.
   i systemet gäller bara ffmpeg. Docker installeras av användaren (A12).
   Licensierade foton och riktig film kan bytas in senare utan kodändringar.
 - **Svårt att ändra i efterhand:** Nej.
+- **Delvis ersatt av A16 (2026-11-23):** hero-videon och postern är
+  användarens egen film, inte egenproducerade platshållare. Lokalbilderna och
+  `og-image.jpg` är fortfarande egenproducerade.
 
 ### F8 – Ska specen och agentfilerna checkas in
 - **Datum:** 2026-11-20

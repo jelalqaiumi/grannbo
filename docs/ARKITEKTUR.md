@@ -82,8 +82,9 @@ Faserna 2-6 får egna avsnitt först när de planeras.
 │  ├─ scripts/
 │  │  ├─ lighthouse.mjs        Kör Lighthouse mot produktionsbygget (1.23)
 │  │  └─ media/
-│  │     ├─ make-placeholders.mjs  Skapar all platshållarmedia med ffmpeg-static (1.12, 1.14, 1.21)
-│  │     └─ README.md          Körda kommandon och utdata
+│  │     ├─ make-hero.mjs      Konverterar användarens video till hero-filerna med ffmpeg-static (1.12, A16, D81)
+│  │     ├─ make-placeholders.mjs  Skapar platshållarna (lokalbilder, og-image) med ffmpeg-static (1.14, 1.21)
+│  │     └─ README.md          Körda kommandon och utdata (1.12)
 │  ├─ e2e/
 │  │  └─ responsive.spec.ts    375/768/1440 px (1.22)
 │  ├─ tests/                   Repo-nivåtester som läser filer (miljö per fil, se reglerna nedan)
@@ -200,7 +201,7 @@ Regler för strukturen:
 | Typsnitt: Fraunces (rubriker) via `@fontsource-variable/fraunces` och Inter (brödtext) via `@fontsource-variable/inter` (F5) | A2: självhostat, inget hämtas från tredje part. Båda är OFL, som uttryckligen tillåter spridning. Fontsource-paketen buntas av Vite och serveras från samma origin. | Google Fonts-CDN. Typsnitt som inte är OFL (F5). |
 | Ikoner: egenritade SVG-komponenter | Ikonerna som behövs är enkla (uppräknade i avsnitt 1 under `components/icons/`). Inget beroende, ingen licensfråga. | lucide-react m.fl. |
 | `cn()` i `src/lib/cn.ts` | En rad, ersätter `clsx`. | clsx, tailwind-merge. |
-| `ffmpeg-static` (devDependency) | ffmpeg finns inte i systemet (K18), och ingen programvara installeras i systemet (F7). Paketet levererar en ffmpeg-binär via npm, låst i lockfilen. Skapar platshållarvideo, poster och bildformat (AVIF/WebP/JPEG). Ett verktyg för all media. | ffmpeg installerat i systemet (F7). sharp (täcker inte video). |
+| `ffmpeg-static` (devDependency) | ffmpeg finns inte i systemet (K18), och ingen programvara installeras i systemet (F7). Paketet levererar en ffmpeg-binär via npm, låst i lockfilen. Konverterar användarens hero-video och dess poster (A16, D81) och skapar platshållarnas bildformat (AVIF/WebP/JPEG). Ett verktyg för all media. | ffmpeg installerat i systemet (F7). sharp (täcker inte video). |
 
 **Versioner.** Det enda arkitekten kan stå för är det som verifierats lokalt:
 .NET SDK 10.0.302, Node v24.19.0, npm 11.17.0 (avsnitt 12). Major-versionerna
@@ -1084,7 +1085,8 @@ Alla körs med yttre tidsgräns i Git Bash. Status per kommando: avsnitt 12.
 | K24 | `npm run dev -- --port <ledig port> --strictPort` | `vite` (1.5) |
 | K25 | `npm run preview` | `vite preview --port 4173 --strictPort` (1.5) |
 | K26 | `timeout 300 npm run format` | `prettier --write .` (1.5) |
-| K22 | `timeout 900 npm run media:placeholders` | `node scripts/media/make-placeholders.mjs` (avsnitt 8; körs inte i CI) |
+| K22 | `timeout 900 npm run media:placeholders` | `node scripts/media/make-placeholders.mjs` (avsnitt 8, från 1.14; körs inte i CI) |
+| K31 | `HERO_SOURCE="$USERPROFILE/OneDrive/Desktop/14452037_3840_2160_50fps.mp4" timeout 1800 npm run media:hero` | `node scripts/media/make-hero.mjs` (avsnitt 8, 1.12, D81; körs inte i CI) |
 | K29 | `timeout 900 npm run test:coverage -- --coverage.include=<fil> [--coverage.include=<fil> ...]` | `vitest run --coverage --coverage.provider=v8 --coverage.reporter=text` (från 1.8, D54; körs inte i CI) |
 
 `vite.config.ts` har ett `test`-block med `environment: 'jsdom'`,
@@ -1119,7 +1121,7 @@ kataloger syns om de inte är ignorerade.
 
 **Skripten per uppgift.** `package.json` får i 1.5 skripten `dev`, `build`,
 `preview`, `lint`, `format`, `format:check` och `test`. `test:coverage`
-läggs till i 1.8, `media:placeholders` i 1.12, `test:e2e` i 1.22 och
+läggs till i 1.8, `media:hero` i 1.12, `media:placeholders` i 1.14, `test:e2e` i 1.22 och
 `lighthouse` i 1.23; inget av dem finns i 1.5.
 
 **Täckning, K29 (från 1.8, D54).** Körs lokalt i `web/`, inte i CI.
@@ -1137,7 +1139,7 @@ procentgränser; allt står i skriptet och på kommandoraden.
   `--coverage.include=<sökväg relativt web/>`.
 - Utanför urvalet, med skäl: `.mjs`-skript, `vite.config.ts`,
   `playwright.config.ts` och `e2e/` körs inte av Vitest och kan inte mätas av
-  K29; de prövas av sina egna kommandon (K8, K10, K12, K13, K22).
+  K29; de prövas av sina egna kommandon (K8, K10, K12, K13, K22, K31).
 - Installation i 1.8 (arbetskatalog `web/`): först
   `timeout 120 npm view @vitest/coverage-v8@5.1.1 version peerDependencies`,
   som ska visa `5.1.1` och peer-kravet `vitest: 5.1.1` (annars lämnas det
@@ -1655,13 +1657,27 @@ mutationerna. Allt körs i Git Bash.
     1.11 också ikonfilerna. Ändras `ui/index.ts` gäller samma undantag.
 - Mutationer: i en kopia av `web/` under `.scratch/<U>/`, en i taget mot en
   ren kopia, med skriptet `.scratch/<U>/mutate.mjs`. Alla punkter under
-  "Krav på skriptet och loggen" i "Mutationerna i 1.8" gäller, med två
-  ändringar:
+  "Krav på skriptet och loggen" i "Mutationerna i 1.8" gäller, med de här
+  ändringarna:
   - Testfilen som ska vara bland de fallerade är modulens egen testfil
     (`X.tsx` -> `X.test.tsx`, `X.ts` -> `X.test.ts`,
     `index.ts` -> `index.test.ts`).
-  - Skriptet skriver de fallerade testnamnen i loggen. Kolumnen "Fångas
-    av" anger fallet som ska vara bland dem.
+  - Kolumnen "Körs med" avgör kommandot för posten (D80):
+    - `vitest`: `timeout 300 npx vitest run`, som i 1.8.
+    - `tsc`: `spawnSync('bash', ['-c', 'timeout 300 npx tsc -b'], …)` i
+      kopians `web/`. EXIT≠0 med minst en rad `error TS` ger
+      `<id> EXIT=<kod> FALLERADE: <filerna i felraderna>`. EXIT=0 ger
+      `<id> ÖVERLEVDE`. Allt annat, till exempel 124, ger
+      `<id> EJ KÖRD (<kod>)`.
+  - Kolumnen "Fall" (D80, LARDOMAR 2026-11-23 om U21): skriptets
+    fallsträng för en post skrivs av ordagrant från kolumnen "Fall", utan
+    backticks. Före körningen läser skriptet `docs/ARKITEKTUR.md` och
+    kontrollerar att raden som börjar med `| <id> |` innehåller
+    fallsträngen. Annars skriver det `<id> EJ KÖRD (fall)`. Efter
+    körningen ska fallsträngen finnas i minst ett fallerat testnamn
+    (`vitest`) eller i en felrad (`tsc`). Skriptet skriver
+    `<id> FALL "<fallsträng>": ja|nej`, och `nej` underkänner posten.
+    Testnamnen i 6.1 och 6.2 innehåller fallsträngarna.
 - Mutationslistan tas fram med den här regeln, för varje fil i
   K29-urvalet och för `ui/index.ts`:
   1. varje villkor (`?:`, `if`, `&&`, `||`, `??`) som avgör ett krav i
@@ -1677,18 +1693,31 @@ mutationerna. Allt körs i Git Bash.
      eller töms;
   6. ordningen mellan `{...rest}` och de beräknade attributen, och var
      `className` hamnar: flyttas;
-  7. varje exportrad som uppgiften lägger till i `ui/index.ts`: tas bort.
+  7. varje exportrad som uppgiften lägger till i `ui/index.ts`, både
+     `export { … }` och `export type { … }`: tas bort. Raderna med
+     `export type` körs med `tsc` och fångas av typtestet i `index.test.ts`
+     (avsnitt 6, D80);
+  8. varje props-typ som avsnitt 6 kräver ska ha `ref`: byts mot typen utan
+     `ref` (`ComponentPropsWithRef<'x'>` -> `XHTMLAttributes<…>`), och
+     körs med `tsc` (D80);
+  9. varje `??`, `||` som väljer ett reservvärde, `!== undefined` och
+     `=== ''`: `??` <-> `||`, `!== undefined` -> sanningsvärdet (`x`), och
+     `=== ''` -> `false` (D80).
 
   Listan för 1.9 står nedan. För 1.10 och 1.11 skriver byggaren listan
   enligt regeln i början av loggen `mutationer`, en rad per post med id,
-  fil, mutation och regelns nummer, innan skriptet körs. I alla tre
-  uppgifterna läser byggaren dessutom diffen (`git diff <föregående
-  uppgifts sista commit> <k> -- <filerna i K29-urvalet> web/src/components/ui/index.ts`,
-  utan testfiler; för 1.9 var basen 1.8:s sista commit 4759111) och skriver
-  i början av loggen en rad per villkor (`?:`, `if`, `&&`, `||`, `??`) i
-  diffen: `VILLKOR <fil>: <uttrycket> -> <id>`. Ett villkor utan id får en ny post enligt regeln.
-  Har diffen ett villkor som ingen punkt i regeln täcker lämnas det
-  tillbaka till arkitekten.
+  fil, mutation, regelns nummer, "Körs med" och "Fall", innan skriptet
+  körs. Arkitekten för in den i ARKITEKTUR.md före körningen, eftersom
+  skriptet kontrollerar fallen mot filen. I alla tre uppgifterna läser
+  byggaren dessutom diffen (`git diff <föregående uppgifts sista commit>
+  <k> -- <filerna i K29-urvalet> web/src/components/ui/index.ts`, utan
+  testfiler; för 1.9 var basen 1.8:s sista commit 4759111). I början av
+  loggen skriver skriptet en avstämningsrad per träff för varje regel 1–9
+  i diffen, inte bara för villkor (D80, LARDOMAR 2026-11-23 om regel 7):
+  `REGEL <n> <fil>: <posten> -> <id>`. Sist kommer `REGEL UTAN ID: <k>`, och
+  k ska vara 0. En träff utan id får en ny post enligt regeln. Har diffen
+  något som ingen punkt i regeln täcker lämnas det tillbaka till
+  arkitekten.
 - Körningarna. Varje logg slutar med `EXIT=<kod>`:
 
   | Id | Katalog | Kommando | Krav |
@@ -1719,48 +1748,62 @@ mutationerna. Allt körs i Git Bash.
   sin slutrapport. Arkitekten för in utfallen i avsnitt 12 innan
   uppgiften lämnas till granskaren.
 
-**Mutationerna i 1.9 (D79).** Ankaret väljer byggaren så att det ger exakt
-en träff, och det står i loggen enligt kraven ovan. Testfilerna står i 6.1
-och 6.2.
+**Mutationerna i 1.9 (D79, D80).** Ankaret väljer byggaren så att det ger
+exakt en träff, och det står i loggen enligt kraven ovan. Testfilerna står i
+6, 6.1 och 6.2. "Fall" är fallsträngen som skriptet kontrollerar.
 
-| Id | Fil | Mutation | Fångas av |
-|----|-----|----------|-----------|
-| U1 | `cn.ts` | falska delar filtreras inte bort | `cn('a', false, null, undefined, '', 'b')` ger `'a b'` |
-| U2 | `buttonClassName.ts` | standardvärdet `variant = 'primary'` -> `'secondary'` | `buttonClassName({})` |
-| U3 | `buttonClassName.ts` | standardvärdet `size = 'md'` -> `'sm'` | `buttonClassName({})` |
-| U4 | `buttonClassName.ts` | `outline-white` i `accent` -> `outline-primary-900` | fallet `accent` |
-| U5 | `buttonClassName.ts` | `not-disabled:hover:bg-primary-800` -> `hover:bg-primary-800` | fallet `primary` |
-| U6 | `buttonClassName.ts` | `disabled:opacity-60` tas bort ur `BUTTON_BASE` | vilket fall som helst |
-| U7 | `buttonClassName.ts` | strängen för `lg` ersätts med strängen för `md` | fallet `lg` |
-| U8 | `Button.tsx` | standardvärdet `type = 'button'` -> `'submit'` | `<Button>` har `type="button"` |
-| U9 | `Button.tsx` | attributet `type` låses till `"button"` | `<Button type="submit">` har `type="submit"` |
-| U10 | `Button.tsx` | `buttonClassName` får `{}` i stället för `{ variant, size }` | `<Button variant="secondary" size="lg">` |
-| U11 | `Button.tsx` | `className` läggs först i `cn(...)` | sista klassen är anroparens |
-| U12 | `Button.tsx` | `aria-hidden="true"` på ikonens `<span>` tas bort | ikonens `<span>` har `aria-hidden="true"` |
-| U13 | `Button.tsx` | ikonens `<span>` renderas också utan `icon` | utan `icon` finns inget `[aria-hidden]` i knappen |
-| U14 | `Button.tsx` | `ButtonLink` renderar alltid `<a href={href}>` | `to="/demo"` ger `href="/demo"` |
-| U15 | `Button.tsx` | `ButtonLink` renderar alltid `<Link to={to ?? href}>` | `href="#sa-fungerar-det"` under `/integritet` ger exakt `#sa-fungerar-det` |
-| U16 | `Button.tsx` | `ButtonLink` får inte klasserna från `buttonClassName` | `ButtonLink` utan variant och storlek har klasserna för `primary` och `md` |
-| U17 | `Input.tsx` | `id` från props ignoreras (alltid `useId()`) | `id="epost"` |
-| U18 | `Input.tsx` | hint-id och error-id i omvänd ordning | `epost-hint epost-error` |
-| U19 | `Input.tsx` | `aria-describedby` blir `''` i stället för utelämnat | utan hint och error saknas attributet |
-| U20 | `Input.tsx` | `Boolean(error)` -> `error !== undefined` | `error=""` |
-| U21 | `Input.tsx` | `Boolean(hint)` -> `hint !== undefined` | `hint=""` |
-| U22 | `Input.tsx` | `aria-invalid` låses till `true` | utan `error` saknas `aria-invalid` |
-| U23 | `Input.tsx` | ` (obligatoriskt)` tas bort | `required` ger namnet `E-post (obligatoriskt)` |
-| U24 | `Input.tsx` | villkoret för ` (obligatoriskt)` inverteras | `required` och utan `required` |
-| U25 | `Input.tsx` | villkoret för `sr-only` inverteras | `hideLabel` och utan `hideLabel` |
-| U26 | `Input.tsx` | kantklassen låses till `border-neutral-500` | med `error` har fältet `border-danger-700` |
-| U27 | `Input.tsx` | `{...rest}` flyttas efter de beräknade attributen | krockande props (6.2) |
-| U28 | `Input.tsx` | `className` hamnar på `<input>` i stället för omslaget | omslaget har anroparens klass |
-| U29 | `Input.tsx` | felets `<p>` renderas också utan fel | utan `error` finns inget element med id `<id>-error` |
-| U30 | `Input.tsx` | hintens `<p>` renderas också utan hint | utan `hint` finns inget element med id `<id>-hint` |
-| U31 | `index.ts` | raden som exporterar `Input` tas bort | `index.test.ts` |
-| U32 | `Input.tsx` | `hasHint && hintId` -> `hintId` (regel 1, tillagd av byggaren) | ingen hint och inget fel |
-| U33 | `Input.tsx` | `hasError && errorId` -> `errorId` (regel 1, tillagd av byggaren) | bara hint |
+| Id | Fil | Mutation (regel) | Körs med | Fall |
+|----|-----|------------------|----------|------|
+| U1 | `cn.ts` | falska delar filtreras inte bort (1) | vitest | `tar bort falska delar` |
+| U2 | `buttonClassName.ts` | `variant = 'primary'` -> `'secondary'` (2) | vitest | `utan argument` |
+| U3 | `buttonClassName.ts` | `size = 'md'` -> `'sm'` (2) | vitest | `utan argument` |
+| U4 | `buttonClassName.ts` | `outline-white` i `accent` -> `outline-primary-900` (3) | vitest | `variant accent` |
+| U5 | `buttonClassName.ts` | `not-disabled:hover:bg-primary-800` -> `hover:bg-primary-800` (3) | vitest | `variant primary` |
+| U6 | `buttonClassName.ts` | `disabled:opacity-60` tas bort ur `BUTTON_BASE` (3) | vitest | `utan argument` |
+| U7 | `buttonClassName.ts` | strängen för `lg` ersätts med strängen för `md` (4) | vitest | `storlek lg` |
+| U8 | `Button.tsx` | `type = 'button'` -> `'submit'` (2) | vitest | `type="button"` |
+| U9 | `Button.tsx` | attributet `type` låses till `"button"` (6) | vitest | `type="submit"` |
+| U10 | `Button.tsx` | `buttonClassName` får `{}` i stället för `{ variant, size }` (4) | vitest | `secondary och lg` |
+| U11 | `Button.tsx` | `className` läggs först i `cn(...)` (6) | vitest | `className sist` |
+| U12 | `Button.tsx` | `aria-hidden="true"` på ikonens `<span>` tas bort (5) | vitest | `ikonen först` |
+| U13 | `Button.tsx` | ikonens `<span>` renderas också utan `icon` (1) | vitest | `inget aria-hidden utan ikon` |
+| U14 | `Button.tsx` | `if (to !== undefined) {` -> `if (false) {` (1) | vitest | `med to blir en länk` |
+| U15 | `Button.tsx` | `ButtonLink` renderar alltid `<Link to={to ?? href ?? ''}>` (1) | vitest | `exakt det href` |
+| U16 | `Button.tsx` | `ButtonLink` får inte klasserna från `buttonClassName` (4) | vitest | `primary och md utan variant` |
+| U17 | `Input.tsx` | `idProp \|\| generatedId` -> `generatedId` (5) | vitest | `id från props` |
+| U18 | `Input.tsx` | hint-id och error-id i omvänd ordning (1) | vitest | `både hint och fel` |
+| U19 | `Input.tsx` | `aria-describedby` blir `''` i stället för utelämnat (1) | vitest | `ingen hint och inget fel` |
+| U20 | `Input.tsx` | `Boolean(error)` -> `error !== undefined` (1) | vitest | `error=""` |
+| U21 | `Input.tsx` | `Boolean(hint)` -> `hint !== undefined` (1) | vitest | `hint=""` |
+| U22 | `Input.tsx` | `aria-invalid` låses till `true` (1) | vitest | `ingen hint och inget fel` |
+| U23 | `Input.tsx` | ` (obligatoriskt)` tas bort (1) | vitest | `required ger` |
+| U24 | `Input.tsx` | villkoret för ` (obligatoriskt)` inverteras (1) | vitest | `utan required` |
+| U25 | `Input.tsx` | villkoret för `sr-only` inverteras (1) | vitest | `hideLabel` |
+| U26 | `Input.tsx` | kantklassen låses till `border-neutral-500` (1) | vitest | `bara fel` |
+| U27 | `Input.tsx` | `{...rest}` flyttas efter de beräknade attributen (6) | vitest | `krockande props` |
+| U28 | `Input.tsx` | `className` hamnar på `<input>` i stället för omslaget (6) | vitest | `omslaget` |
+| U29 | `Input.tsx` | felets `<p>` renderas också utan fel (1) | vitest | `ingen hint och inget fel` |
+| U30 | `Input.tsx` | hintens `<p>` renderas också utan hint (1) | vitest | `ingen hint och inget fel` |
+| U31 | `index.ts` | `export { Input } from './Input';` tas bort (7) | vitest | `exporterar exakt` |
+| U32 | `Input.tsx` | `hasHint && hintId` -> `hintId` (1) | vitest | `ingen hint och inget fel` |
+| U33 | `Input.tsx` | `hasError && errorId` -> `errorId` (1) | vitest | `bara hint` |
+| U34 | `Input.tsx` | `idProp \|\| generatedId` -> `idProp ?? generatedId` (9) | vitest | `id=""` |
+| U35 | `Button.tsx` | `if (to !== undefined) {` -> `if (to) {` (9) | vitest | `to=""` |
+| U36 | `Button.tsx` | `to === ''` -> `false` (9) | vitest | `to=""` |
+| U37 | `Button.tsx` | `href === ''` -> `false` (9) | vitest | `href=""` |
+| U38 | `index.ts` | `export { Button, ButtonLink } from './Button';` tas bort (7) | vitest | `exporterar exakt` |
+| U39 | `index.ts` | `export { buttonClassName } from './buttonClassName';` tas bort (7) | vitest | `exporterar exakt` |
+| U40 | `index.ts` | `export type { ButtonLinkProps, ButtonProps } from './Button';` tas bort (7) | tsc | `index.test.ts` |
+| U41 | `index.ts` | `export type { ButtonSize, ButtonVariant } from './buttonClassName';` tas bort (7) | tsc | `index.test.ts` |
+| U42 | `index.ts` | `export type { InputProps } from './Input';` tas bort (7) | tsc | `index.test.ts` |
+| U43 | `Button.tsx` | `ComponentPropsWithRef<'button'>` -> `ButtonHTMLAttributes<HTMLButtonElement>` (8) | tsc | `Button.test.tsx` |
+| U44 | `Button.tsx` | `ComponentPropsWithRef<'a'>` -> `AnchorHTMLAttributes<HTMLAnchorElement>` (8) | tsc | `Button.test.tsx` |
+| U45 | `Input.tsx` | `ComponentPropsWithRef<'input'>` -> `InputHTMLAttributes<HTMLInputElement>` (8) | tsc | `Input.test.tsx` |
 
-`m` för 1.9 är antalet rader i tabellen. Utfallet står i avsnitt 12, raden
-"UI-paketet 1.9".
+`\|\|` i tabellen är tabellens escape för `||`. Fallsträngen i en rad med
+`\|\|` innehåller inget `|`. `m` för 1.9 är antalet rader i tabellen.
+Utfallet från första omgången (U1–U33, a7d9587) står i avsnitt 12, raden
+"UI-paketet 1.9". Den omgången underkändes (D80).
 
 Ankare med flera rader och flera ankare (godkänt i 1.9, gäller också 1.10
 och 1.11, D79):
@@ -2407,10 +2450,21 @@ På `/` ligger headern ovanpå heron (`tone="onDark"`); på övriga sidor på
 
 ## 6. Komponentbiblioteket (`web/src/components/ui`)
 
-Gemensamt: alla komponenter är funktionskomponenter med `forwardRef` där ett
-DOM-element exponeras (React 19: `ref` som vanlig prop), exporteras namngivet
+Gemensamt: alla komponenter är funktionskomponenter, exporteras namngivet
 och samlas i `web/src/components/ui/index.ts`. Klassnamn slås ihop med `cn()`
 och en inkommande `className` läggs sist.
+
+`ref` (D80): en komponent som exponerar ett DOM-element tar `ref` som vanlig
+prop (React 19, ingen `forwardRef`). Props-typen bygger därför på
+`React.ComponentPropsWithRef<'<element>'>`, aldrig på `*HTMLAttributes`,
+som saknar `ref`. `ref` följer med i `{...rest}` till elementet. Komponentens
+testfil har ett test vars namn innehåller `ref`: det skapar
+`createRef<HTML…Element>()`, skickar den som `ref` och kräver att
+`ref.current` är elementet. Testfilerna ligger under `src/` och
+typkontrolleras alltså av K10. Ett gränssnitt utan `ref` ger då `TS2322` i K10.
+
+Tomma strängar (D80): för varje valfri sträng-prop som komponenten
+avgör något med står i 6.x vad `''` ger, och det finns ett test med `''`.
 
 ```ts
 // web/src/lib/cn.ts
@@ -2439,10 +2493,43 @@ export { Input } from './Input';
 export type { InputProps } from './Input';
 ```
 
-Egen testfil `src/components/ui/index.test.ts`: `Object.keys(module).sort()`
-för `await import('./index')` är lika med literalen
-`['Button', 'ButtonLink', 'Input', 'buttonClassName']`. 1.10 och 1.11 utökar
-literalen med sina exporter (D79).
+Egen testfil `src/components/ui/index.test.ts` med två test:
+- `exporterar exakt komponentbibliotekets namn`: `Object.keys(module).sort()`
+  för `await import('./index')` är lika med literalen
+  `['Button', 'ButtonLink', 'Input', 'buttonClassName']`.
+- `typexporterna går att använda` (D80): filen importerar varje typ med
+  `import type { … } from './index'` och använder den i ett typuttryck som K10
+  kontrollerar, ordagrant:
+
+  ```ts
+  import type {
+    ButtonLinkProps,
+    ButtonProps,
+    ButtonSize,
+    ButtonVariant,
+    InputProps,
+  } from './index';
+
+  const typed: {
+    button: ButtonProps;
+    link: ButtonLinkProps;
+    size: ButtonSize;
+    variant: ButtonVariant;
+    input: InputProps;
+  } = {
+    button: {},
+    link: { to: '/demo' },
+    size: 'md',
+    variant: 'primary',
+    input: { label: 'E-post' },
+  };
+  ```
+
+  Testet kräver `typed.input.label === 'E-post'`, så att `typed` används.
+  Saknas en `export type`-rad i `index.ts` ger K10 `TS2305` (eller
+  `TS2724`) i `index.test.ts`.
+
+1.10 och 1.11 utökar båda testen med sina exporter (D79, D80).
 
 ### 6.1 Button (`Button.tsx`, `buttonClassName.ts`) - 1.9
 
@@ -2462,14 +2549,14 @@ export function buttonClassName(opts: { variant?: ButtonVariant; size?: ButtonSi
 
 // web/src/components/ui/Button.tsx
 import type { ButtonSize, ButtonVariant } from './buttonClassName';
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+export interface ButtonProps extends React.ComponentPropsWithRef<'button'> {   // D80: med ref
   variant?: ButtonVariant;   // standardvärdet sätts bara i buttonClassName
   size?: ButtonSize;         // standardvärdet sätts bara i buttonClassName
   icon?: React.ReactNode;    // dekorativ, renderas med aria-hidden="true" före texten
 }
 export function Button(props: ButtonProps): JSX.Element;   // type = 'button' i parameterlistan
 
-type ButtonLinkBase = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
+type ButtonLinkBase = Omit<React.ComponentPropsWithRef<'a'>, 'href'> & {   // D80: med ref
   variant?: ButtonVariant;
   size?: ButtonSize;
 };
@@ -2526,10 +2613,26 @@ const SIZE_CLASSES: Record<ButtonSize, string> = {
 - Struktur: `Button` renderar
   `<button {...rest} type={type} className={cn(buttonClassName({ variant, size }), className)}>`
   med barnen `{icon ? <span aria-hidden="true">{icon}</span> : null}` och
-  sedan `{children}`. `ButtonLink` med `to` renderar React Routers
-  `<Link {...rest} to={to} className={cn(buttonClassName({ variant, size }), className)}>`,
-  och med `href` `<a {...rest} href={href} className={…samma…}>`.
-  `variant` och `size` plockas ut ur props och når aldrig DOM.
+  sedan `{children}`. `variant` och `size` plockas ut ur props och når
+  aldrig DOM. `ref` följer med i `{...rest}`.
+- `ButtonLink` (D80) väljer gren med `if (to !== undefined) {`, och varje
+  gren kontrollerar sin egen sträng först:
+  - `to`-grenen: `to === ''` kastar felet nedan, annars
+    `<Link {...rest} to={to} className={classes}>`;
+  - `href`-grenen: `href === ''` kastar felet nedan, annars
+    `<a {...rest} href={href} className={classes}>`;
+  - `classes` är `cn(buttonClassName({ variant, size }), className)`.
+
+  Kontrollen ligger i grenen och inte före den. Annars skulle
+  `to !== undefined` -> `to` vara en mutation som inget test kan fälla.
+
+  | Villkor | Fel, ordagrant |
+  |---------|----------------|
+  | `to === ''` eller `href === ''` | `new Error('ButtonLink: to och href får inte vara tomma.')` |
+
+  Skäl: en länk till `''` har inget mål. React Router gjorde `to=""` under
+  `/integritet` till `href="/"` (granskaren, LARDOMAR 2026-11-23), och
+  `<a href="">` laddar om sidan. Båda är tysta fel.
 
 Tester. `buttonClassName.test.ts` och `Button.test.tsx` jämför klasslistor
 som mängder (`split(' ').sort()`) mot literaler i testfilen, aldrig mot
@@ -2553,14 +2656,25 @@ konstanter som importeras från koden:
     - `href="#sa-fungerar-det"` ger exakt `getAttribute('href') === '#sa-fungerar-det'`;
     - utan variant och storlek har länken klasserna för `primary` och `md`;
     - `variant="accent" size="lg"` ger de klasserna;
-    - länken har inget attribut `variant` eller `size`.
+    - länken har inget attribut `variant` eller `size`;
+    - testet `to="" kastar` och testet `href="" kastar` (namnen innehåller
+      `to=""` respektive `href=""`): `render` kastar, och
+      `toThrow(new Error('ButtonLink: to och href får inte vara tomma.'))`
+      kräver hela meddelandet. Under testet tystas `console.error` med
+      `vi.spyOn(console, 'error').mockImplementation(() => {})`, som
+      återställs efteråt. Kastar `render` inte vidare felet från
+      komponenten (React 19), lämnas det till arkitekten med utdatan. Testet
+      ändras inte på egen hand.
+  - `ref` (D80): ett test för `Button` och ett för `ButtonLink`, både med
+    `to` och med `href`. Namnen innehåller `ref`, och `ref.current` ska vara
+    `<button>` respektive `<a>`.
 
 ### 6.2 Input (`Input.tsx`) - 1.9
 
 ```ts
 export interface InputProps
   extends Omit<
-    React.InputHTMLAttributes<HTMLInputElement>,
+    React.ComponentPropsWithRef<'input'>,                  // D80: med ref
     'size' | 'aria-describedby' | 'aria-invalid'
   > {
   label: string;             // obligatorisk, alltid kopplad med <label htmlFor>
@@ -2571,7 +2685,9 @@ export interface InputProps
 export function Input(props: InputProps): JSX.Element;
 ```
 
-- `id` från props, annars `useId()`.
+- `id` (D80): `const id = idProp || generatedId;` ordagrant, med
+  `generatedId = useId()`. `id=""` räknas alltså som att `id` saknas och
+  ger ett genererat id, inte `for=""` och `aria-describedby="-hint"`.
 - `const hasHint = Boolean(hint);` och `const hasError = Boolean(error);`
   står ordagrant en gång var, och alla villkor nedan läser bara dem.
 - `aria-describedby` = `<id>-hint` och/eller `<id>-error`, i den ordningen
@@ -2624,6 +2740,11 @@ vilken som läses):
 - `getByLabelText('E-post')` hittar fältet. Med `id="epost"` har fältet
   `id` `epost`. Utan `id` har det ett icke-tomt `id`, och `aria-describedby`
   bygger på det.
+- Testet `id="" ger ett genererat id` (D80; namnet innehåller `id=""`):
+  med `id=""` och hint hittar `getByLabelText('E-post')` fältet, fältets
+  `id` är inte tomt, och `aria-describedby` är `` `${input.id}-hint` ``.
+- `ref` (D80): ett test vars namn innehåller `ref` kräver att
+  `ref.current` är fältet.
 - `hideLabel`: namnet finns kvar, och etiketten har `sr-only`. Utan
   `hideLabel` har den inte `sr-only`.
 - Med `id="epost"`, de fyra kombinationerna:
@@ -2650,6 +2771,7 @@ vilken som läses):
 
 ```ts
 export interface CardProps extends React.HTMLAttributes<HTMLElement> {
+  ref?: React.Ref<HTMLElement>;       // D80; elementet beror på `as`, så ComponentPropsWithRef passar inte
   as?: 'div' | 'article' | 'li';      // standard 'div'
   variant?: 'default' | 'elevated';   // standard 'default'
   padding?: 'none' | 'md' | 'lg';     // standard 'md'; 'none' för kort med bild i kanten
@@ -2664,7 +2786,7 @@ Tester: rätt element för varje `as`, varje variant och padding ger sina klasse
 ### 6.4 Badge (`Badge.tsx`) - 1.10
 
 ```ts
-export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
+export interface BadgeProps extends React.ComponentPropsWithRef<'span'> {   // D80
   variant?: 'neutral' | 'accent';     // standard 'neutral'
 }
 export function Badge(props: BadgeProps): JSX.Element;
@@ -2865,6 +2987,12 @@ export function useHeroMediaMode(): HeroMediaMode;
   (WCAG 2.2.2: rörelse som startar automatiskt och varar mer än 5 s ska kunna
   pausas). React sätter `muted` som egenskap; testet kontrollerar
   `video.muted === true`.
+- Videon och postern (A16, D81): `hero-drone.webm`, `hero-drone.mp4` och
+  `hero-poster.jpg` konverteras i 1.12 från användarens egen video med
+  `make-hero.mjs` (avsnitt 8). Videon loopar med `loop`, och övergången från
+  slut till början är en övertoning som är inbakad i filen. Postern är den
+  färdiga videons första bildruta, så att bilden inte hoppar när videon
+  börjar spela. Komponenten ändras inte av A16; filnamnen är desamma.
 - Läge `poster`: `<img src="/media/hero-poster.jpg" alt="" width="1920" height="1080" fetchPriority="high">`
   utan `loading`-attribut. Ingen `<video>` och ingen pausknapp renderas.
 - `index.html` har `<link rel="preload" as="image" href="/media/hero-poster.jpg" fetchpriority="high">`.
@@ -3107,45 +3235,105 @@ följande ursprung:
    Används inte i Fas 1 (F7), men får bytas in senare utan kodändring. Raden i `media-credits.md` anger då fotografens namn, länk till
    sidan, licensens namn och hämtningsdatum. Bilden får inte visa logotyper,
    skyltar med företagsnamn, igenkännbara personer eller registreringsskyltar.
+3. **Användarens egen fil utan angiven källa** (A16, D81). Gäller bara
+   `hero-drone.webm`, `hero-drone.mp4` och `hero-poster.jpg`, konverterade
+   från `%USERPROFILE%\OneDrive\Desktop\14452037_3840_2160_50fps.mp4`
+   (157 842 483 byte). Användaren har valt att inte ange källa eller licens
+   och ansvarar för rätten att använda filen.
 
 Ingen bild eller film genereras med AI-tjänster, och inget hämtas från en
-källa utan uttrycklig licens.
+källa utan uttrycklig licens. Undantaget är ursprung 3, som bara gäller de
+tre hero-filerna ovan. Ett nytt undantag kräver ett nytt beslut av användaren.
 
-**Platshållare i Fas 1** (ursprung 1, enligt F7):
+**Mediefilerna i Fas 1** (hero: ursprung 3; övriga: ursprung 1, F7):
 
 | Fil | Innehåll | Krav |
 |-----|----------|------|
-| `hero-drone.webm` | Abstrakt, långsam färgrörelse i tokenfärgerna | VP9, 1920×1080, 10-20 s, inget ljudspår, ≤ 5 242 880 byte |
-| `hero-drone.mp4` | Samma | H.264, `+faststart`, 1920×1080, 10-20 s, inget ljudspår, ≤ 5 242 880 byte |
-| `hero-poster.jpg` | Första bildrutan i videon | JPEG, 1920×1080, ≤ 204 800 byte |
+| `hero-drone.webm` | Användarens video, konverterad enligt "Hero-videon" nedan | VP9, 1920×1080, 30 fps, 10-20 s, inget ljudspår, ≤ 5 242 880 byte |
+| `hero-drone.mp4` | Samma | H.264, `yuv420p`, `+faststart`, 1920×1080, 30 fps, 10-20 s, inget ljudspår, ≤ 5 242 880 byte |
+| `hero-poster.jpg` | Första bildrutan i den färdiga `hero-drone.mp4` | JPEG, 1920×1080, ≤ 204 800 byte |
 | `premises/<id>-<w>.<ext>` för id `laundry`, `sauna`, `party-room`, w `480`, `800`, `1200`, ext `avif`, `webp`, `jpg` | Enkel illustration av lokalen (tvättmaskin, bastulave, festbord) i tokenfärger, förhållande 3:2 | ≤ 153 600 byte per fil |
 | `og-image.jpg` | Logotyp och h1-texten på `neutral-50` | JPEG, 1200×630, ≤ 307 200 byte |
 
-**Skriptet** `web/scripts/media/make-placeholders.mjs`, körs med
-`npm run media:placeholders` (K22). Kontrakt:
+**Hero-videon, skriptet** `web/scripts/media/make-hero.mjs`, körs med
+`npm run media:hero` (K31, 1.12, D81). Ett eget skript, eftersom det kräver
+användarens originalfil, som inte finns i repot och bara finns på den här
+datorn. `make-placeholders.mjs` kan då köras om utan originalet. Kontrakt:
+- Källan läses ur miljövariabeln `HERO_SOURCE`. Den sätts i kommandot med
+  `$USERPROFILE` oexpanderat (K31), så att inget användarnamn står i
+  `KOMMANDO`. Originalet kopieras inte in i repot eller till `.scratch/`.
+- Före konverteringen kontrolleras att filen finns och har exakt
+  157 842 483 byte. Det identifierar filen utan att sökvägen skrivs ut.
+- ffmpeg hämtas från `ffmpeg-static` och anropas med `spawn` utan skalsträng,
+  alltid med `-hide_banner -loglevel error -nostdin -y`. ffmpeg skriver då
+  inte sina rader `Input #0 … from '<sökväg>'` och `Output #0 … to '<sökväg>'`,
+  som innehåller användarnamnet. Skriptet skriver bara sökvägar relativt
+  `web/public`.
+- Avsnitt och bildfrekvens: källans första 16 s (`-t 16` före `-i`), 30 fps,
+  skalad till 1920×1080 med `lanczos`, `yuv420p`, inget ljud (`-an`).
+  Källan är 16:9, så ingen beskärning behövs.
+- Loopen görs sömlös med en övertoning på 1 s. Den färdiga videon är 15 s:
+  först 1 s där källans sekund 15–16 tonas över i sekund 0–1, sedan sekund
+  1–15. Sista bildrutan (källans sekund 15) följs i loopen av första
+  bildrutan, som också är källans sekund 15. Filtret, ordagrant (okört):
+
+  ```
+  [0:v]fps=30,scale=1920:1080:flags=lanczos,format=yuv420p,split=3[s0][s1][s2];[s0]trim=start=15:end=16,setpts=PTS-STARTPTS[tail];[s1]trim=start=0:end=1,setpts=PTS-STARTPTS[head];[s2]trim=start=1:end=15,setpts=PTS-STARTPTS[main];[tail][head]xfade=transition=fade:duration=1:offset=0[blend];[blend][main]concat=n=2:v=1:a=0[out]
+  ```
+
+  med `-filter_complex <filtret> -map "[out]" -an`.
+- Kodning, med kvalitetsnivåerna i ordning tills filen klarar 5 242 880 byte:
+  - `hero-drone.mp4`: `-c:v libx264 -preset slow -profile:v high -pix_fmt yuv420p -movflags +faststart -crf <c>`, c = 26, 29, 32;
+  - `hero-drone.webm`: `-c:v libvpx-vp9 -b:v 0 -crf <c> -row-mt 1 -deadline good -cpu-used 2`, c = 36, 40, 44.
+- Postern: första bildrutan i den färdiga `hero-drone.mp4`, med
+  `-i public/media/hero-drone.mp4 -frames:v 1 -q:v <q>`, q = 3, 5, 8, tills
+  filen klarar 204 800 byte.
+- Efter varje fil skriver skriptet `<sökväg relativt web/public> <byte> crf=<c>`,
+  eller `q=<q>` för postern. Exitkod 0 bara när alla tre filerna finns och
+  klarar sina gränser.
+- Fel, exitkod 1, texten på stderr ordagrant:
+
+  | Villkor | Text |
+  |---------|------|
+  | `HERO_SOURCE` saknas eller är tom | `Sätt HERO_SOURCE till sökvägen till hero-videon.` |
+  | filen finns inte | `Hittar ingen fil i HERO_SOURCE.` |
+  | storleken är inte 157842483 | `Filen i HERO_SOURCE har ${n} byte, väntat 157842483.` |
+  | ffmpeg ger exitkod ≠ 0 | `ffmpeg gav ${kod} för ${fil}.`, följt av ffmpegs stderr |
+  | ingen nivå ger en tillräckligt liten fil | `${fil} blev större än ${gräns} byte på alla nivåer.` |
+
+  `${fil}` är sökvägen relativt `web/public`. Sökvägen i `HERO_SOURCE`
+  skrivs aldrig ut.
+- Ger ffmpeg fel på filtret, eller blir videon kortare än 10 s i K21
+  (källan kortare än 16 s), lämnas det tillbaka till arkitekten.
+  Kvalitetsnivåerna och filtret ändras inte på egen hand.
+- Loopen bedöms inte med mätning. Koordinatorn visar sidan för användaren
+  (K24), och godtar användaren inte övergången lämnas det till arkitekten.
+
+**Platshållarna, skriptet** `web/scripts/media/make-placeholders.mjs`, körs
+med `npm run media:placeholders` (K22). Skapas i 1.14. Kontrakt:
 - Hämtar sökvägen till ffmpeg från `ffmpeg-static` (`import ffmpegPath from 'ffmpeg-static'`)
   och anropar den med `node:child_process` (`spawn`, ingen skalsträng). Inget
   ffmpeg i `PATH` används eller krävs.
-- Skapar filerna i tabellen ovan i `web/public/media/`, skriver över
-  befintliga, och skriver efter varje fil en rad `<sökväg relativt web/public> <byte>`.
-  Skriptet växer per uppgift: i 1.12 skapar det bara hero-filerna, 1.14 lägger
-  till lokalbilderna och 1.21 `og-image.jpg`. "Varje fil" nedan betyder de
-  filer skriptet skapar efter respektive uppgift.
+- Skapar platshållarna i tabellen ovan (inte hero-filerna) i
+  `web/public/media/`, skriver över befintliga, och skriver efter varje fil
+  en rad `<sökväg relativt web/public> <byte>`. Skriptet växer per uppgift: i
+  1.14 skapar det lokalbilderna, och 1.21 lägger till `og-image.jpg`. "Varje
+  fil" nedan betyder de filer skriptet skapar efter respektive uppgift.
 - Lokalbilderna och `og-image.jpg` rasteras först från SVG:erna i
   `web/media-src/` med Playwright (`page.setContent` + `page.screenshot` till
   PNG i `.scratch/media/`), sedan kodas de med ffmpeg.
-- Video: VP9 (`libvpx-vp9`) respektive H.264 (`libx264`), utan ljudspår
-  (`-an`). AVIF: `libaom-av1` eller `libsvtav1`.
+- AVIF: `libaom-av1` eller `libsvtav1`.
 - Exitkod 0 bara om varje fil skapades och klarar storleksgränsen i tabellen;
   annars 1 med filnamnet och skälet på stderr.
-- Saknar ffmpeg-binären från `ffmpeg-static` en kodare ovan (kontrolleras i
-  K18) lämnas det tillbaka till arkitekten; byggaren byter inte format själv.
+- Saknar ffmpeg-binären från `ffmpeg-static` en kodare som något av
+  skripten använder (`libx264`, `libvpx-vp9`, AV1, kontrolleras i K18),
+  lämnas det tillbaka till arkitekten. Byggaren byter inte format själv.
 
-Skriptet körs bara när media ska skapas om, inte i `build` eller i CI. De
-genererade filerna checkas in. `web/scripts/media/README.md` innehåller
-kommandot och utdatan från den senaste körningen och skrivs först när
-körningen gett exit 0. Längd och frånvaro av ljudspår redovisas i 1.12 med
-utdata från K21.
+Skripten körs bara när media ska skapas om, inte i `build` eller i CI. De
+genererade filerna checkas in. `web/scripts/media/README.md` (skapas i 1.12)
+innehåller, per skript, kommandot och utdatan från den senaste körningen.
+Den skrivs först när körningen gett exit 0. Längd, bildfrekvens och
+frånvaro av ljudspår redovisas i 1.12 med utdata från K21.
 
 `media-files.test.ts` (nod-miljö) kontrollerar, med samma tillväxt som skriptet
 (hero-filerna från 1.12, lokalbilderna från 1.14, `og-image.jpg` från 1.21),
@@ -3171,6 +3359,22 @@ att de är lika, och att varje rad har icke-tomma `Ursprung`, `Licens` och
 mängden nycklar i `dependencies` i `web/package.json` som börjar med
 `@fontsource-variable/`, kräver att de är lika, och att `Licens` på varje
 typsnittsrad är litteralen `OFL-1.1`.
+
+Hero-filerna (ursprung 3, A16, D81) har de här tre raderna under `## Media`,
+med cellerna ordagrant och utan backticks. `<datum>` är dagen då K31 kördes
+med exit 0 (`ÅÅÅÅ-MM-DD`), och `<c>` och `<q>` är nivåerna som K31 skrev ut:
+
+```
+| media/hero-drone.webm | Användarens egen fil | Användaren | Användarens ansvar | Anges inte (A16) | <datum> | Källans första 16 s, 1920×1080, 30 fps, utan ljud, övertoning 1 s i loopen, VP9 crf <c> |
+| media/hero-drone.mp4 | Användarens egen fil | Användaren | Användarens ansvar | Anges inte (A16) | <datum> | Källans första 16 s, 1920×1080, 30 fps, utan ljud, övertoning 1 s i loopen, H.264 crf <c>, +faststart |
+| media/hero-poster.jpg | Användarens egen fil | Användaren | Användarens ansvar | Anges inte (A16) | <datum> | Första bildrutan i media/hero-drone.mp4, JPEG q <q> |
+```
+
+`Ursprung`, `Licens` och `Datum` är icke-tomma, så `media-credits.test.ts`
+behöver inget undantag. Testet kräver dessutom, som litteraler i testfilen,
+att de tre hero-raderna har `Ursprung` = `Användarens egen fil` och `Licens`
+= `Användarens ansvar`, och att ingen annan rad har det `Ursprung`. Då kan
+ursprung 3 inte spridas till fler filer utan att testet ändras (D81).
 
 ## 9. Kvalitetsmätning (1.22, 1.23)
 
@@ -3322,20 +3526,20 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.6 | Avsnitt 5.4. Kräver push till remote `origin` (F4) och en grön körning av båda jobben på GitHub, med körningens resultat redovisat. | `.github/workflows/ci.yml` | `api/` (1.3), `web/` (1.5) |
 | 1.7 | Avsnitt 4.1-4.4, 4.2 (alla par T1-T19, N1-N5 och X1, feltabellen C1-C9, `readColorTokens`, `composite` och `contrast.test.ts`), 4.3 (typsnitten och `fonts-local.test.ts`), 4.6 (`tokens.css`, `index.css` och `main.tsx` ordagrant), K23. Typsnitt: Fraunces och Inter (F5), som `dependencies`. Avsnitt 5.1 "Typkontroll och lint av alla kataloger (1.7)": tsconfig-filerna och `eslint.config.js` får exakt det innehåll som står där, och `tsconfig.test.json` checkas in i samma commit som första filen i `tests/`. Klar när: `tokens-contrast.test.ts` visar WCAG AA-kontrast för paren i 4.2 och X1 < 3; `contrast.test.ts` prövar varje rad C1-C9 med hela meddelandet; `fonts-local.test.ts` är grön och föll (EXIT≠0) för varje mutation i 4.3; paketens `font-family`, `license` och export av `./index.css` är redovisade (4.3); K27 ger EXIT≠0 med `TS2322` för varje fall i tabellen (`src/`, `tests/`, `e2e/`, `vite.config.ts`, `playwright.config.ts`), K28 ger EXIT≠0 med `no-unused-vars` och utan `no-undef`, och därefter ger K8–K11 EXIT=0 i `web/`, med utdata inklistrad. Commit gjord. | `src/styles/tokens.css`, `tests/support/contrast.ts`, `tests/support/contrast.test.ts`, `tests/tokens-contrast.test.ts`, `tests/fonts-local.test.ts`, `tsconfig.test.json`, paketen `@fontsource-variable/fraunces` och `@fontsource-variable/inter` | `index.css`, `main.tsx`, `tsconfig.json`, `tsconfig.node.json`, `eslint.config.js` (1.5) |
 | 1.8 | Avsnitt 4.5 (A15, F9, D69-D77). Favicon-raden i `index.html` (7.10). Avsnitt 5.1 "Täckning, K29" (D54, D66): `@vitest/coverage-v8` 5.1.1 och skriptet `test:coverage`. `@playwright/test` 1.65.1 (D56). `*.pdf binary` i `.gitattributes` (avsnitt 10, D57). `setup.ts` från 1.8 och borttagen städning i `Logo.test.tsx` (5.1, D60). Fallen för `\b` i `tests/logo-colors.test.ts` (4.5, D65). Tredje varvet (A15, D69-D71): logotypen ritas om efter `grannbo-logo.png` som liggande logotyp utan tagline; `docs/brand/logo-source.png` ersätts med kopian och `docs/brand/logo-source.pdf` tas bort; "Mutationerna i 1.8" och "Beviset för 1.8, tredje varvet" och "Ordmärket" i 5.1 (D72). Klar när: (1) ordmärket är ett `<text>` i Inter (`font-body`, F9 besvarad 2026-11-23, D72) med vikt, storlek, `x`, `y` och eventuellt `letterSpacing` framräknade med reglerna i 5.1, "Ordmärket"; `ordmarke-vikt` (alla `document.fonts.check` `true`, vikten vald som heltal med grovsökning och halvering enligt D74, absolut `d` högst 0,5), `ordmarke-matt` (`KANT HÖGER 0 NEDRE 0` i varje rendering, absolut `<ls>` högst 0,02 × `<s>`, `FORMER: 7`), `ordmarke` (`RADER UTANFÖR TOLERANS 1,0: 0`, `KANT HÖGER 0 NEDRE 0`, `FORMER: 7`, `HÖGER(render)` högst `<fw>` + 0,25, STAM i storlek `<s>` med absolut `d` högst 0,5, `IDENTISKA PIXLAR: ja` och STAM inom 0,01 enligt D75) och `ordmarke-neg` (minst en rad utanför) uppfyller kraven, och arkitekten har fört in talen i 4.5; (2) `Logo.tsx` har `LogoProps` och strukturen i 4.5: ett `<svg>`, `viewBox`-konstanterna, märkets element i ordning, `<text>` bara i `full` och inget `withTagline`. SVG:n använder bara tokenfärger och har en tillgänglig titel. `favicon.svg` är bara märket med samma geometri; (3) `Logo.test.tsx` kräver punkterna 1-9 i 4.5, `findHexColors` har fallen `'href="#background"'` och `'#123456789'` som ger `[]`, och loggen `text` ger ingen träff; (4) loggen `mutationer` slutar med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>` (5.1, "Mutationerna i 1.8", D77), och varje mutation i 5.1, "Mutationerna i 1.8" (L1-L5, L10, L11, L13, L14, L17-L21, G1-G6, T1-T6, C1-C15, S1), gav EXIT≠0 med rätt testfil bland de fallerade; (5) `png`, `brand-filer`, `sha256` (summan börjar med `e379c6729460a151`), `png-eol` och `png-blob` uppfyller kraven i 5.1 och avsnitt 10; (6) `matt` ger `RADER UTANFÖR TOLERANS 0,25: 0` med skala och origo enligt D70, `matt-neg` ger `RADER UTANFÖR TOLERANS 0,25: 1`, husets `d` har formen i D73 (alla fem hörn rundade med samma `r`), `matt` ger `HUS KOMMANDON: MALALAVAHAZ` och fem lika `HUS RADIER` för både `Logo.tsx` och `favicon.svg`, och `matt-hus-neg` ger `HUS KOMMANDON: MLALVAHAZ` och `RADER UTANFÖR TOLERANS 0,25: 1` (D76), formjämförelsen har en rad per form för märket och för ordmärket, och `farg` har en rad per yta (ringar, rutor, hus, ljus ruta, ordmärke) med diff `0,0,0`; (7) `npm-view`, `npm-install`, `k8`, `k9`, `k10`, `k11`, `k8b` och `k9b` gav EXIT=0, `k29` gav EXIT=0 och `K29-FILER EXIT=0`, `k29-neg` gav `K29-FILER EXIT=1`, och varje otäckt rad är avgjord; (8) varje logg har namnet `<id>-<tidsstämpel>.log` i `.scratch/logo/r3/`, rubrikraderna `DATUM`, `HEAD`, `KATALOG`, `ÄNDRADE: 0` och `KOMMANDO`, och `EXIT=<kod>` sist, och Kodkravet i 5.1 ("Beviset för 1.8, tredje varvet", D77) är uppfyllt med loggen `kod-oforandrad`; (9) arkitekten har fört in utfallen i 4.5 och avsnitt 12, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|Körs om i\|tas bort i 1\.8\|räknas därför om\|för in .* här\|läggs till här när\|fylls i när\|saknas än" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.8 utom den här raden, som själv innehåller mönstret. Commit gjord. Utfall: commit e5237ad (2026-11-20) innehöll inte `*.pdf binary` och inte `setup.ts` från 1.8 (D57, D60), och utdata och exitkoder var ofullständiga. Granskningen 2026-11-22 (commit 2915197) underkände 1.8. Andra varvet gav taglinen och `\b`-fallen (37c9059) och huset efter D68 (3bcf6dd). Användaren bytte därefter källa (A15), så 1.8 körs i ett tredje varv. | `src/components/brand/Logo.tsx`, `Logo.test.tsx`, `tests/logo-colors.test.ts`, `public/favicon.svg`, `docs/brand/logo-source.png` (`logo-source.pdf` togs bort i tredje varvet, D71), paketen `@playwright/test` och `@vitest/coverage-v8`, skriptet `test:coverage` | `tokens.css` och `tests/support/contrast.ts` (1.7), `index.html`, `package.json` och `src/test/setup.ts` (1.5), `.gitattributes` (1.2) |
-| 1.9 | Avsnitt 6 (inledningen: `cn`, `ui/index.ts`), 6.1, 6.2 (D78). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11" och "Mutationerna i 1.9" (D79). `ButtonLink` med `to` renderar React Routers `<Link>`, så paketet installeras här (senaste stabila, major ≥ 7, `--save-exact`), och testerna renderar i `MemoryRouter`. Klar när: (1) filerna har signaturerna, klasserna och strukturen i 6, 6.1 och 6.2 ordagrant, och `ui/index.ts` har innehållet i avsnitt 6; (2) testfilerna `cn.test.ts`, `buttonClassName.test.ts`, `Button.test.tsx`, `Input.test.tsx` och `index.test.ts` innehåller fallen som 6, 6.1 och 6.2 räknar upp, med förväntade klasser som literaler; (3) loggarna `kod-oforandrad`, `npm-ls`, `k8`, `k9`, `k10`, `css-hover`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.9/` och uppfyller kraven i tabellerna i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist; (4) `k29` har en `--coverage.include` för var och en av `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`, `src/components/ui/Button.tsx` och `src/components/ui/Input.tsx`, kontrollen körd med `N=4` gav `K29-FILER EXIT=0`, och varje otäckt rad i en tidigare körning är avgjord; (5) `mutationer` slutar med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, där m är antalet rader i "Mutationerna i 1.9", och varje `FALLERADE` har modulens egen testfil bland de fallerade; (6) arkitekten har fört in utfallen i avsnitt 12, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.9 utom den här raden. Commit gjord. | `src/lib/cn.ts`, `src/lib/cn.test.ts`, `ui/buttonClassName.ts`, `ui/buttonClassName.test.ts`, `ui/Button.tsx`, `ui/Button.test.tsx`, `ui/Input.tsx`, `ui/Input.test.tsx`, `ui/index.ts`, `ui/index.test.ts`, paketet `react-router` | `tokens.css` (1.7), `package.json`, `package-lock.json` och `eslint.config.js` (1.5), skriptet `test:coverage` (1.8) |
+| 1.9 | Avsnitt 6 (inledningen: `cn`, `ref`, tomma strängar och `ui/index.ts`), 6.1, 6.2 (D78, D80). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11" och "Mutationerna i 1.9" (D79, D80). `ButtonLink` med `to` renderar React Routers `<Link>`, så paketet installeras här (senaste stabila, major ≥ 7, `--save-exact`), och testerna renderar i `MemoryRouter`. Första varvet (a7d9587) underkändes 2026-11-23 (D80). Det byggaren ändrar i andra varvet: `ButtonProps`, `ButtonLinkBase` och `InputProps` bygger på `ComponentPropsWithRef<'button'>`, `<'a'>` och `<'input'>`; `Input` har `const id = idProp \|\| generatedId;`; `ButtonLink` kastar felet i 6.1 för `to=""` och `href=""`, med kontrollen inne i varje gren; testen för `ref`, `id=""`, `to=""` och `href=""` (6.1, 6.2) och typtestet i `index.test.ts` (avsnitt 6) läggs till, med fallsträngarna i testnamnen; `.scratch/1.9/mutate.mjs` får kolumnerna "Körs med" och "Fall", kontrollen av fallsträngen mot ARKITEKTUR.md, `tsc`-posterna, avstämningsraderna `REGEL <n>` och U34–U45. U21:s fallsträng är `hint=""`, inte `error=""`. Klar när: (1) filerna har signaturerna, klasserna och strukturen i 6, 6.1 och 6.2 ordagrant, och `ui/index.ts` har innehållet i avsnitt 6; (2) testfilerna `cn.test.ts`, `buttonClassName.test.ts`, `Button.test.tsx`, `Input.test.tsx` och `index.test.ts` innehåller fallen som 6, 6.1 och 6.2 räknar upp, med förväntade klasser som literaler och fallsträngarna i "Mutationerna i 1.9" i testnamnen; (3) loggarna `kod-oforandrad`, `npm-ls`, `k8`, `k9`, `k10`, `css-hover`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.9/` och uppfyller kraven i tabellerna i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist; (4) `k29` har en `--coverage.include` för var och en av `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`, `src/components/ui/Button.tsx` och `src/components/ui/Input.tsx`, kontrollen körd med `N=4` gav `K29-FILER EXIT=0`, och varje otäckt rad i en tidigare körning är avgjord; (5) `mutationer` har `REGEL UTAN ID: 0` och slutar med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, där m är antalet rader i "Mutationerna i 1.9" (U1–U45). Varje `FALLERADE` har modulens egen testfil bland de fallerade, och varje post har `FALL "<fallsträng>": ja`; (6) arkitekten har fört in utfallen i avsnitt 12, med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar), och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.9 utom den här raden. Commit gjord. | `src/lib/cn.ts`, `src/lib/cn.test.ts`, `ui/buttonClassName.ts`, `ui/buttonClassName.test.ts`, `ui/Button.tsx`, `ui/Button.test.tsx`, `ui/Input.tsx`, `ui/Input.test.tsx`, `ui/index.ts`, `ui/index.test.ts`, paketet `react-router` | `tokens.css` (1.7), `package.json`, `package-lock.json` och `eslint.config.js` (1.5), skriptet `test:coverage` (1.8) |
 | 1.10 | Avsnitt 6.3-6.6. | `ui/Card.tsx`, `ui/Badge.tsx`, `ui/Skeleton.tsx`, `ui/EmptyState.tsx` (+ tester) | `cn`, `ui/index.ts` (1.9) |
 | 1.11 | Avsnitt 6.7, 6.8. | `ui/Toast.tsx`, `ui/Accordion.tsx` (+ tester), ikonerna chevron och stäng i `components/icons/` | `cn`, `ui/index.ts` (1.9) |
 | 1.5b | **App-skal: router, SiteHeader, LandingPage, /demo-platshållare.** Körs här (P5). Routerna `/`, `/demo` och `*` ur 5.6; `/integritet` läggs till i 1.19. `App.tsx` får `RouterProvider`. `SiteHeader` enligt 5.6 med `Logo`. `LandingPage`: `SiteHeader tone="onDark"` + `<main id="innehall">` med `<h1>Grannbo</h1>` (ersätts av heron i 1.12). `DemoPlaceholderPage` och `NotFoundPage` i sin slutliga form enligt 7.9 (med `EmptyState`). Footern läggs till på sidorna i 1.19. Tester: `/` renderar `LandingPage` med `SiteHeader`; `/demo` och en okänd sökväg renderar sin `<h1>` och länken `Till startsidan`; hoppa-länken pekar på `#innehall`; varje sida sätter sin `<title>` ur 5.6. | `src/components/layout/SiteHeader.tsx` (+ test), `src/features/landing/LandingPage.tsx` (+ test), `src/features/demo/DemoPlaceholderPage.tsx` (+ test), `src/features/errors/NotFoundPage.tsx` (+ test) | `App.tsx` (1.5), `Logo` (1.8), `ButtonLink` och `react-router` (1.9), `EmptyState` (1.10) |
-| 1.12 | Avsnitt 7.1; avsnitt 8 bara för hero-filerna (`hero-drone.webm`, `hero-drone.mp4`, `hero-poster.jpg`); K18, K21, K22. `make-placeholders.mjs` skapar i 1.12 bara hero-filerna, och `media-files.test.ts` kontrollerar bara dem. Preload-raden för postern i `index.html`. | `sections/Hero.tsx` (+ test), `heroMedia.ts` (+ test), `content.ts` (`HERO`, `SECTION_IDS`), ikonerna paus och spela, `scripts/media/make-placeholders.mjs`, `scripts/media/README.md`, `tests/media-files.test.ts`, hero-filerna, paketet `ffmpeg-static` | `LandingPage` (1.5b), `/demo` (1.5b), `Button`/`ButtonLink` (1.9), `tokens.css` (1.7) |
+| 1.12 | Avsnitt 7.1; avsnitt 8 bara för hero-filerna (`hero-drone.webm`, `hero-drone.mp4`, `hero-poster.jpg`), som konverteras från användarens video (A16, D81) med `make-hero.mjs` ("Hero-videon, skriptet" i avsnitt 8); K18, K21, K31. Originalet checkas inte in. `media-files.test.ts` kontrollerar i 1.12 bara hero-filerna. Preload-raden för postern i `index.html`. Klar när, utöver testen i 7.1: K31 gav exit 0 och en rad per fil med `crf=`/`q=`; K21 visar `Duration` mellan 10 och 20 s, 30 fps och ingen rad `Stream ... Audio` för `webm` och `mp4`; `media-files.test.ts` är grön; ingen logg eller fil i `docs/` innehåller användarnamnet (sökningen enligt LARDOMAR 2026-11-20 om användarnamn); användaren har sett loopen (K24) och godtagit övergången. Commit gjord. | `sections/Hero.tsx` (+ test), `heroMedia.ts` (+ test), `content.ts` (`HERO`, `SECTION_IDS`), ikonerna paus och spela, `scripts/media/make-hero.mjs`, skriptet `media:hero`, `scripts/media/README.md`, `tests/media-files.test.ts`, hero-filerna, paketet `ffmpeg-static` | `LandingPage` (1.5b), `/demo` (1.5b), `Button`/`ButtonLink` (1.9), `tokens.css` (1.7), användarens video (A16, utanför repot) |
 | 1.13 | Avsnitt 7.2, 6.9 (LazySection). | `LazySection.tsx` (+ test), `sections/HowItWorks.tsx` (+ test), stegikonerna | `LandingPage` (1.5b), `Skeleton` (1.10), `content.ts` (1.12) |
-| 1.14 | Avsnitt 7.3, 6.9 (ResponsiveImage), avsnitt 8 för lokalbilderna; skriptet och `media-files.test.ts` utökas med dem. K22. | `sections/Premises.tsx` (+ test), `components/media/ResponsiveImage.tsx` (+ test), `media-src/premises/*.svg`, `public/media/premises/*` | `LazySection` (1.13), `Card` (1.10), skriptet och testet (1.12), Playwright (1.8) |
+| 1.14 | Avsnitt 7.3, 6.9 (ResponsiveImage), avsnitt 8 för lokalbilderna; `make-placeholders.mjs` skapas här med lokalbilderna, och `media-files.test.ts` utökas med dem (D81). K18, K22. | `sections/Premises.tsx` (+ test), `components/media/ResponsiveImage.tsx` (+ test), `media-src/premises/*.svg`, `public/media/premises/*`, `scripts/media/make-placeholders.mjs`, skriptet `media:placeholders` | `LazySection` (1.13), `Card` (1.10), `media-files.test.ts`, `scripts/media/README.md` och `ffmpeg-static` (1.12), Playwright (1.8) |
 | 1.15 | Avsnitt 7.4. | `sections/ForBoard.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
 | 1.16 | Avsnitt 7.5. | `sections/MobileApp.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
 | 1.17 | Avsnitt 7.6 (innehållet enligt F6). | `sections/Pricing.tsx` (+ test) | `LazySection` (1.13), `Card`, `Badge` (1.10), `ButtonLink` (1.9) |
 | 1.18 | Avsnitt 7.7. | `sections/Faq.tsx` (+ test) | `LazySection` (1.13), `Accordion` (1.11) |
 | 1.19 | Avsnitt 7.8, 7.9 (raden enligt F1, A6). Sidan `/integritet` och dess route skapas här. `SiteFooter` läggs till på alla sidor: på `/` i `<LazySection id="sidfot">`, på övriga direkt. | `components/layout/SiteFooter.tsx`, `features/legal/PrivacyPage.tsx` (+ tester) | `App.tsx` (1.5), `LandingPage`, `DemoPlaceholderPage`, `NotFoundPage` (1.5b), `LazySection` (1.13), `Logo` (1.8) |
 | 1.20 | Avsnitt 8 (`media-credits.md`: `## Media` och `## Typsnitt`), 4.3 (licensen). Klar när: varje mediafil under `web/public/media` har en rad under `## Media` och varje rad har en fil; varje `@fontsource-variable/*`-paket i `dependencies` i `web/package.json` har en rad under `## Typsnitt` med licensen `OFL-1.1` och varje rad har ett paket; båda kontrolleras av `media-credits.test.ts`. Commit gjord. | `docs/media-credits.md`, `tests/media-credits.test.ts` | mediefilerna (1.12, 1.14), typsnittspaketen i `web/package.json` (1.7) |
-| 1.21 | Avsnitt 7.10, 7.11, avsnitt 8 för `og-image.jpg`; skriptet och `media-files.test.ts` utökas med den, och `media-credits.md` får dess rad. K22. | `public/robots.txt`, `media-src/og-image.svg`, `public/media/og-image.jpg`, `tests/seo-meta.test.ts`, `tests/support/contentGuard.ts`, `tests/content-guard.test.ts` | `index.html` (1.5), skriptet (1.12), `media-credits.md` (1.20), Playwright (1.8) |
+| 1.21 | Avsnitt 7.10, 7.11, avsnitt 8 för `og-image.jpg`; skriptet och `media-files.test.ts` utökas med den, och `media-credits.md` får dess rad. K22. | `public/robots.txt`, `media-src/og-image.svg`, `public/media/og-image.jpg`, `tests/seo-meta.test.ts`, `tests/support/contentGuard.ts`, `tests/content-guard.test.ts` | `index.html` (1.5), `make-placeholders.mjs` (1.14), `media-files.test.ts` (1.12), `media-credits.md` (1.20), Playwright (1.8) |
 | 1.22 | Avsnitt 9.1, K12, K19. | `playwright.config.ts`, `e2e/responsive.spec.ts` | Playwright (1.8), alla sidor (1.5b-1.19) |
 | 1.23 | Avsnitt 9.2, K13, K19. | `scripts/lighthouse.mjs`, paketet `lighthouse` | produktionsbygget (1.5) |
 | 1.24 | Bara kommandon med status "körd, exit 0" i avsnitt 12 får stå i README. | - | `README.md` (stommen från 1.1, skrivs om med Fas 1-innehåll) |
@@ -3350,7 +3554,11 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | K4 | `dotnet build Grannbo.slnx -c Release --no-restore` | Körd av byggaren 2026-11-20 i 1.3: EXIT=0, 0 varningar. |
 | K5 | `dotnet format Grannbo.slnx --verify-no-changes --no-restore` | Körd av byggaren 2026-11-20 i 1.3: EXIT=0. `.slnx` gick att läsa. |
 | K6 | `dotnet test Grannbo.slnx -c Release --no-build` | Med `xunit.v3` 4.0.3 gav K6 EXIT=1 (felet i D37). Med `xunit.v3.mtp-off` 4.0.3 i en kopia gav den 13/13 godkända och EXIT=0. Körd av byggaren 2026-11-20 i 1.3 med `xunit.v3.mtp-off` 4.0.3 (D37): Passed 13, Failed 0, EXIT=0 (commit 2c7b95c). |
-| K7-K11 | webbkommandona | Körda av byggaren 2026-11-20 i 1.5 (commit 0ea4b4a): alla gav EXIT=0; K11 gav 1 passed, 0 failed. K8 och K9 gav EXIT=0 även när de kördes efter K10. Körda igen av byggaren 2026-11-20 i 1.7 (commit 1ac1aef): K8–K11 gav alla EXIT=0; K11 gav 4 testfiler och 89 passed. Körda av byggaren 2026-11-20 i 1.8 (commit e5237ad), enligt loggarna i `.scratch/logo/`: K8 gav ingen utdata efter skriptraden, K9 gav `All matched files use Prettier code style!`, K10 gav `✓ built in 208ms`, K11 gav `Test Files  6 passed (6)` och `Tests  123 passed (123)`; ingen av loggarna innehåller exitkoden. I 1.8 andra varvet (commit 37c9059) gav K11 125 passed enligt koordinatorn. Loggarna i `.scratch/logo/r2/` har inte förts in här. Körda av byggaren i 1.8 tredje varvet, 2026-11-23, HEAD f090452 (kodcommit ac4a9c4, `kod-oforandrad-20261123T113851.log` EXIT=0), loggarna i `.scratch/logo/r3/`: `k8-20261123T113921.log` gav `EXIT=0`, `k9-20261123T113925.log` gav `All matched files use Prettier code style!` och `EXIT=0`, `k10-20261123T113926.log` gav `✓ built in 213ms` och `EXIT=0`, och `k11-20261123T113929.log` gav `Test Files  6 passed (6)`, `Tests  134 passed (134)` och `EXIT=0`. Efteråt gav `k8b-20261123T113940.log` och `k9b-20261123T113944.log` `EXIT=0`. Körda av byggaren i 1.9, 2026-11-23, HEAD och kodcommit a7d9587 (`kod-oforandrad-20261123T123102.log` EXIT=0), loggarna i `.scratch/1.9/`: `k8-20261123T123106.log` gav `EXIT=0`, `k9-20261123T123110.log` gav `All matched files use Prettier code style!` och `EXIT=0`, `k10-20261123T123113.log` gav `✓ built in 220ms` och `EXIT=0`, och `k11-20261123T123118.log` gav `Test Files  11 passed (11)`, `Tests  173 passed (173)` och `EXIT=0`. Efteråt gav `k8b-20261123T123130.log` och `k9b-20261123T123135.log` `EXIT=0`. Körs igen i varje senare webbuppgift. |
+| K7 | `timeout 900 npm ci` | Körd av byggaren 2026-11-20 i 1.5 (commit 0ea4b4a): EXIT=0. |
+| K8 | `timeout 300 npm run lint` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0, också när den kördes efter K10. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): ingen utdata efter skriptraden, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452, kodcommit ac4a9c4, `.scratch/logo/r3/`): `k8-20261123T113921.log` och, efter K10 och K29, `k8b-20261123T113940.log` gav `EXIT=0`. 1.9 (2026-11-23, HEAD och kodcommit a7d9587, `.scratch/1.9/`): `k8-20261123T123106.log` och `k8b-20261123T123130.log` gav `EXIT=0`. Granskaren underkände 1.9 2026-11-23 (D80), och den körningen gäller koden före rättningen. Körs igen i varje senare webbuppgift. |
+| K9 | `timeout 300 npm run format:check` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0, också när den kördes efter K10. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `All matched files use Prettier code style!`, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k9-20261123T113925.log` gav `All matched files use Prettier code style!` och `EXIT=0`, och `k9b-20261123T113944.log` gav `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k9-20261123T123110.log` gav `All matched files use Prettier code style!` och `EXIT=0`, och `k9b-20261123T123135.log` gav `EXIT=0`. Körs igen i varje senare webbuppgift. |
+| K10 | `timeout 600 npm run build` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `✓ built in 208ms`, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k10-20261123T113926.log` gav `✓ built in 213ms` och `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k10-20261123T123113.log` gav `✓ built in 220ms` och `EXIT=0`. Körs igen i varje senare webbuppgift. |
+| K11 | `timeout 900 npm test` | 1.5 (2026-11-20, commit 0ea4b4a): 1 passed, 0 failed, EXIT=0. 1.7 (2026-11-20, commit 1ac1aef): 4 testfiler, 89 passed, EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `Test Files  6 passed (6)` och `Tests  123 passed (123)`, och loggen har ingen exitkod. 1.8 andra varvet (commit 37c9059): 125 passed enligt koordinatorn; loggarna i `.scratch/logo/r2/` är inte införda här. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k11-20261123T113929.log` gav `Test Files  6 passed (6)`, `Tests  134 passed (134)` och `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k11-20261123T123118.log` gav `Test Files  11 passed (11)`, `Tests  173 passed (173)` och `EXIT=0`. Körs igen i varje senare webbuppgift. |
 | K12 | `npm run test:e2e` | Okörd. Körs i 1.22. |
 | K13 | `npm run lighthouse` | Okörd. Körs i 1.23. |
 | K14 | `timeout 120 docker compose config --quiet` | Körd av byggaren efter D63, 2026-11-22 17:20:18 +0100, HEAD 62777bc0eb090351ee848cf23f682d45d43a6ab2, Docker 29.9.3 (`.scratch/compose/k14-k17.log`): ingen utdata, `EXIT=0`. Utdatan står ordagrant i blocket "K14-K17 efter D63" under tabellen. En tidigare körning samma dag 17:02 +0100, med K16 från D61, gav också EXIT=0. Samma dag jämfördes blocken i 5.3 med de tre filerna med `diff` och `cmp`: EXIT=0. 2026-11-20 saknades `docker` (koordinatorn: `docker: command not found`). |
@@ -3360,20 +3568,23 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | K18 | Kodarna i `ffmpeg-static` (från `web/`, efter att paketet installerats): `timeout 60 node -e "require('child_process').spawnSync(require('ffmpeg-static'),['-hide_banner','-encoders'],{stdio:'inherit'})"` | Systemets ffmpeg: körd av koordinatorn 2026-11-20, `ffmpeg -version` gav `ffmpeg: command not found`. Därför används `ffmpeg-static` (F7). Kommandot till vänster är okört och körs före 1.12. Utdatan ska innehålla `libvpx-vp9`, `libx264` och `libaom-av1` eller `libsvtav1`; annars lämnas det tillbaka till arkitekten. |
 | K19 | Finns Chrome: `Test-Path "C:\Program Files\Google\Chrome\Application\chrome.exe"` | Kontrollerad av koordinatorn 2026-11-20: Chrome finns på `C:\Program Files\Google\Chrome\Application\chrome.exe`. Playwright använder `channel: 'chrome'`. |
 | K20 | `git check-ignore -v <fil>` per fil i avsnitt 10 | Körd av byggaren 2026-11-20 i 1.2 (P1, commit 6b6ecde). Alla 14 filer som ska ignoreras gav exit 0, bland dem `LARDOMAR.arkiv.md`, `PROMPT-grannbo.md` och `.claude/x`. `LARDOMAR.md` och `.env.example` gav exit 1. `git status --short --ignored` efter sista commit visade bara `!! LARDOMAR.arkiv.md` och `!! PROMPT-grannbo.md`. |
-| K21 | Längd och strömmar (från `web/`): `timeout 120 node -e "require('child_process').spawnSync(require('ffmpeg-static'),['-hide_banner','-i',process.argv[1],'-f','null','-'],{stdio:'inherit'})" public/media/hero-drone.<ext>` | Okörd. Körs i 1.12 för `webm` och `mp4`. Utdatan ska visa `Duration` mellan 10 och 20 s och ingen rad `Stream ... Audio`. (ffprobe ingår inte i `ffmpeg-static`.) |
-| K22 | `npm run media:placeholders` | Okörd. Körs i 1.12 (hero-filerna), 1.14 (lokalbilderna) och 1.21 (`og-image.jpg`). |
+| K21 | Längd och strömmar (från `web/`): `timeout 120 node -e "require('child_process').spawnSync(require('ffmpeg-static'),['-hide_banner','-i',process.argv[1],'-f','null','-'],{stdio:'inherit'})" public/media/hero-drone.<ext>` | Okörd. Körs i 1.12 för `webm` och `mp4`. Utdatan ska visa `Duration` mellan 10 och 20 s, `30 fps` på videoströmmen och ingen rad `Stream ... Audio`. (ffprobe ingår inte i `ffmpeg-static`.) |
+| K22 | `npm run media:placeholders` | Okörd. Körs i 1.14 (lokalbilderna) och 1.21 (`og-image.jpg`). Hero-filerna skapas av K31 (D81). |
+| K31 | `npm run media:hero` med `HERO_SOURCE` (5.1, avsnitt 8) | Okörd. Körs i 1.12 (A16, D81). |
 | K23 | Kontrastkvoter för basfärgerna, WCAG-formeln i Node | Uträknade av koordinatorn 2026-11-20: `#E38B5C`/`#F4F6F9` = 2.39; `#E38B5C`/`#1B2A41` = 5.58; `#9A4A28`/`#F4F6F9` = 5.73; `#1B2A41`/`#F4F6F9` = 13.34; `#475569`/`#F4F6F9` = 7.00. Avrundade till två decimaler; ingen av dem ligger nära en gräns. Testet `tokens-contrast.test.ts` räknade om dem oavrundade i 1.7 (par X1, T19, T8, T1, T3). Byggarens körning i en kopia, 1.7-förstudien 2026-11-20: T18 5.483893 med oavrundad komposition (4.2 föreskriver avrundad). Byggarens körning i 1.7 (2026-11-20, commit 1ac1aef), oavrundade kvoter med avrundad komposition för T18 och N5: T1 13.339238, T2 14.441736, T3 6.999177, T4 7.577664, T5 14.441736, T6 11.460345, T7 5.579852, T8 5.731660, T9 6.205386, T10 5.303341, T11 11.629390, T12 9.460660, T13 6.037486, T14 6.536489, T15 5.384014, T16 5.466669, T17 14.441736, T18 5.484144, T19 5.579852; N1 3.794712, N2 3.505020, N3 13.339238, N4 5.579852, N5 5.484144; X1 2.390608. `composite` gav `{r:95,g:106,b:122}` för `overlay` över vitt. Varje T-par låg på ≥ 4,5, varje N-par på ≥ 3 och X1 under 3. |
-| K24-K26 | `dev`, `preview` och `format` med kontrollerna i 5.1 | Körda av byggaren 2026-11-20 i 1.5: K25 gav 200 och K26 EXIT=0. K24 gav 200 på port 5174 med `--strictPort`, eftersom 5173 var upptagen av en annan process; koordinatorn godtog det som belägg, och K24 skrivs sedan dess med `<ledig port>` (5.1). |
+| K24 | `npm run dev -- --port <ledig port> --strictPort` med kontrollen i 5.1 | Körd av byggaren 2026-11-20 i 1.5: 200 på port 5174 med `--strictPort`, eftersom 5173 var upptagen av en annan process. Koordinatorn godtog det som belägg, och K24 skrivs sedan dess med `<ledig port>` (5.1). |
+| K25 | `npm run preview` med kontrollen i 5.1 | Körd av byggaren 2026-11-20 i 1.5: 200. |
+| K26 | `timeout 300 npm run format` | Körd av byggaren 2026-11-20 i 1.5: EXIT=0. |
 | K27 | Typkontrollens täckning: sonden `export const typeErrProbe: number = 'text';` per fall i `.scratch/tc`, sedan `timeout 600 npm run build` (5.1, "Beviset i 1.7") | Körd av byggaren i en kopia i 1.7-förstudien 2026-11-20: EXIT=2 med `TS2322` för vart och ett av `src/`, `tests/`, `e2e/`, `vite.config.ts` och `playwright.config.ts`. Körd igen av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i en kopia av de incheckade filerna: EXIT=2 med `TS2322` för vart och ett av `src/`, `tests/`, `e2e/`, `vite.config.ts` och `playwright.config.ts`, och EXIT=0 utan sond. Krav: EXIT≠0 och `TS2322` med filens sökväg för varje fall. Granskarens körning i P3 (före ändringen): sonden i `tests/typeerr.test.ts` gav EXIT=0 i K8, K10 och K11 (LARDOMAR.md, posten om P3). |
 | K28 | Lint av `.mjs`: `scripts/probe.mjs` i `.scratch/tc`, sedan `timeout 300 npm run lint` (5.1, "Beviset i 1.7") | Körd av byggaren i en kopia i 1.7-förstudien 2026-11-20: EXIT=1 med `no-unused-vars` och 0 träffar på `no-undef`. Mutationen `globals: {}` gav `no-undef` för `console` och `process`, EXIT=1. Körd igen av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i en kopia av de incheckade filerna: EXIT=1 med `no-unused-vars` och 0 träffar på `no-undef`; utan sond gav lint EXIT=0. Krav: EXIT≠0, `no-unused-vars` i utdatan och inget `no-undef`. |
-| K29 | `npm run test:coverage -- --coverage.include=<fil> ...` (5.1, "Täckning, K29") | Efter 1.7 fanns varken paketet eller skriptet. Körd av byggaren 2026-11-20 i 1.8 (commit e5237ad) för `tests/support/contrast.ts` och `src/components/brand/Logo.tsx` (D54), två gånger. Sista körningen (`.scratch/logo/k29-final.log`): `Test Files  6 passed (6)`, `Tests  123 passed (123)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (49/49), Functions 100% (10/10), Lines 100% (68/68). Första körningen gav samma täckning med 122 test. Ingen otäckt rad fanns att avgöra. Loggen innehåller inte exitkoden, och utdatan från `npm view` och `npm install` för paketet (5.1) finns inte i underlaget. Med en felstavad fil (`--coverage.include=src/components/brand/Nope.tsx`) gav K29 `Unknown% ( 0/0 )` och EXIT=0 (granskaren, 2026-11-22), så kontrollen "Antalet mätta filer" i 5.1 lades till (D66). Körd av byggaren i 1.8 tredje varvet, 2026-11-23, HEAD f090452 (kodcommit ac4a9c4). `npm-view-20261123T113915.log`: `version = '5.1.1'`, `peerDependencies = { vitest: '5.1.1', '@vitest/browser': '5.1.1' }` och `EXIT=0`. `npm-install-20261123T113917.log`: `up to date, audited 377 packages in 4s`, ingen rad från `git status` och `EXIT=0`. `k29-20261123T113933.log`: `Tests  134 passed (134)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (44/44), Functions 100% (10/10), Lines 100% (68/68), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. `k29-neg-20261123T113937.log`: `Statements   : Unknown% ( 0/0 )`, `EXIT=0` och `K29-FILER EXIT=1`. Körd av byggaren i 1.9, 2026-11-23, HEAD a7d9587, för `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`, `src/components/ui/Button.tsx` och `src/components/ui/Input.tsx` (`N=4`, D79). `k29-20261123T123124.log`: `Tests  173 passed (173)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (19/19), Branches 100% (27/27), Functions 100% (5/5), Lines 100% (19/19), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. |
+| K29 | `npm run test:coverage -- --coverage.include=<fil> ...` (5.1, "Täckning, K29") | Efter 1.7 fanns varken paketet eller skriptet. Körd av byggaren 2026-11-20 i 1.8 (commit e5237ad) för `tests/support/contrast.ts` och `src/components/brand/Logo.tsx` (D54), två gånger. Sista körningen (`.scratch/logo/k29-final.log`): `Test Files  6 passed (6)`, `Tests  123 passed (123)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (49/49), Functions 100% (10/10), Lines 100% (68/68). Första körningen gav samma täckning med 122 test. Ingen otäckt rad fanns att avgöra. Loggen innehåller inte exitkoden, och utdatan från `npm view` och `npm install` för paketet (5.1) finns inte i underlaget. Med en felstavad fil (`--coverage.include=src/components/brand/Nope.tsx`) gav K29 `Unknown% ( 0/0 )` och EXIT=0 (granskaren, 2026-11-22), så kontrollen "Antalet mätta filer" i 5.1 lades till (D66). Körd av byggaren i 1.8 tredje varvet, 2026-11-23, HEAD f090452 (kodcommit ac4a9c4). `npm-view-20261123T113915.log`: `version = '5.1.1'`, `peerDependencies = { vitest: '5.1.1', '@vitest/browser': '5.1.1' }` och `EXIT=0`. `npm-install-20261123T113917.log`: `up to date, audited 377 packages in 4s`, ingen rad från `git status` och `EXIT=0`. `k29-20261123T113933.log`: `Tests  134 passed (134)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (44/44), Functions 100% (10/10), Lines 100% (68/68), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. `k29-neg-20261123T113937.log`: `Statements   : Unknown% ( 0/0 )`, `EXIT=0` och `K29-FILER EXIT=1`. Körd av byggaren i 1.9, 2026-11-23, HEAD a7d9587, för `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`, `src/components/ui/Button.tsx` och `src/components/ui/Input.tsx` (`N=4`, D79). `k29-20261123T123124.log`: `Tests  173 passed (173)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (19/19), Branches 100% (27/27), Functions 100% (5/5), Lines 100% (19/19), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Den körningen gäller koden före rättningen i D80. |
 | K30 | K16 mot stoppad stack (5.1, D63) | Körd av byggaren 2026-11-22 efter D63, mot HEAD 62777bc enligt koordinatorn; `.scratch/compose/k30.log` har ingen rad med datum eller HEAD. Sista raden `K30 EXIT=28 SEKUNDER=38`. Loggen har 13 rader som börjar med `curl: (`, alla `curl: (28) Connection timed out after <n> milliseconds` med `<n>` mellan 2002 och 2014, och 0 rader `Terminated`. Den sista `curl: (`-raden har `(28)`, samma som EXIT. Kraven i 5.1 är uppfyllda. Utdatan står ordagrant i blocket "K30 efter D63" under tabellen. |
 | - | Typsnittspaketen | Kontrollerade av byggaren i en kopia i 1.7-förstudien 2026-11-20: `@fontsource-variable/fraunces` 5.3.0 och `@fontsource-variable/inter` 5.3.0, båda med licens `OFL-1.1` och `font-family` `'Fraunces Variable'` respektive `'Inter Variable'`. Alla `url()` i paketens CSS pekade på lokala `./files/*.woff2`; sökningen efter `http` gav 0 träffar. Kontrollerade av byggaren i 1.7 (2026-11-20, commit 1ac1aef): `npm view` gav version 5.3.0 och licens `OFL-1.1` för båda paketen; `./index.css` exporteras via mönstret `"./*.css"`; `prettier --check` på `tokens.css`, `index.css` och `main.tsx`, maskinellt utdragna ur 4.6, gav EXIT=0. `font-family` ingick inte i byggarens redovisning i 1.7; arkitekten läste 2026-11-20 de installerade `web/node_modules/@fontsource-variable/fraunces/index.css` och `.../inter/index.css`: första `@font-face` har `font-family: 'Fraunces Variable';` respektive `font-family: 'Inter Variable';`, och båda paketens `package.json` har `"version": "5.3.0"`, `"license": "OFL-1.1"` och exporten `"./*.css"`. |
 | - | Spärren mot externa typsnittsvärdar, M1–M3 (4.3) | Körda av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i kopian `.scratch/tc`, en i taget: M1, M2 och M3 gav alla EXIT=1 i K11, och varje gång var `fonts-local.test.ts` den enda fallerade testfilen. |
 | - | Låsta webbversioner | Låsta av byggaren 2026-11-20 i 1.5 (`--save-exact`): react och react-dom 19.3.1, vite 8.3.8, @vitejs/plugin-react 6.3.0, typescript 6.0.3, tailwindcss och @tailwindcss/vite 4.3.5, eslint och @eslint/js 9.39.5, typescript-eslint 8.73.0, eslint-plugin-react-hooks 7.1.1, eslint-plugin-react-refresh 0.5.8, eslint-plugin-jsx-a11y 6.10.2, globals 17.14.0, eslint-config-prettier 10.1.8, prettier 3.10.1, vitest 5.1.1, jsdom 31.0.1, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/user-event 14.6.13, @testing-library/jest-dom 8.0.0, @types/react och @types/react-dom 19.3.0, @types/node 24.19.2. Låsta av byggaren 2026-11-20 i 1.8 (commit e5237ad, `web/package.json`): @playwright/test 1.65.1 (D56) och @vitest/coverage-v8 5.1.1 (D54). |
 | - | Logotypen, 1.8 (4.5) | Commit e5237ad (2026-11-20). Commitmeddelandet säger att märket mättes i den inbäddade JPEG:en (1560x1080) och att färgerna kontrollerades mot PNG:n. Måttabellen, skalan, Playwright-jämförelsen mot JPEG:en, färgjämförelsen mot PNG:n och `Get-FileHash` för `docs/brand/` (avsnitt 1) står inte här; de finns inte i underlaget arkitekten läste 2026-11-20. Mutationer enligt `.scratch/mutations.log`: L1-L18, G1-G6 och C1-C4 gav alla EXIT=1 med `Logo.test.tsx` eller `logo-colors.test.ts` som fallerad fil; C5 avbröts med `ANKARE GER 0 TRÄFFAR`, och C6 och C7 kördes inte. Granskaren körde C5-C7 i en kopia 2026-11-22: EXIT=1 för alla tre. Mutationen `/#[0-9a-f]{3,8}\b/gi -> /#[0-9a-f]{3,8}/gi` gav EXIT=0 (123 passed), så `\b` prövades inte (D65). Taglinen avvek från källbilden (A14, D64). I andra varvet gav `matt` mot JPEG:en (`.scratch/logo/r2/matt-20261122T213717.log`, HEAD 37c9059) `RADER MED DIFF SKILD FRÅN 0: 10`, vilket ledde till D68. Efter husets nya `d` (3bcf6dd) gav `matt-fore` `RADER UTANFÖR TOLERANS 0,25: 1` (huset) och `matt` 0, med största absoluta diff 0,17 (koordinatorn, 2026-11-22). Användaren bytte sedan källa (A15). Tredje varvet: kodcommit ac4a9c4, och 27 loggar kördes i en följd 2026-11-23 kl. 11:38:51–11:39:46 mot HEAD f090452 i `.scratch/logo/r3/`. Alla nedan gav `EXIT=0` och `ÄNDRADE: 0`. `kod-oforandrad-20261123T113851.log`: `git diff --quiet ac4a9c4… f090452… -- web docs/brand .gitattributes`. `png-20261123T113851.log`: `PNG: 1706x400 bitdjup 8 färgtyp 6`. `brand-filer-20261123T113852.log`: bara `docs/brand/logo-source.png`. `matt-20261123T113853.log`: `RADER UTANFÖR TOLERANS 0,25: 0`, största diff 0.12, `HUS KOMMANDON: MALALAVAHAZ` och fem radier 5.3 i båda filerna. `matt-neg-20261123T113854.log`: 1 rad utanför. `matt-hus-neg-20261123T113856.log`: `MLALVAHAZ` och 1 rad utanför. `skarmbild-20261123T113855.log`: `favicon-skarmbild.png 336x325 px`. `farg-20261123T113858.log`: `YTOR MED DIFF SKILD FRÅN 0,0,0: 0`. `text-20261123T113859.log`: ingen träff. `ordmarke-vikt-20261123T113859.log`: vikt 669. `ordmarke-matt-20261123T113904.log`: x 435.9, y 307, storlek 290.6, ls −1.96. `ordmarke-20261123T113910.log`: `RADER UTANFÖR TOLERANS 1,0: 0` och `IDENTISKA PIXLAR: ja`. `ordmarke-neg-20261123T113912.log`: 2 rader utanför. `mutationer-20261123T113946.log`: alla 42 poster `FALLERADE` med rätt testfil och fall, `ÖVERLEVDE: 0` och `KÖRDA: 42 AV 42`. `formjamforelse.txt` (HEAD f090452): märket stämmer på alla sex rader, och ordmärkets G, r, a, n, n och b avviker i form som skillnad mellan Inter och källans typsnitt (F9, D72). Utdragen står i 4.5, "Utfall i 1.8 tredje varvet". Tidigare och ogiltiga loggar i samma katalog: loggarna från 11:10–11:11 (`kod-oforandrad` utan `.gitattributes`), och mutationsloggarna nedan, med skäl. `mutationer-20261123T111152.log`: avbruten, `S1 EXIT=3221225794` (0xC0000142), och ingen `EXIT=`-rad sist. `mutationer-20261123T111418.log` och `mutationer-20261123T111748.log`: `S1 EJ KÖRD (signal SIGTERM)` (för liten `maxBuffer`) och `KÖRDA: 41 AV 42`. `mutationer-20261123T112113.log`: `\b` i ersättningarna blev backsteg, så C5, C6 och C9-C15 körde fel mutant. Granskaren underkände den (LARDOMAR 2026-11-23). `mutationer-20261123T113225.log`: räkningarna är giltiga (`KÖRDA: 42 AV 42`), men `HEAD: 312899539a332463c35d0ef6a088a50e89a8e66f` skiljer sig från `<H>` f090452 i de övriga loggarna, och Kodkravet kräver samma `<H>` i alla loggar. |
 | - | `*.pdf binary` i `.gitattributes` (avsnitt 10, D57) | Raden saknades i `.gitattributes` efter commit e5237ad (arkitekten läste filen 2026-11-20). Raden lades till i commit cca8e39 (enligt koordinatorn). Arkitekten läste filen 2026-11-22: `*.pdf binary` står sist i filen, på rad 12. Kontrollkommandona för PDF:en i avsnitt 10 har ingen utdata i underlaget. PDF:en togs bort i 1.8 tredje varvet (D71), och raden står kvar. Kontrollen gäller nu `docs/brand/logo-source.png`. Körd av byggaren i 1.8 tredje varvet, 2026-11-23, HEAD f090452. `png-eol-20261123T113852.log`: `i/-text w/-text attr/-text` och `EXIT=0`. `png-blob-20261123T113853.log` och `sha256-20261123T113852.log`: samma summa `e379c6729460a1512237025c08fa3ed7240f4d999765dbc70143bdf091a510e5` för källfil, kopia och blob, och `EXIT=0`. |
-| - | UI-paketet 1.9 (5.1, "Beviset för UI-paketen", D78, D79) | Kodcommit a7d9587. Loggarna i `.scratch/1.9/` från 2026-11-23 kl. 12:31:02–12:31:37 har alla `HEAD: a7d9587a1447aa41ed19a1e4259cca8b356c344a`, `ÄNDRADE: 0` och `EXIT=0`. `kod-oforandrad-20261123T123102.log`: `git diff --quiet a7d9587… a7d9587… -- web`. `npm-ls-20261123T123103.log`: `react-router@8.5.2`, och `package.json` har `"react-router": "8.5.2"`. `css-hover-20261123T123117.log`: `.not-disabled\:hover\:bg-primary-800:not(:disabled):hover`. K8–K11 och K29 står på sina rader ovan. `mutationer-20261123T123137.log`: diffbasen 4759111, 12 rader `VILLKOR` och `VILLKOR UTAN ID: 0`. U1–U33 är alla `FALLERADE` med modulens egen testfil och fallet i "Fångas av" bland de fallerade testnamnen, `ÖVERLEVDE: 0` och `KÖRDA: 33 AV 33`. Ogiltig omgång i samma katalog: loggarna från 12:26:24–12:27:03 (`kod-oforandrad-20261123T122624.log` till `mutationer-20261123T122703.log`). Byggarens körskript `.scratch/1.9/run-logs.sh` skickade `\:` i stället för specens `\\:` till grep (`KOMMANDO` i `css-hover-20261123T122641.log`), och därför gav `css-hover` `EXIT=1`. Specens kommando var rätt, vilket omgången 12:31 visar. |
+| - | UI-paketet 1.9 (5.1, "Beviset för UI-paketen", D78, D79) | Granskaren underkände 1.9 2026-11-23: koden följde 6.1 och 6.2, men specen saknade `ref` i typerna, grannvärdet `''` för `id` och `to`, och fem av exportmutationerna (D80). Utfallet nedan gäller koden före rättningen. Kodcommit a7d9587. Loggarna i `.scratch/1.9/` från 2026-11-23 kl. 12:31:02–12:31:37 har alla `HEAD: a7d9587a1447aa41ed19a1e4259cca8b356c344a`, `ÄNDRADE: 0` och `EXIT=0`. `kod-oforandrad-20261123T123102.log`: `git diff --quiet a7d9587… a7d9587… -- web`. `npm-ls-20261123T123103.log`: `react-router@8.5.2`, och `package.json` har `"react-router": "8.5.2"`. `css-hover-20261123T123117.log`: `.not-disabled\:hover\:bg-primary-800:not(:disabled):hover`. K8–K11 och K29 står på sina rader ovan. `mutationer-20261123T123137.log`: diffbasen 4759111, 12 rader `VILLKOR` och `VILLKOR UTAN ID: 0`. U1–U33 är alla `FALLERADE` med modulens egen testfil och fallet i "Fångas av" bland de fallerade testnamnen, `ÖVERLEVDE: 0` och `KÖRDA: 33 AV 33`. Ogiltig omgång i samma katalog: loggarna från 12:26:24–12:27:03 (`kod-oforandrad-20261123T122624.log` till `mutationer-20261123T122703.log`). Byggarens körskript `.scratch/1.9/run-logs.sh` skickade `\:` i stället för specens `\\:` till grep (`KOMMANDO` i `css-hover-20261123T122641.log`), och därför gav `css-hover` `EXIT=1`. Specens kommando var rätt, vilket omgången 12:31 visar. |
 | - | Versionslåsningar | Kontrollerade av byggaren 2026-11-20 med `npm view` och provinstallation: ESLint 10 med `eslint-plugin-jsx-a11y` 6.10.2 gav ERESOLVE, EXIT=1 (D39); `typescript-eslint` 8.73.0 kräver TypeScript `>=4.8.4 <6.1.0` (D40). |
 | - | Docker | 2026-11-20 fanns Docker inte (koordinatorn). Användaren installerade Docker Desktop själv (A12). 2026-11-22 gav `docker --version` utdatan `Docker version 29.9.3, build 5457199` (byggarens körningar 17:02 och 17:20 +0100, blocket "K14-K17 efter D63"). |
 | - | `git remote -v` | Koordinatorn 2026-11-20: remote `origin` finns och pekar på ett tomt GitHub-repo (adressen står bara i `docs/decisions.md` F4). `gh` saknas. |
@@ -3600,6 +3811,8 @@ Kvar är förutsättningar som inte är öppna frågor:
   Ingen programvara installeras i systemet, ingen AI-generering och inga
   nedladdningar utan licens. (påverkat av lärdom: ja, LARDOMAR.md: "först när
   det har körts i den här miljön med exit 0"; systemets ffmpeg saknades, K18)
+  Delvis ersatt av D81 (2026-11-23): hero-filerna är användarens video,
+  konverterad med `npm run media:hero`.
 - D16: Spärren i 1.21 normaliserar teckenreferenser, JS-escapes, osynliga tecken
   och blanktecken, har mönster per roll med minst tre stavningar i testet, och
   har ett avsnitt om vad den inte fångar. (påverkat av lärdom: ja,
@@ -4554,6 +4767,84 @@ Kvar är förutsättningar som inte är öppna frågor:
       som en mutation, och varje ankare ger exakt en träff och loggas.
     - U32 och U33 lades till enligt regel 1. Avstämningen mot diffen
       fångade dem, och tabellen i 5.1 hade missat dem.
+- D80: Rättningar av specen för 1.9 efter granskningen 2026-11-23, som
+  underkände 1.9 (LARDOMAR 2026-11-23, P5).
+  - **`ref`:** `ButtonProps`, `ButtonLinkBase` och `InputProps` bygger på
+    `React.ComponentPropsWithRef<'button'>`, `<'a'>` respektive
+    `<'input'>`. Varje komponentfil har ett `ref`-test, och K10
+    typkontrollerar testfilerna under `src/`. Skäl: avsnitt 6 krävde `ref`
+    som vanlig prop, men `*HTMLAttributes` saknar `ref`, så
+    `tsc -b` gav `TS2322`. Bortvalt: en uttrycklig `ref?: Ref<…>` i varje
+    gränssnitt. Det är samma sak skrivet på tre ställen, och
+    `ComponentPropsWithRef` är React-typernas eget sätt att uttrycka det.
+    Bortvalt: `forwardRef`. React 19 behöver det inte, och inledningen i
+    avsnitt 6 nämnde det bara av historiska skäl.
+  - **`id=""`:** räknas som att `id` saknas, och ger ett genererat id
+    (`idProp || generatedId`). Skäl: `id=""` gav `for=""` och ett fält utan
+    etikett, alltså en tillgänglighetsbrist utan nytta. Samma regel som
+    för `hint` och `error` i D78.
+  - **`to=""` och `href=""`:** `ButtonLink` kastar
+    `Error('ButtonLink: to och href får inte vara tomma.')`. Kontrollen
+    ligger i respektive gren, efter `if (to !== undefined)`. Skäl: en
+    tom länk har inget mål. React Router gjorde `to=""` till `href="/"`,
+    och `<a href="">` laddar om sidan, båda tyst. Med kontrollen i grenen
+    fäller testet `to=""` mutationen `to !== undefined` -> `to`. Med en
+    kontroll före grenen vore den mutationen omöjlig att fälla. Bortvalt:
+    att låta `''` välja den andra grenen, som ger ett `<a>` utan `href`.
+  - **Regel 7–9 och `tsc`-poster:** typexporterna och `ref`-typerna finns
+    inte vid körning, så de prövas med `tsc -b` mot typtest i testfilerna.
+    Regel 9 kräver mutationerna `??` <-> `||`, `!== undefined` -> sanningsvärde
+    och `=== ''` -> `false`. "Mutationerna i 1.9" fick U34–U45.
+  - **Avstämning och fallsträngar:** skriptet skriver `REGEL <n>`-rader för
+    alla regler, inte bara villkor. Fallsträngen skrivs av ordagrant från
+    kolumnen "Fall" och kontrolleras mot ARKITEKTUR.md före körningen.
+    Skäl: U21 kontrollerade `error=""` i stället för `hint=""` och klarade
+    sig bara för att ett testnamn innehöll båda.
+  - **Avsnitt 12:** `K7-K11` och `K24-K26` delades i en rad per K-id.
+  - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-23 (P5, 1.9), alla fem
+    posterna: raden `K7-K11`, `ref` i typerna, grannvärdet `''`, regel 7
+    och typexporterna, samt U21:s fall.)
+- D81: Hero-filerna konverteras från användarens video (A16) i 1.12, med ett
+  eget skript `make-hero.mjs` (`npm run media:hero`, K31). Användarens
+  beslut gavs 2026-11-23.
+  - **Avsnitt:** källans första 16 s ger en video på 15 s, alltså inom
+    10–20 s. Början valdes för att den är förutsägbar och inte kräver att
+    någon tittar igenom filmen.
+  - **Bildfrekvens:** 30 fps, 1920×1080, `yuv420p`, inget ljud. 50 fps i
+    1080p ger fler bildrutor att dela på inom 5 242 880 byte, och en
+    långsam drönarfilm ser inte sämre ut i 30 fps.
+  - **Loop:** en övertoning på 1 s från källans sekund 15–16 till sekund
+    0–1, inbakad i filen, så att sista och första bildrutan är samma. En
+    hård klippning valdes bort, eftersom den syns i varje varv av en film
+    som rör sig. Ingen mätning görs; användaren godtar övergången (K24).
+  - **Kvalitet:** fasta nivåer i ordning (H.264 crf 26, 29, 32; VP9 crf
+    36, 40, 44; JPEG q 3, 5, 8), och första nivån under gränsen används.
+    Då behöver byggaren inte välja.
+  - **Postern** är den färdiga videons första bildruta, inte källans,
+    eftersom videon börjar i övertoningen.
+  - **Användarnamn:** källan anges med `HERO_SOURCE` och `$USERPROFILE`
+    oexpanderat. ffmpeg körs med `-hide_banner -loglevel error`, så att
+    dess sökvägsrader inte skrivs, och felmeddelandena skriver aldrig ut
+    sökvägen. Filen identifieras med sin storlek i byte.
+  - **Eget skript i stället för `make-placeholders.mjs`:** hero-filerna är
+    inte platshållare och kräver en fil som bara finns på den här datorn.
+    Låg de i samma skript skulle lokalbilderna (1.14) och `og-image.jpg`
+    (1.21) inte gå att skapa om utan originalet. `make-placeholders.mjs`
+    skapas därför i 1.14 i stället för i 1.12. Bortvalt: att byta namn på
+    skriptet. Då blandas platshållare och riktig film i ett skript med
+    olika förutsättningar.
+  - **Ursprung 3 i avsnitt 8:** ett uttryckligt undantag från kravet på
+    källa och licens, bara för de tre hero-filerna. `media-credits.md`
+    får raderna i avsnitt 8, och `media-credits.test.ts` låser undantaget
+    till just de raderna.
+  - Filtret och kvalitetsnivåerna är skrivna okörda. Ger ffmpeg fel, blir
+    videon kortare än 10 s, eller klarar ingen nivå gränsen, lämnas det
+    tillbaka till arkitekten.
+  - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-20 "användarnamn i dokument
+    som ska checkas in" och 2026-11-22 "beviset … loggen visar inte vilket
+    kommando som kördes" (D67), tillämpat på `HERO_SOURCE` och ffmpegs
+    utdata; 2026-11-20 "ersatta beslut ligger kvar", tillämpat på A4, F7
+    och D15.)
   - (påverkat av lärdom: ja, LARDOMAR.md "Varje villkor paketet lägger till
     eller ändrar prövas med mutation", "Varje ny modul/klass får en egen
     testfil i samma paket" och 2026-11-22 "K29 ger EXIT=0 även när ingen
