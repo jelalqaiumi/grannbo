@@ -414,3 +414,13 @@ Bindande från start: mönster som gått fel flera gånger tidigare, översatta 
 - omslagets `"flex flex-col items-center gap-4 py-16 text-center"` -> `"flex flex-col"`.
 **Varför:** 6.6 och D84 undantar klasser i JSX från regel 3 ("prövas inte per sträng"), och testlistan i 6.6 kräver ingen klasslista. Därför jämför inget test EmptyStates klasser med en literal, fast 6.6 skriver dem ordagrant och anger kontrastparen T1 och T3.
 **Regel framåt:** Varje element vars klasser specen skriver ordagrant får ett test som jämför elementets klasslista som mängd med en literal i testfilen, också när klasserna står direkt i JSX. Regel 3 i 5.1 ändras så att en klasssträng direkt i JSX räknas som en post på samma sätt som en konstant.
+
+### 2026-11-23 — web (P5, 1.11, blockerande): `durationMs` över 2147483647 stänger notisen direkt
+**Vad gick fel:** `show({ title: 'Lång', durationMs: 3_000_000_000 })` i 7d242c3 klarar kontrollen (`Number.isInteger` och `>= 0`), men med riktiga timers var notisen borta efter 50 ms. Node skrev `TimeoutOverflowWarning: 3000000000 does not fit into a 32-bit signed integer.`, och webbläsare kör också `setTimeout` direkt när fördröjningen är större än 2147483647. En anropare som skickar `Number.MAX_SAFE_INTEGER` för att mena "i praktiken aldrig" får alltså motsatsen.
+**Varför:** Felreglerna i 6.7 räknar upp `-1`, `1.5`, `NaN` och `Infinity`, men ingen övre gräns. Gränsvärdet för `setTimeout` (2^31 − 1 ms) prövades aldrig, och testerna kör bara falska timers.
+**Regel framåt:** Varje tal som går till `setTimeout` eller `setInterval` har en övre gräns i specen och i koden, 2147483647 eller lägre, och värdet över gränsen kastar med ett eget meddelande i feltabellen. Testerna prövar gränsen och gränsen + 1, och det kontrolleras med riktiga timers.
+
+### 2026-11-23 — process (P5, 1.11, nästa uppgift): kontrollen `css-testklasser` gäller bara `.animate-pulse`
+**Vad gick fel:** Utan `@source not` gav bygget av 7d242c3 fyra selektorer som bara finns i testfiler: `.animate-pulse`, `.container`, `.h-24` och `.mt-4`. Granskaren jämförde selektormängderna med och utan raderna, i en kopia. `css-testklasser` söker bara efter `.animate-pulse{` och hade inte upptäckt om `@source not` slutade gälla för de tre andra. Med raderna tas inget bort som produktionskoden använder: `grep -rnw` utanför testfilerna hittade bara `motion-safe:animate-pulse` i `Skeleton.tsx` och `--container-content` i `tokens.css`.
+**Varför:** Kontrollen skrevs efter det enda symtom som var känt i 1.10.
+**Regel framåt:** När något ändras i Tailwinds källor (`@source`) körs bygget med och utan ändringen. Differensen mellan selektormängderna skrivs i loggen, och varje selektor som försvinner ska ha 0 träffar med `grep -rnw` i `src/` utanför testfilerna.
