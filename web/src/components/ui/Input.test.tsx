@@ -23,6 +23,21 @@ describe('Input', () => {
     expect(document.getElementById(`${id}-hint`)).toHaveTextContent(HINT);
   });
 
+  it('två fält utan id får olika id, och etiketterna pekar på rätt fält', () => {
+    render(
+      <>
+        <Input label="E-post" />
+        <Input label="Telefon" />
+      </>,
+    );
+    const email = screen.getByLabelText('E-post');
+    const phone = screen.getByLabelText('Telefon');
+    expect(email).not.toBe(phone);
+    expect(email.id).not.toBe('');
+    expect(phone.id).not.toBe('');
+    expect(email.id).not.toBe(phone.id);
+  });
+
   it('id="" ger ett genererat id', () => {
     render(<Input label={LABEL} id="" hint={HINT} />);
     const input = screen.getByLabelText('E-post');
