@@ -104,11 +104,12 @@ Faserna 2-6 får egna avsnitt först när de planeras.
 │     │  ├─ index.css          Importerar tailwindcss och tokens.css, bas-stil för body (innehåll i 4.6)
 │     │  └─ tokens.css         @theme-blocket: ALLA design tokens (avsnitt 4, innehåll i 4.6)
 │     ├─ lib/
-│     │  └─ cn.ts              Slår ihop klassnamn (ersätter clsx)
+│     │  ├─ cn.ts              Slår ihop klassnamn (ersätter clsx) (1.9)
+│     │  └─ cn.test.ts         (1.9)
 │     ├─ test/
 │     │  └─ setup.ts           jest-dom och global `afterEach(cleanup)` (5.1, D60). Stubbar för matchMedia/IntersectionObserver ligger i testfilerna som behöver dem
 │     ├─ components/
-│     │  ├─ ui/                Komponentbiblioteket (avsnitt 6). Varje komponent + egen *.test.tsx
+│     │  ├─ ui/                Komponentbiblioteket (avsnitt 6). Varje komponent + egen *.test.tsx; dessutom buttonClassName.ts och index.ts med egna *.test.ts (1.9, D78, D79)
 │     │  ├─ brand/Logo.tsx     Logotypen som SVG (1.8)
 │     │  ├─ brand/Logo.test.tsx  Renderingstest för Logo (1.8, jsdom)
 │     │  ├─ icons/             Egenritade ikoner som TSX (steg, chevron, stäng, paus, spela)
@@ -323,7 +324,7 @@ till här först, med sin användning, när en komponent behöver det.
 |-------|-------|------------|
 | `primary-900` | `#1B2A41` **bas** | Primärfärg (logotypen). Rubriker, brödtext, primärknapp, footer-bakgrund, fokusring på ljus botten |
 | `primary-800` | `#273A58` | Primärknappens hover |
-| `primary-100` | `#E2E7EF` | Badge `neutral`, illustrationsytor, skeleton |
+| `primary-100` | `#E2E7EF` | Badge `neutral`, illustrationsytor, skeleton, hover-yta för Button `secondary` (T11, D78) |
 | `accent-500` | `#E38B5C` **bas** | Accentfärg (logotypen). Se regeln under tabellen |
 | `accent-700` | `#9A4A28` | Accent som text och meningsbärande ikon på ljus botten |
 | `accent-100` | `#FBEAE0` | Badge `accent` |
@@ -331,7 +332,7 @@ till här först, med sin användning, när en komponent behöver det.
 | `neutral-300` | `#C9D2DE` **bas** | Dekorativa avdelare och kortkanter (logotypens ljusgrå ruta), sekundär text på primary-900 |
 | `neutral-500` | `#7A8399` | Kantlinje för Input (icke-text, 3:1) |
 | `neutral-600` | `#475569` **bas** | Sekundär text på ljus botten |
-| `white` | `#FFFFFF` | Kortytor, text på primary-900 |
+| `white` | `#FFFFFF` | Kortytor, text på primary-900, fokusring och kant i heron (N5), hover-yta för Button `accent` och `inverse` (T2, D78) |
 | `success-700` | `#2E6B3F` | Toast `success` text/ikon |
 | `success-100` | `#E3F1E6` | Toast `success` yta |
 | `danger-700` | `#B3261E` | Felmeddelanden i Input, Toast `error` |
@@ -614,7 +615,10 @@ Rubrikskala (Tailwinds standardstorlekar, mobil först):
 - Fokus: alla interaktiva element har
   `focus-visible:outline-2 focus-visible:outline-offset-2` med
   `outline-primary-900` på ljus botten och `outline-accent-500` på mörk botten
-  (footer) eller `outline-white` i heron.
+  (footer) eller `outline-white` i heron. För `Button` och `ButtonLink` väljs
+  färgen av varianten, inte av anroparen: `primary` och `secondary` har
+  `outline-primary-900` och används bara på ljus botten; `accent` och
+  `inverse` har `outline-white` och används bara i heron (6.1, D78).
 
 ### 4.5 Logotyp och favicon (1.8)
 
@@ -1123,8 +1127,13 @@ läggs till i 1.8, `media:placeholders` i 1.12, `test:e2e` i 1.22 och
 procentgränser; allt står i skriptet och på kommandoraden.
 - Urval: varje `.ts`/`.tsx`-fil under `src/` och `tests/support/` som
   uppgiften skapar eller ändrar, utom testfiler (`*.test.ts`, `*.test.tsx`),
-  `src/main.tsx` (ingångspunkt som inget test importerar) och
-  `src/test/setup.ts`. Varje fil i urvalet ges som ett eget
+  `src/main.tsx` (ingångspunkt som inget test importerar),
+  `src/test/setup.ts` och filer som bara innehåller omexporter
+  (`export … from '…'` och `export type … from '…'`, t.ex.
+  `src/components/ui/index.ts`). En sådan fil har inga egna satser att mäta
+  och kan ge `0/0`, som kontrollen nedan underkänner; den prövas i stället
+  av en egen testfil som jämför modulens exportnamn med en literal lista
+  (D79). Varje fil i urvalet ges som ett eget
   `--coverage.include=<sökväg relativt web/>`.
 - Utanför urvalet, med skäl: `.mjs`-skript, `vite.config.ts`,
   `playwright.config.ts` och `e2e/` körs inte av Vitest och kan inte mätas av
@@ -1608,6 +1617,142 @@ Redovisning: byggaren lämnar loggarnas fullständiga namn och utdatan
 ordagrant i sin slutrapport. Arkitekten för in måttabellen, skalan, form-
 och färgjämförelsen och SHA256 i 4.5 ("Utfall i 1.8"), och resten i avsnitt
 12, en rad per K-id, innan 1.8 lämnas till granskaren.
+
+**Beviset för UI-paketen 1.9, 1.10 och 1.11 (D79).** Gäller varje uppgift
+som skapar komponenter i avsnitt 6. `<U>` är uppgiftens nummer (`1.9`,
+`1.10`, `1.11`). Inga mätningar i webbläsare och inga negativa prov utöver
+mutationerna. Allt körs i Git Bash.
+
+- Loggar: `logrun` från "Beviset för 1.8, tredje varvet" med samma
+  rubrikrader och samma regler (namn med tidsstämpel, `KOMMANDO`
+  oexpanderat, anrop med heredoc när kommandot innehåller `'`). Bara
+  katalogen byts:
+
+  ```bash
+  U=1.9; R=$(git rev-parse --show-toplevel); mkdir -p "$R/.scratch/$U"
+  logrun() {
+    local id="$1" cmd="$2"
+    local log="$R/.scratch/$U/$id-$(date +%Y%m%dT%H%M%S).log"
+    { echo "DATUM: $(date '+%Y-%m-%d %H:%M:%S %z')"; echo "HEAD: $(git rev-parse HEAD)"; echo "KATALOG: /$(git rev-parse --show-prefix)"; echo "ÄNDRADE: $(git status --porcelain | wc -l)"; echo "KOMMANDO: $cmd"; } > "$log"
+    bash -c "$cmd" >> "$log" 2>&1; echo "EXIT=$?" >> "$log"
+    echo "$log"
+  }
+  ```
+
+- Commit: Kodkravet i "Beviset för 1.8, tredje varvet" gäller, med `<k>`
+  = uppgiftens sista commit som ändrar något under `web/`, och med
+  sökvägen `web` i stället för `web docs/brand .gitattributes`.
+- K29-urvalet följer regeln i "Täckning, K29": varje `.ts`/`.tsx` under
+  `src/` som uppgiften skapar eller ändrar, utom testfiler och filer med
+  bara omexporter. `N` är antalet `--coverage.include`. Urvalet per
+  uppgift:
+  - 1.9: `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`,
+    `src/components/ui/Button.tsx`, `src/components/ui/Input.tsx`.
+    `ui/index.ts` är bara omexporter och prövas av `ui/index.test.ts`.
+  - 1.10 och 1.11: komponentfilerna i uppgiftens rad i avsnitt 11, och i
+    1.11 också ikonfilerna. Ändras `ui/index.ts` gäller samma undantag.
+- Mutationer: i en kopia av `web/` under `.scratch/<U>/`, en i taget mot en
+  ren kopia, med skriptet `.scratch/<U>/mutate.mjs`. Alla punkter under
+  "Krav på skriptet och loggen" i "Mutationerna i 1.8" gäller, med två
+  ändringar:
+  - Testfilen som ska vara bland de fallerade är modulens egen testfil
+    (`X.tsx` -> `X.test.tsx`, `X.ts` -> `X.test.ts`,
+    `index.ts` -> `index.test.ts`).
+  - Skriptet skriver de fallerade testnamnen i loggen. Kolumnen "Fångas
+    av" anger fallet som ska vara bland dem.
+- Mutationslistan tas fram med den här regeln, för varje fil i
+  K29-urvalet och för `ui/index.ts`:
+  1. varje villkor (`?:`, `if`, `&&`, `||`, `??`) som avgör ett krav i
+     avsnitt 6: en mutation per led, som inverterar ledet eller låser det
+     till ett värde;
+  2. varje standardvärde i en parameterlista: byts mot ett annat tillåtet
+     värde;
+  3. varje klass som ett D-beslut pekar ut (fokusfärg, `not-disabled:`,
+     `disabled:`): byts eller tas bort;
+  4. varje tabell med klasser per variant eller storlek: en post ersätts
+     med en annan posts sträng;
+  5. varje ARIA-attribut, `id` eller `role` som avsnitt 6 kräver: tas bort
+     eller töms;
+  6. ordningen mellan `{...rest}` och de beräknade attributen, och var
+     `className` hamnar: flyttas;
+  7. varje exportrad som uppgiften lägger till i `ui/index.ts`: tas bort.
+
+  Listan för 1.9 står nedan. För 1.10 och 1.11 skriver byggaren listan
+  enligt regeln i början av loggen `mutationer`, en rad per post med id,
+  fil, mutation och regelns nummer, innan skriptet körs. I alla tre
+  uppgifterna läser byggaren dessutom diffen (`git diff <föregående
+  uppgifts sista commit> <k> -- web/src`) och skriver i början av loggen en
+  rad per villkor (`?:`, `if`, `&&`, `||`, `??`) i diffen: `VILLKOR <fil>:
+  <uttrycket> -> <id>`. Ett villkor utan id får en ny post enligt regeln.
+  Har diffen ett villkor som ingen punkt i regeln täcker lämnas det
+  tillbaka till arkitekten.
+- Körningarna. Varje logg slutar med `EXIT=<kod>`:
+
+  | Id | Katalog | Kommando | Krav |
+  |----|---------|----------|------|
+  | `kod-oforandrad` | roten | `git diff --quiet <k> <H> -- web` | EXIT=0 |
+  | `k8` | `web/` | `timeout 300 npm run lint` | EXIT=0 |
+  | `k9` | `web/` | `timeout 300 npm run format:check` | `All matched files use Prettier code style!`; EXIT=0 |
+  | `k10` | `web/` | `timeout 600 npm run build` | EXIT=0 |
+  | `k11` | `web/` | `timeout 900 npm test` | raderna `Test Files` och `Tests` ordagrant, ingen `failed`; EXIT=0 |
+  | `k29` | `web/` | `timeout 900 npm run test:coverage -- <en --coverage.include per fil i urvalet>`, sedan kontrollen i "Täckning, K29" med `N` = antalet | EXIT=0 och därefter `K29-FILER EXIT=0` |
+  | `k8b`, `k9b` | `web/` | K8 och K9 igen, efter `k10` och `k29` | EXIT=0 |
+  | `mutationer` | roten | `timeout 14400 node .scratch/<U>/mutate.mjs` | `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`; m ≤ 47 |
+
+  Bara i 1.9:
+
+  | Id | Katalog | Kommando | Krav |
+  |----|---------|----------|------|
+  | `npm-ls` | `web/` | `timeout 120 npm ls react-router --depth=0 && grep -nE '"react-router": "[0-9]' package.json` | en rad `react-router@<version>` med major ≥ 7, och versionen utan `^` eller `~` i `package.json`; EXIT=0 |
+  | `css-hover` | `web/` | `grep -oE '[^}]*not-disabled\\:hover\\:bg-primary-800[^{]*' dist/assets/*.css`, efter `k10` | minst en rad, och raden innehåller både `:disabled` och `:hover`; EXIT=0 |
+
+  `css-hover` är skriven okörd. Ger den EXIT=1 efter en grön `k10` lämnas
+  det tillbaka till arkitekten med loggen; klasserna ändras inte på egen
+  hand.
+- Redovisning: byggaren lämnar loggarnas fullständiga namn och utdatan i
+  sin slutrapport. Arkitekten för in utfallen i avsnitt 12 innan
+  uppgiften lämnas till granskaren.
+
+**Mutationerna i 1.9 (D79).** Ankaret väljer byggaren så att det ger exakt
+en träff, och det står i loggen enligt kraven ovan. Testfilerna står i 6.1
+och 6.2.
+
+| Id | Fil | Mutation | Fångas av |
+|----|-----|----------|-----------|
+| U1 | `cn.ts` | falska delar filtreras inte bort | `cn('a', false, null, undefined, '', 'b')` ger `'a b'` |
+| U2 | `buttonClassName.ts` | standardvärdet `variant = 'primary'` -> `'secondary'` | `buttonClassName({})` |
+| U3 | `buttonClassName.ts` | standardvärdet `size = 'md'` -> `'sm'` | `buttonClassName({})` |
+| U4 | `buttonClassName.ts` | `outline-white` i `accent` -> `outline-primary-900` | fallet `accent` |
+| U5 | `buttonClassName.ts` | `not-disabled:hover:bg-primary-800` -> `hover:bg-primary-800` | fallet `primary` |
+| U6 | `buttonClassName.ts` | `disabled:opacity-60` tas bort ur `BUTTON_BASE` | vilket fall som helst |
+| U7 | `buttonClassName.ts` | strängen för `lg` ersätts med strängen för `md` | fallet `lg` |
+| U8 | `Button.tsx` | standardvärdet `type = 'button'` -> `'submit'` | `<Button>` har `type="button"` |
+| U9 | `Button.tsx` | attributet `type` låses till `"button"` | `<Button type="submit">` har `type="submit"` |
+| U10 | `Button.tsx` | `buttonClassName` får `{}` i stället för `{ variant, size }` | `<Button variant="secondary" size="lg">` |
+| U11 | `Button.tsx` | `className` läggs först i `cn(...)` | sista klassen är anroparens |
+| U12 | `Button.tsx` | `aria-hidden="true"` på ikonens `<span>` tas bort | ikonens `<span>` har `aria-hidden="true"` |
+| U13 | `Button.tsx` | ikonens `<span>` renderas också utan `icon` | utan `icon` finns inget `[aria-hidden]` i knappen |
+| U14 | `Button.tsx` | `ButtonLink` renderar alltid `<a href={href}>` | `to="/demo"` ger `href="/demo"` |
+| U15 | `Button.tsx` | `ButtonLink` renderar alltid `<Link to={to ?? href}>` | `href="#sa-fungerar-det"` under `/integritet` ger exakt `#sa-fungerar-det` |
+| U16 | `Button.tsx` | `ButtonLink` får inte klasserna från `buttonClassName` | `ButtonLink` utan variant och storlek har klasserna för `primary` och `md` |
+| U17 | `Input.tsx` | `id` från props ignoreras (alltid `useId()`) | `id="epost"` |
+| U18 | `Input.tsx` | hint-id och error-id i omvänd ordning | `epost-hint epost-error` |
+| U19 | `Input.tsx` | `aria-describedby` blir `''` i stället för utelämnat | utan hint och error saknas attributet |
+| U20 | `Input.tsx` | `Boolean(error)` -> `error !== undefined` | `error=""` |
+| U21 | `Input.tsx` | `Boolean(hint)` -> `hint !== undefined` | `hint=""` |
+| U22 | `Input.tsx` | `aria-invalid` låses till `true` | utan `error` saknas `aria-invalid` |
+| U23 | `Input.tsx` | ` (obligatoriskt)` tas bort | `required` ger namnet `E-post (obligatoriskt)` |
+| U24 | `Input.tsx` | villkoret för ` (obligatoriskt)` inverteras | `required` och utan `required` |
+| U25 | `Input.tsx` | villkoret för `sr-only` inverteras | `hideLabel` och utan `hideLabel` |
+| U26 | `Input.tsx` | kantklassen låses till `border-neutral-500` | med `error` har fältet `border-danger-700` |
+| U27 | `Input.tsx` | `{...rest}` flyttas efter de beräknade attributen | krockande props (6.2) |
+| U28 | `Input.tsx` | `className` hamnar på `<input>` i stället för omslaget | omslaget har anroparens klass |
+| U29 | `Input.tsx` | felets `<p>` renderas också utan fel | utan `error` finns inget element med id `<id>-error` |
+| U30 | `Input.tsx` | hintens `<p>` renderas också utan hint | utan `hint` finns inget element med id `<id>-hint` |
+| U31 | `index.ts` | raden som exporterar `Input` tas bort | `index.test.ts` |
+
+`m` för 1.9 är antalet rader i tabellen. Lägger byggaren till rader enligt
+regeln får de nästa lediga id, och arkitekten för in dem här.
 
 **Kontrollen av skripten i 1.5** (arbetskatalog `web/`, Git Bash):
 - K26 `format` körs, och därefter ger K9 `format:check` EXIT=0.
@@ -2254,20 +2399,57 @@ och en inkommande `className` läggs sist.
 export function cn(...parts: Array<string | false | null | undefined>): string;
 ```
 
-### 6.1 Button (`Button.tsx`) - 1.9
+`cn` tar bort `false`, `null`, `undefined` och `''` och sätter ihop resten
+med ett mellanslag, i argumentens ordning. Den slår inte ut motstridiga
+klasser och tar inte bort dubbletter (D78). Därför får en komponent aldrig
+skicka två klasser för samma egenskap och tillstånd. Egen testfil
+`src/lib/cn.test.ts`: `cn('a', false, null, undefined, '', 'b')` ger
+`'a b'`, och `cn()` ger `''`.
+
+Varje klass står som en hel literal i källan, aldrig sammansatt (t.ex.
+`` `bg-${x}` ``), så att Tailwind hittar den.
+
+`web/src/components/ui/index.ts` har i 1.9 exakt det här innehållet.
+1.10 och 1.11 lägger till sina rader i samma form:
 
 ```ts
+export { Button, ButtonLink } from './Button';
+export type { ButtonLinkProps, ButtonProps } from './Button';
+export { buttonClassName } from './buttonClassName';
+export type { ButtonSize, ButtonVariant } from './buttonClassName';
+export { Input } from './Input';
+export type { InputProps } from './Input';
+```
+
+Egen testfil `src/components/ui/index.test.ts`: `Object.keys(module).sort()`
+för `await import('./index')` är lika med literalen
+`['Button', 'ButtonLink', 'Input', 'buttonClassName']`. 1.10 och 1.11 utökar
+literalen med sina exporter (D79).
+
+### 6.1 Button (`Button.tsx`, `buttonClassName.ts`) - 1.9
+
+`buttonClassName` och typerna ligger i en egen fil,
+`web/src/components/ui/buttonClassName.ts`. Skäl: `react-refresh/only-export-components`
+(i `reactRefresh.configs.vite`, `eslint.config.js`) varnar för en `.tsx`-fil
+som exporterar en funktion som inte är en komponent, och K8 körs med
+`--max-warnings 0` (D78).
+
+```ts
+// web/src/components/ui/buttonClassName.ts
 export type ButtonVariant = 'primary' | 'accent' | 'secondary' | 'inverse';
 export type ButtonSize = 'sm' | 'md' | 'lg';
-
 export function buttonClassName(opts: { variant?: ButtonVariant; size?: ButtonSize }): string;
+//   standardvärden i parameterlistan: variant = 'primary', size = 'md'
+//   returnerar cn(BUTTON_BASE, VARIANT_CLASSES[variant], SIZE_CLASSES[size])
 
+// web/src/components/ui/Button.tsx
+import type { ButtonSize, ButtonVariant } from './buttonClassName';
 export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: ButtonVariant;   // standard 'primary'
-  size?: ButtonSize;         // standard 'md'
+  variant?: ButtonVariant;   // standardvärdet sätts bara i buttonClassName
+  size?: ButtonSize;         // standardvärdet sätts bara i buttonClassName
   icon?: React.ReactNode;    // dekorativ, renderas med aria-hidden="true" före texten
 }
-export function Button(props: ButtonProps): JSX.Element;   // type standard 'button'
+export function Button(props: ButtonProps): JSX.Element;   // type = 'button' i parameterlistan
 
 type ButtonLinkBase = Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, 'href'> & {
   variant?: ButtonVariant;
@@ -2279,45 +2461,172 @@ export type ButtonLinkProps =
 export function ButtonLink(props: ButtonLinkProps): JSX.Element;
 ```
 
-| Variant | Yta | Text | Kant | Kontrastpar |
-|---------|-----|------|------|-------------|
-| primary | primary-900, hover primary-800 | white | - | T5, T6 |
-| accent | accent-500 | primary-900 | - | T7 |
-| secondary | transparent | primary-900 | primary-900 | T1, N3 |
-| inverse | transparent | white | white | T18, N5 (bara på mörk botten) |
+Klasserna i `buttonClassName.ts`. Namnen och strängarnas innehåll är
+ordagranna; radbrytningar och indrag är de som Prettier (K26) ger.
+Konstanterna exporteras inte. Samma sak gäller `INPUT_BASE` i 6.2.
 
-Storlekar: `sm` `h-9 px-3 text-sm`, `md` `h-11 px-5 text-base`, `lg` `h-12 px-6 text-lg`.
-`disabled` ger `opacity-60 cursor-not-allowed` och inget hover-byte.
-Tester: varje variant och storlek, `disabled` går inte att klicka, Enter och
-mellanslag aktiverar, fokus når knappen med Tab och har fokusklasserna,
-`ButtonLink` med `to` blir en länk till rätt sökväg, med `href` en `<a>` med
-exakt det `href`.
+```ts
+const BUTTON_BASE =
+  'inline-flex items-center justify-center gap-2 rounded-md font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60';
+
+const VARIANT_CLASSES: Record<ButtonVariant, string> = {
+  primary: 'bg-primary-900 text-white outline-primary-900 not-disabled:hover:bg-primary-800',
+  accent: 'bg-accent-500 text-primary-900 outline-white not-disabled:hover:bg-white',
+  secondary:
+    'border-2 border-primary-900 bg-transparent text-primary-900 outline-primary-900 not-disabled:hover:bg-primary-100',
+  inverse:
+    'border-2 border-white bg-transparent text-white outline-white not-disabled:hover:bg-white not-disabled:hover:text-primary-900',
+};
+
+const SIZE_CLASSES: Record<ButtonSize, string> = {
+  sm: 'h-9 px-3 text-sm',
+  md: 'h-11 px-5 text-base',
+  lg: 'h-12 px-6 text-lg',
+};
+```
+
+| Variant | Yta | Text | Kant | Fokusring | Hover | Kontrastpar | Botten |
+|---------|-----|------|------|-----------|-------|-------------|--------|
+| primary | primary-900 | white | - | primary-900 | yta primary-800 | T5, T6, N3 | bara ljus |
+| accent | accent-500 | primary-900 | - | white | yta white | T7, T2, N5 | bara heron |
+| secondary | transparent | primary-900 | 2 px primary-900 | primary-900 | yta primary-100 | T1, T2, T11, N3 | bara ljus |
+| inverse | transparent | white | 2 px white | white | yta white, text primary-900 | T18, T2, N5 | bara heron |
+
+- Fokusring (D78): färgen följer varianten. `outline-<färg>` står utan
+  prefix; ringen syns bara när `focus-visible:outline-2` gäller. Ska en
+  variant användas på en annan botten än kolumnen "Botten" anger lämnas det
+  till arkitekten.
+- Hover och `disabled` (D78): hover har prefixet `not-disabled:`, som i
+  Tailwind 4 ger `:not(:disabled)`. Ett `<a>` är aldrig `:disabled`, så
+  hover gäller för `ButtonLink`, men inte för en `<button disabled>`. Klasserna
+  `disabled:cursor-not-allowed disabled:opacity-60` står i `BUTTON_BASE`, alltså i
+  `buttonClassName`, och påverkar aldrig ett `<a>`. `Button` lägger inte
+  till några egna klasser för `disabled`. (`enabled:` matchar aldrig `<a>`
+  och används inte.)
+- Kant (D78): `border-2` (2 px) i `secondary` och `inverse`. Höjden ändras
+  inte, eftersom Tailwinds preflight sätter `box-sizing: border-box`.
+- Struktur: `Button` renderar
+  `<button {...rest} type={type} className={cn(buttonClassName({ variant, size }), className)}>`
+  med barnen `{icon ? <span aria-hidden="true">{icon}</span> : null}` och
+  sedan `{children}`. `ButtonLink` med `to` renderar React Routers
+  `<Link {...rest} to={to} className={cn(buttonClassName({ variant, size }), className)}>`,
+  och med `href` `<a {...rest} href={href} className={…samma…}>`.
+  `variant` och `size` plockas ut ur props och når aldrig DOM.
+
+Tester. `buttonClassName.test.ts` och `Button.test.tsx` jämför klasslistor
+som mängder (`split(' ').sort()`) mot literaler i testfilen, aldrig mot
+konstanter som importeras från koden:
+- `buttonClassName.test.ts`: `buttonClassName({})` ger `BUTTON_BASE` +
+  `primary` + `md`; varje variant med `md`; varje storlek med `primary`.
+- `Button.test.tsx`:
+  - `<Button>Spara</Button>` har namnet `Spara`, `type="button"` och
+    klasserna för `primary` och `md`.
+  - `<Button variant="secondary" size="lg">` har klasserna för `secondary`
+    och `lg`.
+  - `<Button type="submit">` har `type="submit"`.
+  - `className="mt-4"` blir sista klassen.
+  - `disabled`: `toBeDisabled()`, och ett klick anropar inte `onClick`.
+  - Tab ger fokus (`toHaveFocus()`), och därefter anropar `{Enter}` och
+    mellanslag `onClick` en gång var.
+  - Med `icon` är knappens första barn ett `<span aria-hidden="true">` som
+    innehåller ikonen. Utan `icon` finns inget `[aria-hidden]` i knappen.
+  - `ButtonLink`, renderad i `MemoryRouter` med `initialEntries={['/integritet']}`:
+    - `to="/demo"` ger en länk med `href="/demo"`;
+    - `href="#sa-fungerar-det"` ger exakt `getAttribute('href') === '#sa-fungerar-det'`;
+    - utan variant och storlek har länken klasserna för `primary` och `md`;
+    - `variant="accent" size="lg"` ger de klasserna;
+    - länken har inget attribut `variant` eller `size`.
 
 ### 6.2 Input (`Input.tsx`) - 1.9
 
 ```ts
 export interface InputProps
-  extends Omit<React.InputHTMLAttributes<HTMLInputElement>, 'size'> {
+  extends Omit<
+    React.InputHTMLAttributes<HTMLInputElement>,
+    'size' | 'aria-describedby' | 'aria-invalid'
+  > {
   label: string;             // obligatorisk, alltid kopplad med <label htmlFor>
   hideLabel?: boolean;       // etiketten blir visuellt dold (sr-only), inte borttagen
-  hint?: string;             // hjälptext under fältet
-  error?: string;            // felmeddelande; sätter aria-invalid="true"
+  hint?: string;             // hjälptext under fältet; '' räknas som ingen
+  error?: string;            // felmeddelande; '' räknas som inget fel
 }
 export function Input(props: InputProps): JSX.Element;
 ```
 
-- `id` från props, annars `useId()`. `aria-describedby` = hint-id och/eller
-  error-id i den ordningen, utelämnas om ingen finns.
-- `required` ger etikettens text följd av ` (obligatoriskt)`.
-- Felet visas under fältet i `danger-700` (T13, T14) med id `<id>-error`;
-  hjälptexten i `neutral-600` med id `<id>-hint`. Kant `neutral-500` (N1, N2),
-  vid fel `danger-700`.
+- `id` från props, annars `useId()`.
+- `const hasHint = Boolean(hint);` och `const hasError = Boolean(error);`
+  står ordagrant en gång var, och alla villkor nedan läser bara dem.
+- `aria-describedby` = `<id>-hint` och/eller `<id>-error`, i den ordningen
+  och åtskilda med ett mellanslag. Attributet utelämnas (`undefined`, inte
+  `''`) när ingen av dem finns.
+- `aria-invalid` (D78): `true` när `hasError`, annars utelämnat
+  (`undefined`). Aldrig `"false"`.
+- Krockande props (D78): `aria-describedby` och `aria-invalid` är bortplockade
+  ur typen, så att TypeScript avvisar dem. Når de ändå fram, till exempel
+  via en spridd `object`, vinner Input: `{...rest}` står först på
+  `<input>`, och `id`, `required`, `aria-describedby`, `aria-invalid` och
+  fältets beräknade `className` (`INPUT_BASE` och kanten) står efter.
+  Anroparens `className` hamnar på omslaget, inte på `<input>`.
+- `required` ger etikettens text följd av ` (obligatoriskt)` (inledande
+  mellanslag U+0020), och `required` sätts på `<input>`.
 - **Ingen anropare i `src/` sedan P5 - behålls därför att specen (avsnitt 6)
   kräver formulärkomponenter i komponentbiblioteket; första anropare blir
   inloggningen i Fas 3.**
-- Tester: etiketten hittas med `getByLabelText`, `hideLabel` behåller det
-  tillgängliga namnet, `aria-describedby` och `aria-invalid` i alla
-  kombinationer av hint/error, Tab-fokus och fokusklasser, `required`-texten.
+
+Struktur och klasser, ordagrant (D78):
+
+```
+<div class={cn('flex flex-col gap-1', className)}>              omslaget får className
+  <label htmlFor={id} class={hideLabel ? 'sr-only' : 'text-sm font-medium text-primary-900'}>
+    {label}{required ? ' (obligatoriskt)' : null}
+  </label>
+  <input {...rest} id={id} required={required} aria-describedby=… aria-invalid=…
+         class={cn(INPUT_BASE, hasError ? 'border-danger-700' : 'border-neutral-500')} />
+  <p id="<id>-hint" class="text-sm text-neutral-600">{hint}</p>      bara när hasHint
+  <p id="<id>-error" class="text-sm text-danger-700">{error}</p>     bara när hasError
+</div>
+```
+
+```ts
+const INPUT_BASE =
+  'h-11 w-full rounded-md border bg-white px-3 text-base text-primary-900 outline-primary-900 focus-visible:outline-2 focus-visible:outline-offset-2';
+```
+
+- Felet har ingen `role` och ingen `aria-live` (D78). Det läses upp genom
+  `aria-describedby` när fältet får fokus. Ett formulär som behöver annonsera
+  fel direkt (Fas 3) gör det själv.
+- Fokusringen är `outline-primary-900`, eftersom Input bara används på ljus
+  botten (N3, 4.4).
+- Kontrast: kant N1, N2 (och `danger-700` mot `white`/`neutral-50`, T14,
+  T13), text T2, hint T3, T4, fel T13, T14.
+
+Tester i `Input.test.tsx`, med `label="E-post"`, `hint="Vi delar aldrig adressen."`
+och `error="Ange en giltig e-postadress."` (olika texter, så att testet ser
+vilken som läses):
+- `getByLabelText('E-post')` hittar fältet. Med `id="epost"` har fältet
+  `id` `epost`. Utan `id` har det ett icke-tomt `id`, och `aria-describedby`
+  bygger på det.
+- `hideLabel`: namnet finns kvar, och etiketten har `sr-only`. Utan
+  `hideLabel` har den inte `sr-only`.
+- Med `id="epost"`, de fyra kombinationerna:
+  - ingen hint, inget fel: inget `aria-describedby`, inget `aria-invalid`,
+    inget element med id `epost-hint` eller `epost-error`, kant
+    `border-neutral-500`;
+  - bara hint: `aria-describedby="epost-hint"`, inget `aria-invalid`;
+  - bara fel: `aria-describedby="epost-error"`, `aria-invalid="true"`,
+    `border-danger-700` och inte `border-neutral-500`;
+  - båda: `aria-describedby="epost-hint epost-error"`, `aria-invalid="true"`.
+- `hint=""` och `error=""` ger samma resultat som när de saknas.
+- Hintens och felets text och klasser enligt strukturen; felet har inget
+  attribut `role`.
+- `required`: namnet är `E-post (obligatoriskt)`, och fältet är
+  `toBeRequired()`. Utan `required` är namnet exakt `E-post`.
+- Tab ger fokus, och fältet har `focus-visible:outline-2`,
+  `focus-visible:outline-offset-2` och `outline-primary-900`.
+- `className="mt-4"`: omslaget har klassen, fältet har den inte.
+- Krockande props: `{ 'aria-describedby': 'annat', 'aria-invalid': 'true' }`
+  spridd som `object` på en Input med `id="epost"` och bara hint ger
+  `aria-describedby="epost-hint"` och inget `aria-invalid`.
 
 ### 6.3 Card (`Card.tsx`) - 1.10
 
@@ -2995,7 +3304,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.6 | Avsnitt 5.4. Kräver push till remote `origin` (F4) och en grön körning av båda jobben på GitHub, med körningens resultat redovisat. | `.github/workflows/ci.yml` | `api/` (1.3), `web/` (1.5) |
 | 1.7 | Avsnitt 4.1-4.4, 4.2 (alla par T1-T19, N1-N5 och X1, feltabellen C1-C9, `readColorTokens`, `composite` och `contrast.test.ts`), 4.3 (typsnitten och `fonts-local.test.ts`), 4.6 (`tokens.css`, `index.css` och `main.tsx` ordagrant), K23. Typsnitt: Fraunces och Inter (F5), som `dependencies`. Avsnitt 5.1 "Typkontroll och lint av alla kataloger (1.7)": tsconfig-filerna och `eslint.config.js` får exakt det innehåll som står där, och `tsconfig.test.json` checkas in i samma commit som första filen i `tests/`. Klar när: `tokens-contrast.test.ts` visar WCAG AA-kontrast för paren i 4.2 och X1 < 3; `contrast.test.ts` prövar varje rad C1-C9 med hela meddelandet; `fonts-local.test.ts` är grön och föll (EXIT≠0) för varje mutation i 4.3; paketens `font-family`, `license` och export av `./index.css` är redovisade (4.3); K27 ger EXIT≠0 med `TS2322` för varje fall i tabellen (`src/`, `tests/`, `e2e/`, `vite.config.ts`, `playwright.config.ts`), K28 ger EXIT≠0 med `no-unused-vars` och utan `no-undef`, och därefter ger K8–K11 EXIT=0 i `web/`, med utdata inklistrad. Commit gjord. | `src/styles/tokens.css`, `tests/support/contrast.ts`, `tests/support/contrast.test.ts`, `tests/tokens-contrast.test.ts`, `tests/fonts-local.test.ts`, `tsconfig.test.json`, paketen `@fontsource-variable/fraunces` och `@fontsource-variable/inter` | `index.css`, `main.tsx`, `tsconfig.json`, `tsconfig.node.json`, `eslint.config.js` (1.5) |
 | 1.8 | Avsnitt 4.5 (A15, F9, D69-D77). Favicon-raden i `index.html` (7.10). Avsnitt 5.1 "Täckning, K29" (D54, D66): `@vitest/coverage-v8` 5.1.1 och skriptet `test:coverage`. `@playwright/test` 1.65.1 (D56). `*.pdf binary` i `.gitattributes` (avsnitt 10, D57). `setup.ts` från 1.8 och borttagen städning i `Logo.test.tsx` (5.1, D60). Fallen för `\b` i `tests/logo-colors.test.ts` (4.5, D65). Tredje varvet (A15, D69-D71): logotypen ritas om efter `grannbo-logo.png` som liggande logotyp utan tagline; `docs/brand/logo-source.png` ersätts med kopian och `docs/brand/logo-source.pdf` tas bort; "Mutationerna i 1.8" och "Beviset för 1.8, tredje varvet" och "Ordmärket" i 5.1 (D72). Klar när: (1) ordmärket är ett `<text>` i Inter (`font-body`, F9 besvarad 2026-11-23, D72) med vikt, storlek, `x`, `y` och eventuellt `letterSpacing` framräknade med reglerna i 5.1, "Ordmärket"; `ordmarke-vikt` (alla `document.fonts.check` `true`, vikten vald som heltal med grovsökning och halvering enligt D74, absolut `d` högst 0,5), `ordmarke-matt` (`KANT HÖGER 0 NEDRE 0` i varje rendering, absolut `<ls>` högst 0,02 × `<s>`, `FORMER: 7`), `ordmarke` (`RADER UTANFÖR TOLERANS 1,0: 0`, `KANT HÖGER 0 NEDRE 0`, `FORMER: 7`, `HÖGER(render)` högst `<fw>` + 0,25, STAM i storlek `<s>` med absolut `d` högst 0,5, `IDENTISKA PIXLAR: ja` och STAM inom 0,01 enligt D75) och `ordmarke-neg` (minst en rad utanför) uppfyller kraven, och arkitekten har fört in talen i 4.5; (2) `Logo.tsx` har `LogoProps` och strukturen i 4.5: ett `<svg>`, `viewBox`-konstanterna, märkets element i ordning, `<text>` bara i `full` och inget `withTagline`. SVG:n använder bara tokenfärger och har en tillgänglig titel. `favicon.svg` är bara märket med samma geometri; (3) `Logo.test.tsx` kräver punkterna 1-9 i 4.5, `findHexColors` har fallen `'href="#background"'` och `'#123456789'` som ger `[]`, och loggen `text` ger ingen träff; (4) loggen `mutationer` slutar med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>` (5.1, "Mutationerna i 1.8", D77), och varje mutation i 5.1, "Mutationerna i 1.8" (L1-L5, L10, L11, L13, L14, L17-L21, G1-G6, T1-T6, C1-C15, S1), gav EXIT≠0 med rätt testfil bland de fallerade; (5) `png`, `brand-filer`, `sha256` (summan börjar med `e379c6729460a151`), `png-eol` och `png-blob` uppfyller kraven i 5.1 och avsnitt 10; (6) `matt` ger `RADER UTANFÖR TOLERANS 0,25: 0` med skala och origo enligt D70, `matt-neg` ger `RADER UTANFÖR TOLERANS 0,25: 1`, husets `d` har formen i D73 (alla fem hörn rundade med samma `r`), `matt` ger `HUS KOMMANDON: MALALAVAHAZ` och fem lika `HUS RADIER` för både `Logo.tsx` och `favicon.svg`, och `matt-hus-neg` ger `HUS KOMMANDON: MLALVAHAZ` och `RADER UTANFÖR TOLERANS 0,25: 1` (D76), formjämförelsen har en rad per form för märket och för ordmärket, och `farg` har en rad per yta (ringar, rutor, hus, ljus ruta, ordmärke) med diff `0,0,0`; (7) `npm-view`, `npm-install`, `k8`, `k9`, `k10`, `k11`, `k8b` och `k9b` gav EXIT=0, `k29` gav EXIT=0 och `K29-FILER EXIT=0`, `k29-neg` gav `K29-FILER EXIT=1`, och varje otäckt rad är avgjord; (8) varje logg har namnet `<id>-<tidsstämpel>.log` i `.scratch/logo/r3/`, rubrikraderna `DATUM`, `HEAD`, `KATALOG`, `ÄNDRADE: 0` och `KOMMANDO`, och `EXIT=<kod>` sist, och Kodkravet i 5.1 ("Beviset för 1.8, tredje varvet", D77) är uppfyllt med loggen `kod-oforandrad`; (9) arkitekten har fört in utfallen i 4.5 och avsnitt 12, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|Körs om i\|tas bort i 1\.8\|räknas därför om\|för in .* här\|läggs till här när\|fylls i när\|saknas än" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.8 utom den här raden, som själv innehåller mönstret. Commit gjord. Utfall: commit e5237ad (2026-11-20) innehöll inte `*.pdf binary` och inte `setup.ts` från 1.8 (D57, D60), och utdata och exitkoder var ofullständiga. Granskningen 2026-11-22 (commit 2915197) underkände 1.8. Andra varvet gav taglinen och `\b`-fallen (37c9059) och huset efter D68 (3bcf6dd). Användaren bytte därefter källa (A15), så 1.8 körs i ett tredje varv. | `src/components/brand/Logo.tsx`, `Logo.test.tsx`, `tests/logo-colors.test.ts`, `public/favicon.svg`, `docs/brand/logo-source.png` (`logo-source.pdf` togs bort i tredje varvet, D71), paketen `@playwright/test` och `@vitest/coverage-v8`, skriptet `test:coverage` | `tokens.css` och `tests/support/contrast.ts` (1.7), `index.html`, `package.json` och `src/test/setup.ts` (1.5), `.gitattributes` (1.2) |
-| 1.9 | Avsnitt 6.1, 6.2. `ButtonLink` med `to` renderar React Routers `<Link>`, så paketet installeras här, och testerna renderar i `MemoryRouter`. | `src/lib/cn.ts`, `ui/Button.tsx`, `ui/Input.tsx` (+ tester), `ui/index.ts`, paketet `react-router` | `tokens.css` (1.7) |
+| 1.9 | Avsnitt 6 (inledningen: `cn`, `ui/index.ts`), 6.1, 6.2 (D78). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11" och "Mutationerna i 1.9" (D79). `ButtonLink` med `to` renderar React Routers `<Link>`, så paketet installeras här (senaste stabila, major ≥ 7, `--save-exact`), och testerna renderar i `MemoryRouter`. Klar när: (1) filerna har signaturerna, klasserna och strukturen i 6, 6.1 och 6.2 ordagrant, och `ui/index.ts` har innehållet i avsnitt 6; (2) testfilerna `cn.test.ts`, `buttonClassName.test.ts`, `Button.test.tsx`, `Input.test.tsx` och `index.test.ts` innehåller fallen som 6, 6.1 och 6.2 räknar upp, med förväntade klasser som literaler; (3) loggarna `kod-oforandrad`, `npm-ls`, `k8`, `k9`, `k10`, `css-hover`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.9/` och uppfyller kraven i tabellerna i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist; (4) `k29` har en `--coverage.include` för var och en av `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`, `src/components/ui/Button.tsx` och `src/components/ui/Input.tsx`, kontrollen körd med `N=4` gav `K29-FILER EXIT=0`, och varje otäckt rad i en tidigare körning är avgjord; (5) `mutationer` slutar med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, där m är antalet rader i "Mutationerna i 1.9", och varje `FALLERADE` har modulens egen testfil bland de fallerade; (6) arkitekten har fört in utfallen i avsnitt 12, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.9 utom den här raden. Commit gjord. | `src/lib/cn.ts`, `src/lib/cn.test.ts`, `ui/buttonClassName.ts`, `ui/buttonClassName.test.ts`, `ui/Button.tsx`, `ui/Button.test.tsx`, `ui/Input.tsx`, `ui/Input.test.tsx`, `ui/index.ts`, `ui/index.test.ts`, paketet `react-router` | `tokens.css` (1.7), `package.json`, `package-lock.json` och `eslint.config.js` (1.5), skriptet `test:coverage` (1.8) |
 | 1.10 | Avsnitt 6.3-6.6. | `ui/Card.tsx`, `ui/Badge.tsx`, `ui/Skeleton.tsx`, `ui/EmptyState.tsx` (+ tester) | `cn`, `ui/index.ts` (1.9) |
 | 1.11 | Avsnitt 6.7, 6.8. | `ui/Toast.tsx`, `ui/Accordion.tsx` (+ tester), ikonerna chevron och stäng i `components/icons/` | `cn`, `ui/index.ts` (1.9) |
 | 1.5b | **App-skal: router, SiteHeader, LandingPage, /demo-platshållare.** Körs här (P5). Routerna `/`, `/demo` och `*` ur 5.6; `/integritet` läggs till i 1.19. `App.tsx` får `RouterProvider`. `SiteHeader` enligt 5.6 med `Logo`. `LandingPage`: `SiteHeader tone="onDark"` + `<main id="innehall">` med `<h1>Grannbo</h1>` (ersätts av heron i 1.12). `DemoPlaceholderPage` och `NotFoundPage` i sin slutliga form enligt 7.9 (med `EmptyState`). Footern läggs till på sidorna i 1.19. Tester: `/` renderar `LandingPage` med `SiteHeader`; `/demo` och en okänd sökväg renderar sin `<h1>` och länken `Till startsidan`; hoppa-länken pekar på `#innehall`; varje sida sätter sin `<title>` ur 5.6. | `src/components/layout/SiteHeader.tsx` (+ test), `src/features/landing/LandingPage.tsx` (+ test), `src/features/demo/DemoPlaceholderPage.tsx` (+ test), `src/features/errors/NotFoundPage.tsx` (+ test) | `App.tsx` (1.5), `Logo` (1.8), `ButtonLink` och `react-router` (1.9), `EmptyState` (1.10) |
@@ -4138,3 +4447,84 @@ Kvar är förutsättningar som inte är öppna frågor:
     commit en logg är körd mot skrivs på exakt ett ställe i ARKITEKTUR.md,
     som ett kommando med exitkod" och "Ankare och ersättningar som
     innehåller `\` skrivs med `String.raw` i mutationsskript".)
+- D78: Button och Input (1.9) får exakta klasser och struktur i 6, 6.1 och
+  6.2. Besvarar byggarens frågor F-a till F-g.
+  - **Fokusring per variant (F-a):** `primary` och `secondary` har
+    `outline-primary-900`, `accent` och `inverse` har `outline-white`.
+    Varianten bestämmer också botten: `primary`/`secondary` bara på ljus
+    botten, `accent`/`inverse` bara i heron. Det stämmer med varje
+    användning i avsnitt 7: hero 7.1 (`accent`, `inverse`, pausknappen
+    `inverse`), prisplan 7.6 (`secondary`), demo och 404 7.9 (`primary`).
+    Footern 7.8 har ingen Button. Bortvalt: en ny prop för bakgrunden. Den
+    behövs inte för någon användning i Fas 1, och `cn()` kan inte slå ut
+    en motstridig `outline-*` som anroparen skickar.
+  - **Hover och `disabled` (F-b):** hover skrivs `not-disabled:hover:…` i
+    `buttonClassName`. `:not(:disabled)` gäller alltid för `<a>`, så
+    `ButtonLink` får hover, och en `<button disabled>` får det inte.
+    `disabled:cursor-not-allowed disabled:opacity-60` står i `BUTTON_BASE`.
+    De gör ingenting på `<a>`, så `Button` behöver inga egna klasser.
+    Hover-ytorna använder bara tokens och par som redan finns i 4.2:
+    `primary-800` (T6), `primary-100` (T11) och `white` (T2). Bortvalt:
+    `enabled:hover:` (matchar aldrig `<a>`), att låta `Button` lägga till
+    klasser för `disabled` (två ställen som avgör samma sak), och nya
+    hover-tokens för `accent` (de skulle kräva nya par i 4.2).
+  - **Basklasser (F-c):** `BUTTON_BASE`, `VARIANT_CLASSES` och
+    `SIZE_CLASSES` står ordagrant i 6.1. Testerna jämför hela klasslistan
+    som en mängd mot literaler. Då fångas också en klass för mycket.
+  - **Kant (F-d):** `border-2` i `secondary` och `inverse`. 2 px syns
+    tydligare mot heronvideon än 1 px. Med `border-box` ändras inte höjden.
+  - **`aria-invalid` (F-e):** utelämnat utan fel, aldrig `"false"`. `''`
+    räknas som inget fel (`Boolean(error)`), och samma regel gäller hint.
+    Skäl: `"false"` säger inget mer än ett utelämnat attribut. En tom
+    sträng skulle annars ge ett tomt felelement och `aria-invalid` utan text.
+  - **Krockande props (F-f):** `aria-describedby` och `aria-invalid` är
+    bortplockade ur `InputProps`. `{...rest}` står först, så Inputs egna
+    värden vinner om de ändå når fram. Bortvalt: att slå ihop anroparens
+    `aria-describedby` med Inputs, eftersom ingen anropare behöver det i
+    Fas 1.
+  - **Struktur i Input (F-g):** anroparens `className` hamnar på omslaget
+    `<div>`. Hint och fel är `<p>` efter fältet, i samma ordning som i
+    `aria-describedby`. Felet har ingen `role="alert"`. Det läses upp via
+    `aria-describedby`, och en levande region i varje fält skulle
+    annonsera alla fel på en gång när formuläret visas. Fokusklassen är
+    `outline-primary-900 focus-visible:outline-2 focus-visible:outline-offset-2`.
+  - **`buttonClassName` i egen fil:** `react-refresh/only-export-components`
+    varnar för en `.tsx` som exporterar en funktion som inte är en
+    komponent, och K8 har `--max-warnings 0`. Bortvalt: att stänga av
+    regeln för filen.
+  - **Standardvärden bara i `buttonClassName`:** `Button` och `ButtonLink`
+    skickar `variant` och `size` vidare oförändrade. Med standardvärden på
+    två ställen skulle mutationen av det ena överleva.
+  - `not-disabled:` är inte prövad i det här bygget. Därför finns
+    kontrollen `css-hover` i 5.1.
+  - (påverkat av lärdom: ja, LARDOMAR.md "Byggaren fattar inga egna beslut"
+    och "Ett villkor som pekar ut ett värde (`== null`, `GET`) testas med
+    grannvärdet", tillämpat på `error=""` och `hint=""`; "Jämför svaret mot
+    en literal i testfilen, aldrig mot en konstant importerad från koden
+    under test", tillämpat på klasslistorna.)
+- D79: En gemensam bevisregel för UI-paketen 1.9, 1.10 och 1.11 (5.1,
+  "Beviset för UI-paketen"). Besvarar byggarens fråga F-h.
+  - Loggar i `.scratch/<U>/` med `logrun` från 1.8. Kodkravet från D77
+    gäller, med sökvägen `web`.
+  - K29-urvalet följer regeln i "Täckning, K29". Filer med bara omexporter
+    (`ui/index.ts`) är undantagna och får en egen testfil som jämför
+    exportnamnen med en literal lista. 1.9 har `N=4`.
+  - Mutationslistan tas fram med regeln i 5.1 (villkor, standardvärden,
+    D-klasser, klasstabeller, ARIA-attribut, ordning för spridda props,
+    exportrader). För 1.9 står listan i "Mutationerna i 1.9". För 1.10 och
+    1.11 skriver byggaren listan i loggen innan körningen. I alla tre
+    stäms listan av mot diffen med en rad `VILLKOR … -> <id>` per villkor,
+    så att listan också är genererad ur diffen, som LARDOMAR kräver.
+  - Proportionerligt: inga mätningar i webbläsare, inga negativa prov per
+    krav och ingen ny `k29-neg`. Kontrollen `K29-FILER` visades fälla `0/0`
+    i 1.8 (`k29-neg-20261123T113937.log`, avsnitt 12).
+  - Bortvalt: att generera listan helt automatiskt ur diffen. Formatet
+    från 1.8 kräver ett ankare och en ersättning per post, och vilken
+    ersättning som prövar ett krav är ett beslut, inte en textoperation.
+    Regeln gör det beslutet förutsägbart.
+  - Bortvalt: `ui/index.ts` i K29. Filen har inga egna satser och kan ge
+    `0/0`, som `K29-FILER` underkänner (D66).
+  - (påverkat av lärdom: ja, LARDOMAR.md "Varje villkor paketet lägger till
+    eller ändrar prövas med mutation", "Varje ny modul/klass får en egen
+    testfil i samma paket" och 2026-11-22 "K29 ger EXIT=0 även när ingen
+    fil mättes".)
