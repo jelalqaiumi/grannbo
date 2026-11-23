@@ -1663,8 +1663,8 @@ mutationerna. Allt körs i Git Bash.
     (`X.tsx` -> `X.test.tsx`, `X.ts` -> `X.test.ts`,
     `index.ts` -> `index.test.ts`).
   - Kolumnen "Körs med" avgör kommandot för posten (D80):
-    - `vitest`: `timeout 300 npx vitest run`, som i 1.8.
-    - `tsc`: `spawnSync('bash', ['-c', 'timeout 300 npx tsc -b'], …)` i
+    - `vitest`: `timeout 120 npx vitest run`.
+    - `tsc`: `spawnSync('bash', ['-c', 'timeout 120 npx tsc -b'], …)` i
       kopians `web/`. EXIT≠0 med minst en rad `error TS` ger
       `<id> EXIT=<kod> FALLERADE: <filerna i felraderna>`. EXIT=0 ger
       `<id> ÖVERLEVDE`. Allt annat, till exempel 124, ger
@@ -1685,14 +1685,26 @@ mutationerna. Allt körs i Git Bash.
      till ett värde;
   2. varje standardvärde i en parameterlista: byts mot ett annat tillåtet
      värde;
-  3. varje klass som ett D-beslut pekar ut (fokusfärg, `not-disabled:`,
-     `disabled:`): byts eller tas bort;
-  4. varje tabell med klasser per variant eller storlek: en post ersätts
-     med en annan posts sträng;
-  5. varje ARIA-attribut, `id` eller `role` som avsnitt 6 kräver: tas bort
-     eller töms;
-  6. ordningen mellan `{...rest}` och de beräknade attributen, och var
-     `className` hamnar: flyttas;
+  3. varje klasssträng som är en namngiven konstant (`const X = '…'`) eller
+     en post i en tabell (`Record<…, string>`): **en** mutation per sträng,
+     inte per klass (D82). Mutationen ändrar den klass i strängen som ett
+     D-beslut pekar ut (fokusfärg, `not-disabled:`, `disabled:`). Pekar
+     inget D-beslut ut en klass, ersätts strängen med en annan posts sträng
+     i samma tabell. Klasssträngar direkt i JSX eller i ett villkor räknas
+     inte här; de prövas av regel 1. Skäl: testerna jämför hela
+     klasslistan som literal, så en ändrad klass i en sträng fälls på samma
+     sätt som vilken annan klass som helst i den;
+  4. varje anrop av `buttonClassName` (eller motsvarande klassfunktion) i
+     en komponent: argumenten tas bort (`{}`) eller anropets resultat tas
+     bort ur `cn(...)`;
+  5. varje ARIA-attribut, `role`, `htmlFor` och `id` som avsnitt 6 kräver,
+     också `id` på ett element som `aria-describedby` eller `htmlFor`
+     pekar på: tas bort;
+  6. ordningen i `cn(<komponentens klasser>, className)` (en post per
+     anrop), ordningen mellan `{...rest}` och ett beräknat attribut, och
+     element som `className` hamnar på: flyttas. Ordningen mot `{...rest}`
+     ger en post bara när attributet inte är utplockat ur props i
+     parameterlistan, för bara då kan `rest` innehålla det;
   7. varje exportrad som uppgiften lägger till i `ui/index.ts`, både
      `export { … }` och `export type { … }`: tas bort. Raderna med
      `export type` körs med `tsc` och fångas av typtestet i `index.test.ts`
@@ -1718,6 +1730,27 @@ mutationerna. Allt körs i Git Bash.
   k ska vara 0. En träff utan id får en ny post enligt regeln. Har diffen
   något som ingen punkt i regeln täcker lämnas det tillbaka till
   arkitekten.
+
+  Undantag (D82): en träff som inte ska ha en egen post skrivs
+  `REGEL <n> <fil>: <posten> -> UNDANTAG (<skäl>)` och räknas inte i
+  `REGEL UTAN ID`. Det finns bara två skäl:
+  - `likvärdig: <varför>`: mutanten beter sig som koden för varje
+    indata, till exempel att `{...rest}` flyttas förbi ett attribut som är
+    utplockat ur props (regel 6 ger då ingen post, och raden behövs inte);
+  - `dubblett <id>`: mutanten ger samma resultat som en befintlig post för
+    varje indata.
+
+  Ett undantag gäller bara om det står i tabellen "Undantag i <U>" i
+  ARKITEKTUR.md. För 1.10 och 1.11 föreslår byggaren undantagen i sin
+  lista, och arkitekten för in dem tillsammans med listan före körningen.
+
+  Detektorn i skriptet ger en träff per regel enligt texten ovan:
+  - regel 3: en träff per konstant och per tabellpost, inte en per tabell;
+  - regel 4: en träff per anrop;
+  - regel 5: en träff per attribut;
+  - regel 6: en träff per `cn(…, className)` och per `{...rest}` före ett
+    beräknat attribut som inte är utplockat ur props. Är attributet
+    utplockat skrivs ingen träff.
 - Körningarna. Varje logg slutar med `EXIT=<kod>`:
 
   | Id | Katalog | Kommando | Krav |
@@ -1729,7 +1762,7 @@ mutationerna. Allt körs i Git Bash.
   | `k11` | `web/` | `timeout 900 npm test` | raderna `Test Files` och `Tests` ordagrant, ingen `failed`; EXIT=0 |
   | `k29` | `web/` | `timeout 900 npm run test:coverage -- <en --coverage.include per fil i urvalet>`, sedan kontrollen i "Täckning, K29" med `N` = antalet | EXIT=0 och därefter `K29-FILER EXIT=0` |
   | `k8b`, `k9b` | `web/` | K8 och K9 igen, efter `k10` och `k29` | EXIT=0 |
-  | `mutationer` | roten | `timeout 14400 node .scratch/<U>/mutate.mjs` | `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`; m ≤ 47 |
+  | `mutationer` | roten | `timeout 14400 node .scratch/<U>/mutate.mjs` | `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`; m × 120 s < 14 400 s, alltså m ≤ 119 (D82) |
 
   Bara i 1.9:
 
@@ -1760,9 +1793,9 @@ exakt en träff, och det står i loggen enligt kraven ovan. Testfilerna står i
 | U4 | `buttonClassName.ts` | `outline-white` i `accent` -> `outline-primary-900` (3) | vitest | `variant accent` |
 | U5 | `buttonClassName.ts` | `not-disabled:hover:bg-primary-800` -> `hover:bg-primary-800` (3) | vitest | `variant primary` |
 | U6 | `buttonClassName.ts` | `disabled:opacity-60` tas bort ur `BUTTON_BASE` (3) | vitest | `utan argument` |
-| U7 | `buttonClassName.ts` | strängen för `lg` ersätts med strängen för `md` (4) | vitest | `storlek lg` |
+| U7 | `buttonClassName.ts` | strängen för `lg` ersätts med strängen för `md` (3) | vitest | `storlek lg` |
 | U8 | `Button.tsx` | `type = 'button'` -> `'submit'` (2) | vitest | `type="button"` |
-| U9 | `Button.tsx` | attributet `type` låses till `"button"` (6) | vitest | `type="submit"` |
+| U9 | `Button.tsx` | attributet `type` låses till `"button"` (2) | vitest | `type="submit"` |
 | U10 | `Button.tsx` | `buttonClassName` får `{}` i stället för `{ variant, size }` (4) | vitest | `secondary och lg` |
 | U11 | `Button.tsx` | `className` läggs först i `cn(...)` (6) | vitest | `className sist` |
 | U12 | `Button.tsx` | `aria-hidden="true"` på ikonens `<span>` tas bort (5) | vitest | `ikonen först` |
@@ -1799,6 +1832,43 @@ exakt en träff, och det står i loggen enligt kraven ovan. Testfilerna står i
 | U43 | `Button.tsx` | `ComponentPropsWithRef<'button'>` -> `ButtonHTMLAttributes<HTMLButtonElement>` (8) | tsc | `Button.test.tsx` |
 | U44 | `Button.tsx` | `ComponentPropsWithRef<'a'>` -> `AnchorHTMLAttributes<HTMLAnchorElement>` (8) | tsc | `Button.test.tsx` |
 | U45 | `Input.tsx` | `ComponentPropsWithRef<'input'>` -> `InputHTMLAttributes<HTMLInputElement>` (8) | tsc | `Input.test.tsx` |
+| U46 | `buttonClassName.ts` | ` not-disabled:hover:bg-primary-100` tas bort ur strängen för `secondary` (3) | vitest | `variant secondary` |
+| U47 | `buttonClassName.ts` | `outline-white` i strängen för `inverse` -> `outline-primary-900` (3) | vitest | `variant inverse` |
+| U48 | `buttonClassName.ts` | strängen för `sm` ersätts med strängen för `md` (3) | vitest | `storlek sm` |
+| U49 | `buttonClassName.ts` | strängen för `md` ersätts med strängen för `lg` (3) | vitest | `storlek md` |
+| U50 | `Input.tsx` | `outline-primary-900` tas bort ur `INPUT_BASE` (3) | vitest | `fokusklasserna` |
+| U51 | `Button.tsx` | `cn(buttonClassName({ variant, size }), className)` i `classes` -> `cn(className, buttonClassName({ variant, size }))` (6) | vitest | `className sist på länken` |
+| U52 | `Input.tsx` | `htmlFor={id}` tas bort (5) | vitest | `hittas med etiketten` |
+| U53 | `Input.tsx` | `id={hintId}` på hintens `<p>` tas bort (5) | vitest | `hint och fel har sina id` |
+| U54 | `Input.tsx` | `id={errorId}` på felets `<p>` tas bort (5) | vitest | `hint och fel har sina id` |
+
+Undantag i 1.9 (D82). Detektorn skriver de här träffarna med
+`-> UNDANTAG (<skäl>)`:
+
+| Regel | Fil | Träff | Skäl |
+|-------|-----|-------|------|
+| 9 | `Input.tsx` | `cn(hasHint && hintId, hasError && errorId) \|\| undefined` (`\|\|` -> `??`) | `dubblett U19`: `cn` ger `''` när ingen finns, och både `'' ?? undefined` och U19 ger `aria-describedby=""` |
+
+Regel 6 ger ingen träff för `<Link {...rest} to={to} className={classes}>`,
+`<a {...rest} href={href} className={classes}>` och Buttons `{...rest}`.
+`to`, `href`, `className` och `type` är utplockade ur props i
+parameterlistan, så `rest` kan inte innehålla dem, och flytten vore
+likvärdig. Skriver detektorn ändå en träff, ska den rättas så att den
+följer regel 6. Undantaget ska inte användas för det.
+
+Så här ska de elva raderna med `SAKNAR ID` i byggarens avstämning mot
+987460a se ut efter ändringen:
+- åtta får id eller undantag: `const classes = …` U51, `'h-11 w-full` U50,
+  `htmlFor={id}` U52, `<p id={hintId}` U53, `<p id={errorId}` U54,
+  `'border-2 border-primary-900` U46, `'border-2 border-white` U47, och
+  `… || undefined` undantaget ovan;
+- två försvinner ur detektorn: `<Link {...rest} …>` och `<a {...rest} …>`
+  (regel 6, utplockade attribut);
+- en ersätts: `const VARIANT_CLASSES` (regel 4) blir en träff per post
+  under regel 3 (U5, U4, U46, U47).
+
+`const SIZE_CLASSES` ersätts på samma sätt av `sm` U48, `md` U49 och `lg`
+U7. Regel 4 ger träffar bara för anropen av `buttonClassName` (U10, U16).
 
 `\|\|` i tabellen är tabellens escape för `||`. Fallsträngen i en rad med
 `\|\|` innehåller inget `|`. `m` för 1.9 är antalet rader i tabellen.
@@ -2657,6 +2727,8 @@ konstanter som importeras från koden:
     - utan variant och storlek har länken klasserna för `primary` och `md`;
     - `variant="accent" size="lg"` ger de klasserna;
     - länken har inget attribut `variant` eller `size`;
+    - testet `lägger anroparens className sist på länken` (D82):
+      `className="mt-4"` blir sista klassen på länken;
     - testet `to="" kastar` och testet `href="" kastar` (namnen innehåller
       `to=""` respektive `href=""`): `render` kastar, och
       `toThrow(new Error('ButtonLink: to och href får inte vara tomma.'))`
@@ -2758,6 +2830,9 @@ vilken som läses):
 - `hint=""` och `error=""` ger samma resultat som när de saknas.
 - Hintens och felets text och klasser enligt strukturen; felet har inget
   attribut `role`.
+- Testet `hint och fel har sina id` (D82): med `id="epost"`, hint och fel
+  har `document.getElementById('epost-hint')` hintens text och
+  `document.getElementById('epost-error')` felets text.
 - `required`: namnet är `E-post (obligatoriskt)`, och fältet är
   `toBeRequired()`. Utan `required` är namnet exakt `E-post`.
 - Tab ger fokus, och fältet har `focus-visible:outline-2`,
@@ -3526,7 +3601,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.6 | Avsnitt 5.4. Kräver push till remote `origin` (F4) och en grön körning av båda jobben på GitHub, med körningens resultat redovisat. | `.github/workflows/ci.yml` | `api/` (1.3), `web/` (1.5) |
 | 1.7 | Avsnitt 4.1-4.4, 4.2 (alla par T1-T19, N1-N5 och X1, feltabellen C1-C9, `readColorTokens`, `composite` och `contrast.test.ts`), 4.3 (typsnitten och `fonts-local.test.ts`), 4.6 (`tokens.css`, `index.css` och `main.tsx` ordagrant), K23. Typsnitt: Fraunces och Inter (F5), som `dependencies`. Avsnitt 5.1 "Typkontroll och lint av alla kataloger (1.7)": tsconfig-filerna och `eslint.config.js` får exakt det innehåll som står där, och `tsconfig.test.json` checkas in i samma commit som första filen i `tests/`. Klar när: `tokens-contrast.test.ts` visar WCAG AA-kontrast för paren i 4.2 och X1 < 3; `contrast.test.ts` prövar varje rad C1-C9 med hela meddelandet; `fonts-local.test.ts` är grön och föll (EXIT≠0) för varje mutation i 4.3; paketens `font-family`, `license` och export av `./index.css` är redovisade (4.3); K27 ger EXIT≠0 med `TS2322` för varje fall i tabellen (`src/`, `tests/`, `e2e/`, `vite.config.ts`, `playwright.config.ts`), K28 ger EXIT≠0 med `no-unused-vars` och utan `no-undef`, och därefter ger K8–K11 EXIT=0 i `web/`, med utdata inklistrad. Commit gjord. | `src/styles/tokens.css`, `tests/support/contrast.ts`, `tests/support/contrast.test.ts`, `tests/tokens-contrast.test.ts`, `tests/fonts-local.test.ts`, `tsconfig.test.json`, paketen `@fontsource-variable/fraunces` och `@fontsource-variable/inter` | `index.css`, `main.tsx`, `tsconfig.json`, `tsconfig.node.json`, `eslint.config.js` (1.5) |
 | 1.8 | Avsnitt 4.5 (A15, F9, D69-D77). Favicon-raden i `index.html` (7.10). Avsnitt 5.1 "Täckning, K29" (D54, D66): `@vitest/coverage-v8` 5.1.1 och skriptet `test:coverage`. `@playwright/test` 1.65.1 (D56). `*.pdf binary` i `.gitattributes` (avsnitt 10, D57). `setup.ts` från 1.8 och borttagen städning i `Logo.test.tsx` (5.1, D60). Fallen för `\b` i `tests/logo-colors.test.ts` (4.5, D65). Tredje varvet (A15, D69-D71): logotypen ritas om efter `grannbo-logo.png` som liggande logotyp utan tagline; `docs/brand/logo-source.png` ersätts med kopian och `docs/brand/logo-source.pdf` tas bort; "Mutationerna i 1.8" och "Beviset för 1.8, tredje varvet" och "Ordmärket" i 5.1 (D72). Klar när: (1) ordmärket är ett `<text>` i Inter (`font-body`, F9 besvarad 2026-11-23, D72) med vikt, storlek, `x`, `y` och eventuellt `letterSpacing` framräknade med reglerna i 5.1, "Ordmärket"; `ordmarke-vikt` (alla `document.fonts.check` `true`, vikten vald som heltal med grovsökning och halvering enligt D74, absolut `d` högst 0,5), `ordmarke-matt` (`KANT HÖGER 0 NEDRE 0` i varje rendering, absolut `<ls>` högst 0,02 × `<s>`, `FORMER: 7`), `ordmarke` (`RADER UTANFÖR TOLERANS 1,0: 0`, `KANT HÖGER 0 NEDRE 0`, `FORMER: 7`, `HÖGER(render)` högst `<fw>` + 0,25, STAM i storlek `<s>` med absolut `d` högst 0,5, `IDENTISKA PIXLAR: ja` och STAM inom 0,01 enligt D75) och `ordmarke-neg` (minst en rad utanför) uppfyller kraven, och arkitekten har fört in talen i 4.5; (2) `Logo.tsx` har `LogoProps` och strukturen i 4.5: ett `<svg>`, `viewBox`-konstanterna, märkets element i ordning, `<text>` bara i `full` och inget `withTagline`. SVG:n använder bara tokenfärger och har en tillgänglig titel. `favicon.svg` är bara märket med samma geometri; (3) `Logo.test.tsx` kräver punkterna 1-9 i 4.5, `findHexColors` har fallen `'href="#background"'` och `'#123456789'` som ger `[]`, och loggen `text` ger ingen träff; (4) loggen `mutationer` slutar med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>` (5.1, "Mutationerna i 1.8", D77), och varje mutation i 5.1, "Mutationerna i 1.8" (L1-L5, L10, L11, L13, L14, L17-L21, G1-G6, T1-T6, C1-C15, S1), gav EXIT≠0 med rätt testfil bland de fallerade; (5) `png`, `brand-filer`, `sha256` (summan börjar med `e379c6729460a151`), `png-eol` och `png-blob` uppfyller kraven i 5.1 och avsnitt 10; (6) `matt` ger `RADER UTANFÖR TOLERANS 0,25: 0` med skala och origo enligt D70, `matt-neg` ger `RADER UTANFÖR TOLERANS 0,25: 1`, husets `d` har formen i D73 (alla fem hörn rundade med samma `r`), `matt` ger `HUS KOMMANDON: MALALAVAHAZ` och fem lika `HUS RADIER` för både `Logo.tsx` och `favicon.svg`, och `matt-hus-neg` ger `HUS KOMMANDON: MLALVAHAZ` och `RADER UTANFÖR TOLERANS 0,25: 1` (D76), formjämförelsen har en rad per form för märket och för ordmärket, och `farg` har en rad per yta (ringar, rutor, hus, ljus ruta, ordmärke) med diff `0,0,0`; (7) `npm-view`, `npm-install`, `k8`, `k9`, `k10`, `k11`, `k8b` och `k9b` gav EXIT=0, `k29` gav EXIT=0 och `K29-FILER EXIT=0`, `k29-neg` gav `K29-FILER EXIT=1`, och varje otäckt rad är avgjord; (8) varje logg har namnet `<id>-<tidsstämpel>.log` i `.scratch/logo/r3/`, rubrikraderna `DATUM`, `HEAD`, `KATALOG`, `ÄNDRADE: 0` och `KOMMANDO`, och `EXIT=<kod>` sist, och Kodkravet i 5.1 ("Beviset för 1.8, tredje varvet", D77) är uppfyllt med loggen `kod-oforandrad`; (9) arkitekten har fört in utfallen i 4.5 och avsnitt 12, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|Körs om i\|tas bort i 1\.8\|räknas därför om\|för in .* här\|läggs till här när\|fylls i när\|saknas än" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.8 utom den här raden, som själv innehåller mönstret. Commit gjord. Utfall: commit e5237ad (2026-11-20) innehöll inte `*.pdf binary` och inte `setup.ts` från 1.8 (D57, D60), och utdata och exitkoder var ofullständiga. Granskningen 2026-11-22 (commit 2915197) underkände 1.8. Andra varvet gav taglinen och `\b`-fallen (37c9059) och huset efter D68 (3bcf6dd). Användaren bytte därefter källa (A15), så 1.8 körs i ett tredje varv. | `src/components/brand/Logo.tsx`, `Logo.test.tsx`, `tests/logo-colors.test.ts`, `public/favicon.svg`, `docs/brand/logo-source.png` (`logo-source.pdf` togs bort i tredje varvet, D71), paketen `@playwright/test` och `@vitest/coverage-v8`, skriptet `test:coverage` | `tokens.css` och `tests/support/contrast.ts` (1.7), `index.html`, `package.json` och `src/test/setup.ts` (1.5), `.gitattributes` (1.2) |
-| 1.9 | Avsnitt 6 (inledningen: `cn`, `ref`, tomma strängar och `ui/index.ts`), 6.1, 6.2 (D78, D80). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11" och "Mutationerna i 1.9" (D79, D80). `ButtonLink` med `to` renderar React Routers `<Link>`, så paketet installeras här (senaste stabila, major ≥ 7, `--save-exact`), och testerna renderar i `MemoryRouter`. Första varvet (a7d9587) underkändes 2026-11-23 (D80). Det byggaren ändrar i andra varvet: `ButtonProps`, `ButtonLinkBase` och `InputProps` bygger på `ComponentPropsWithRef<'button'>`, `<'a'>` och `<'input'>`; `Input` har `const id = idProp \|\| generatedId;`; `ButtonLink` kastar felet i 6.1 för `to=""` och `href=""`, med kontrollen inne i varje gren; testen för `ref`, `id=""`, `to=""` och `href=""` (6.1, 6.2) och typtestet i `index.test.ts` (avsnitt 6) läggs till, med fallsträngarna i testnamnen; `.scratch/1.9/mutate.mjs` får kolumnerna "Körs med" och "Fall", kontrollen av fallsträngen mot ARKITEKTUR.md, `tsc`-posterna, avstämningsraderna `REGEL <n>` och U34–U45. U21:s fallsträng är `hint=""`, inte `error=""`. Klar när: (1) filerna har signaturerna, klasserna och strukturen i 6, 6.1 och 6.2 ordagrant, och `ui/index.ts` har innehållet i avsnitt 6; (2) testfilerna `cn.test.ts`, `buttonClassName.test.ts`, `Button.test.tsx`, `Input.test.tsx` och `index.test.ts` innehåller fallen som 6, 6.1 och 6.2 räknar upp, med förväntade klasser som literaler och fallsträngarna i "Mutationerna i 1.9" i testnamnen; (3) loggarna `kod-oforandrad`, `npm-ls`, `k8`, `k9`, `k10`, `css-hover`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.9/` och uppfyller kraven i tabellerna i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist; (4) `k29` har en `--coverage.include` för var och en av `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`, `src/components/ui/Button.tsx` och `src/components/ui/Input.tsx`, kontrollen körd med `N=4` gav `K29-FILER EXIT=0`, och varje otäckt rad i en tidigare körning är avgjord; (5) `mutationer` har `REGEL UTAN ID: 0` och slutar med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, där m är antalet rader i "Mutationerna i 1.9" (U1–U45). Varje `FALLERADE` har modulens egen testfil bland de fallerade, och varje post har `FALL "<fallsträng>": ja`; (6) arkitekten har fört in utfallen i avsnitt 12, med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar), och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.9 utom den här raden. Commit gjord. | `src/lib/cn.ts`, `src/lib/cn.test.ts`, `ui/buttonClassName.ts`, `ui/buttonClassName.test.ts`, `ui/Button.tsx`, `ui/Button.test.tsx`, `ui/Input.tsx`, `ui/Input.test.tsx`, `ui/index.ts`, `ui/index.test.ts`, paketet `react-router` | `tokens.css` (1.7), `package.json`, `package-lock.json` och `eslint.config.js` (1.5), skriptet `test:coverage` (1.8) |
+| 1.9 | Avsnitt 6 (inledningen: `cn`, `ref`, tomma strängar och `ui/index.ts`), 6.1, 6.2 (D78, D80, D82). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11" och "Mutationerna i 1.9" (D79, D80, D82). `ButtonLink` med `to` renderar React Routers `<Link>`, så paketet installeras här (senaste stabila, major ≥ 7, `--save-exact`), och testerna renderar i `MemoryRouter`. Första varvet (a7d9587) underkändes 2026-11-23 (D80). Det byggaren ändrar i andra varvet: `ButtonProps`, `ButtonLinkBase` och `InputProps` bygger på `ComponentPropsWithRef<'button'>`, `<'a'>` och `<'input'>`; `Input` har `const id = idProp \|\| generatedId;`; `ButtonLink` kastar felet i 6.1 för `to=""` och `href=""`, med kontrollen inne i varje gren; testen för `ref`, `id=""`, `to=""` och `href=""` (6.1, 6.2) och typtestet i `index.test.ts` (avsnitt 6) läggs till, med fallsträngarna i testnamnen; `.scratch/1.9/mutate.mjs` får kolumnerna "Körs med" och "Fall", kontrollen av fallsträngen mot ARKITEKTUR.md, `tsc`-posterna, avstämningsraderna `REGEL <n>` och U34–U45. U21:s fallsträng är `hint=""`, inte `error=""`. Tredje varvet (efter 987460a, D82): testen `lägger anroparens className sist på länken` (6.1) och `hint och fel har sina id` (6.2) läggs till; `mutate.mjs` får U46–U54, tabellen "Undantag i 1.9", `timeout 120` per post och en detektor som följer regel 3–6 i 5.1 (en träff per klasssträng, inga träffar för `{...rest}` före utplockade attribut, `UNDANTAG` för raderna i undantagstabellen). Koden i `src/` ändras inte utöver testen. Klar när: (1) filerna har signaturerna, klasserna och strukturen i 6, 6.1 och 6.2 ordagrant, och `ui/index.ts` har innehållet i avsnitt 6; (2) testfilerna `cn.test.ts`, `buttonClassName.test.ts`, `Button.test.tsx`, `Input.test.tsx` och `index.test.ts` innehåller fallen som 6, 6.1 och 6.2 räknar upp, med förväntade klasser som literaler och fallsträngarna i "Mutationerna i 1.9" i testnamnen; (3) loggarna `kod-oforandrad`, `npm-ls`, `k8`, `k9`, `k10`, `css-hover`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.9/` och uppfyller kraven i tabellerna i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist; (4) `k29` har en `--coverage.include` för var och en av `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`, `src/components/ui/Button.tsx` och `src/components/ui/Input.tsx`, kontrollen körd med `N=4` gav `K29-FILER EXIT=0`, och varje otäckt rad i en tidigare körning är avgjord; (5) `mutationer` har `REGEL UTAN ID: 0` och slutar med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, där m är antalet rader i "Mutationerna i 1.9" (U1–U54, D82). Undantagen är bara de som står i "Undantag i 1.9". Varje `FALLERADE` har modulens egen testfil bland de fallerade, och varje post har `FALL "<fallsträng>": ja`; (6) arkitekten har fört in utfallen i avsnitt 12, med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar), och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.9 utom den här raden. Commit gjord. | `src/lib/cn.ts`, `src/lib/cn.test.ts`, `ui/buttonClassName.ts`, `ui/buttonClassName.test.ts`, `ui/Button.tsx`, `ui/Button.test.tsx`, `ui/Input.tsx`, `ui/Input.test.tsx`, `ui/index.ts`, `ui/index.test.ts`, paketet `react-router` | `tokens.css` (1.7), `package.json`, `package-lock.json` och `eslint.config.js` (1.5), skriptet `test:coverage` (1.8) |
 | 1.10 | Avsnitt 6.3-6.6. | `ui/Card.tsx`, `ui/Badge.tsx`, `ui/Skeleton.tsx`, `ui/EmptyState.tsx` (+ tester) | `cn`, `ui/index.ts` (1.9) |
 | 1.11 | Avsnitt 6.7, 6.8. | `ui/Toast.tsx`, `ui/Accordion.tsx` (+ tester), ikonerna chevron och stäng i `components/icons/` | `cn`, `ui/index.ts` (1.9) |
 | 1.5b | **App-skal: router, SiteHeader, LandingPage, /demo-platshållare.** Körs här (P5). Routerna `/`, `/demo` och `*` ur 5.6; `/integritet` läggs till i 1.19. `App.tsx` får `RouterProvider`. `SiteHeader` enligt 5.6 med `Logo`. `LandingPage`: `SiteHeader tone="onDark"` + `<main id="innehall">` med `<h1>Grannbo</h1>` (ersätts av heron i 1.12). `DemoPlaceholderPage` och `NotFoundPage` i sin slutliga form enligt 7.9 (med `EmptyState`). Footern läggs till på sidorna i 1.19. Tester: `/` renderar `LandingPage` med `SiteHeader`; `/demo` och en okänd sökväg renderar sin `<h1>` och länken `Till startsidan`; hoppa-länken pekar på `#innehall`; varje sida sätter sin `<title>` ur 5.6. | `src/components/layout/SiteHeader.tsx` (+ test), `src/features/landing/LandingPage.tsx` (+ test), `src/features/demo/DemoPlaceholderPage.tsx` (+ test), `src/features/errors/NotFoundPage.tsx` (+ test) | `App.tsx` (1.5), `Logo` (1.8), `ButtonLink` och `react-router` (1.9), `EmptyState` (1.10) |
@@ -4845,6 +4920,37 @@ Kvar är förutsättningar som inte är öppna frågor:
     kommando som kördes" (D67), tillämpat på `HERO_SOURCE` och ffmpegs
     utdata; 2026-11-20 "ersatta beslut ligger kvar", tillämpat på A4, F7
     och D15.)
+- D82: Mutationsreglerna för UI-paketen görs proportionerliga och entydiga
+  för detektorn. Byggarens avstämning mot 987460a (2026-11-23) gav
+  `REGEL UTAN ID: 11`.
+  - **Regel 3 gäller per klasssträng, inte per klass:** en mutation per
+    namngiven konstant och per tabellpost. Den gamla regel 4 (tabellen)
+    ingår i regel 3. Regel 4 gäller nu anropen av `buttonClassName`.
+    Skäl: testerna jämför hela klasslistan som en literal per variant och
+    storlek, så varje klass i en sträng fälls av samma test. En mutation
+    per klass skulle ge många fler poster utan att pröva något nytt.
+  - **Regel 5 omfattar `htmlFor` och `id` på element som
+    `aria-describedby` eller `htmlFor` pekar på.** Skäl: kopplingen mellan
+    etikett, hjälptext och fält är kravet. Attributet på andra sidan av
+    kopplingen är lika viktigt.
+  - **Regel 6 ger ingen post för `{...rest}` före ett attribut som är
+    utplockat ur props**, eftersom `rest` då inte kan innehålla det. Flytten
+    är en likvärdig mutant, som inget test kan fälla.
+  - **Undantag:** bara `likvärdig` och `dubblett <id>`, och bara när de
+    står i tabellen "Undantag i <U>". Ett undantag som arkitekten inte har
+    fört in räknas som en lucka.
+  - **Taket:** varje post får `timeout 120` i stället för 300. K11 tog
+    3,36 s i 1.9 (`k11-20261123T123118.log`), så 120 s ger stor marginal.
+    Då gäller m ≤ 119 inom samma yttre `timeout 14400`. Bortvalt:
+    parallella körningar, eftersom kopiorna och loggen då måste delas upp,
+    vilket är ett nytt felställe. Bortvalt: en högre yttre gräns, eftersom
+    en hängande post då skulle få vänta 300 s i onödan.
+  - 1.9 fick U46–U54, två nya test och ett undantag (`|| undefined`,
+    dubblett U19).
+  - (påverkat av lärdom: ja, LARDOMAR.md "Varje villkor paketet lägger till
+    eller ändrar prövas med mutation" och 2026-11-23 "typexporterna … listan
+    följer inte regel 7", tillämpat så att listan och detektorn följer samma
+    regeltext. Koordinatorns riktlinje om proportionalitet 2026-11-23.)
   - (påverkat av lärdom: ja, LARDOMAR.md "Varje villkor paketet lägger till
     eller ändrar prövas med mutation", "Varje ny modul/klass får en egen
     testfil i samma paket" och 2026-11-22 "K29 ger EXIT=0 även när ingen
