@@ -1044,7 +1044,7 @@ Listan i skriptet. Varje L- och G-mutation ska fälla `Logo.test.tsx`.
 | L21 | `Logo.tsx` | `const MARK_VIEWBOX = '0 0 <mw> <mh>';` -> samma med `<mw>` + 0,1 (ny) |
 | G1 | `favicon.svg` | `viewBox="0 0 <mw> <mh>"` -> bredden + 0,1 |
 | G2 | `favicon.svg` | `<rect x="<x för rad 1, kolumn 2>" y="<y för rad 1>"` -> `x` + 0,1 |
-| G3 | `favicon.svg` | husets första båge, med punkten före: `L<x> <y>A<r> <r> 0 0 1` -> båda radierna + 0,1 |
+| G3 | `favicon.svg` | husets start och första båge (vänster takfot, D73): `M<x> <y>A<r> <r> 0 0 1` -> båda radierna + 0,1 |
 | G4 | `Logo.tsx` | den ljusa rutans `rx="<r>"` med radbrytningen och `className="fill-neutral-300"` efter -> `rx` + 0,1 |
 | G5 | `favicon.svg` | hela raden för första `rect` i rad 2 -> tom sträng |
 | G6 | `favicon.svg` | `<title>Grannbo</title>` -> tom sträng |
@@ -1146,7 +1146,9 @@ Körningarna, med id, arbetskatalog och kommando. Varje logg ska ha
 | `png-blob` | roten | `git cat-file blob HEAD:docs/brand/logo-source.png \| sha256sum` | samma summa som i `sha256`; EXIT=0 |
 | `matt` | roten | `.scratch/logo/matt.mjs` omskriven enligt D70, med `docs/brand/logo-source.png` (via byggarens dump till RGBA) och `web/src/components/brand/Logo.tsx` som argument | se "Måttabellen" nedan, `RADER UTANFÖR TOLERANS 0,25: 0`; EXIT=0 |
 | `matt-neg` | roten | samma skript med `.scratch/logo/r3/Logo-neg.tsx`: en kopia av `Logo.tsx` där bara den vänstra ringens `rx` är ökad med 1,0. `diff` mellan filerna skrivs i samma logg | `RADER UTANFÖR TOLERANS 0,25: 1`, och raden är ring 1; EXIT=0 |
-| `skarmbild` | `web/` | byggarens Playwright-skript som öppnar `public/favicon.svg` med 1 SVG-enhet = 1 px och sparar skärmbilden i `.scratch/logo/r3/` | skärmbildens namn och mått i utdatan; EXIT=0 |
+| `skarmbild` | `web/` | byggarens Playwright-skript som öppnar `public/favicon.svg` med 1 SVG-enhet = 1 px, `deviceScaleFactor: 1` och genomskinlig bakgrund, och sparar skärmbilden i `.scratch/logo/r3/` | skärmbildens namn och mått i utdatan; EXIT=0 |
+| `hus-kontur` | roten | byggarens skript som mäter underskottet mot ett skarpt hörn (täckning = alfa/255) vid husets fem hörn, i PNG:n och i skärmbilden från `skarmbild` | en rad per hörn: `<hörn>: PNG <px²> RENDER <px²> diff <px²>`, och sist `HÖRN UTANFÖR TOLERANS 0,25 px²: 0`; EXIT=0 |
+| `hus-kontur-neg` | roten | samma skript mot en skärmbild av en kopia av `favicon.svg` där båda takfötterna är skarpa (`te` = 0) | `HÖRN UTANFÖR TOLERANS 0,25 px²: 2`; EXIT=0 |
 | `farg` | roten | byggarens färgskript mot `docs/brand/logo-source.png` och `web/src/styles/tokens.css` | se "Färgjämförelsen" nedan; EXIT=0 |
 | `text` | roten | `grep -rnE "Bokning\|withTagline\|TAGLINE\|font-heading" web/src/components/brand; test $? -eq 1` | ingen träff; EXIT=0 |
 | `ordmarke-vikt` | roten | byggarens Playwright-skript, regel 1 i "Ordmärket" | en rad `VIKT` per prövad vikt, `document.fonts.check` `true` för varje vikt, och den valda vikten; EXIT=0 |
@@ -1182,11 +1184,45 @@ Måttabellen (logg `matt`, D70):
 - Kanter och radier: kanter mäts som summan av täckningen längs en rad eller
   kolumn, och hörnradier ur ytans underskott mot en rektangel (metoden i
   `matt.mjs` från andra varvet, med täckning = alfa/255).
-- Huset: väggar, botten, taklinjer (anpassade linjer), nock och hörnradier
-  mäts som i andra varvet. Husets `d` har samma kommandon som förut
-  (`M L A L V A H A Z`), alltså spetsigt tak med rundad nock, skarpa takfötter
-  och rundade bottenhörn. Visar formjämförelsen en annan husform lämnas det
-  tillbaka till arkitekten.
+- Huset (D73): väggar, botten, taklinjer (anpassade linjer), takens
+  skärning, nock och hörnradier mäts som i andra varvet. Alla fem hörn är
+  rundade med en gemensam radie `r`: nocken, de två takfötterna och de två
+  bottenhörnen.
+  - Beteckningar: `L` och `R` är väggarnas x, `B` är botten, `E` är
+    takfötternas y (medel av vänster och höger) och `(ax, ay)` är takens
+    skärning. Allt räknas i SVG-enheter efter origo och skala.
+  - `r` = medelvärdet av nockradien och de två bottenradierna, avrundat
+    till en decimal.
+  - Takfötterna har en inre vinkel på 135°, så avståndet från hörnet till
+    tangentpunkterna är `te = r × (√2 − 1)`. Längs taket blir det
+    förskjutningen `te/√2` i både x och y. Vid nocken är förskjutningen
+    `r/√2`.
+  - `d` har kommandoföljden `M A L A L A V A H A Z`, alla bågar
+    `A r r 0 0 1`:
+
+    ```
+    M L,(E+te)
+    A r r 0 0 1 (L+te/√2),(E−te/√2)
+    L (ax−r/√2),(ay+r/√2)
+    A r r 0 0 1 (ax+r/√2),(ay+r/√2)
+    L (R−te/√2),(E−te/√2)
+    A r r 0 0 1 R,(E+te)
+    V (B−r)
+    A r r 0 0 1 (R−r),B
+    H (L+r)
+    A r r 0 0 1 L,(B−r)
+    Z
+    ```
+
+    Varje tal skrivs med en decimal, och heltal skrivs utan `.0`.
+  - Måttabellens husrad jämför varje tal i `d` med samma uträkning utan
+    avrundning, med toleransen 0,25 som övriga rader. Det prövar bara
+    avrundningen.
+  - Formen prövas med loggen `hus-kontur` nedan.
+  - Takfötternas radie mäts också för sig, med underskottet mot ett skarpt
+    hörn: 0,0215 × r² px² för ett hörn på 135°. Varje takfots uppmätta
+    radie ska ligga inom `r` ± 1,5, annars lämnas det tillbaka till
+    arkitekten.
 - Före tabellen står `SKALA: <SVG-enheter per PNG-pixel>` och
   `ORIGO: PNG (<x0>,<y0>) = SVG (0,0)`.
 - Skala och origo (D70): skalan är 1 SVG-enhet per PNG-pixel. Origo är
@@ -2710,7 +2746,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.5 | Avsnitt 2 (webbraderna och versionslåsningarna D39-D41), 5.1 (K7-K11, ignoreringslistorna, "Skripten per uppgift", "Kontrollen av skripten i 1.5" med K24-K26, och "Innehåll som 1.5 skapar"), struktur i avsnitt 1. Första testet `src/App.test.tsx`: heading level 1 med namnet "Grannbo". Versioner och avvikelser från create-vite-mallens tsconfig redovisas. | `web/.nvmrc`, `package.json` (skripten `dev`, `build`, `preview`, `lint`, `format`, `format:check`, `test`), `package-lock.json`, `vite.config.ts`, `tsconfig.json`, `tsconfig.app.json`, `tsconfig.node.json`, `eslint.config.js`, `.prettierrc.json`, `.prettierignore`, `index.html` (`lang`, `charset`, `viewport`, `<title>`), `src/main.tsx` (typsnittsimporterna läggs till i 1.7), `src/App.tsx`, `src/App.test.tsx`, `src/styles/index.css` (`@import 'tailwindcss';`), `src/test/setup.ts` (bara jest-dom) | - |
 | 1.6 | Avsnitt 5.4. Kräver push till remote `origin` (F4) och en grön körning av båda jobben på GitHub, med körningens resultat redovisat. | `.github/workflows/ci.yml` | `api/` (1.3), `web/` (1.5) |
 | 1.7 | Avsnitt 4.1-4.4, 4.2 (alla par T1-T19, N1-N5 och X1, feltabellen C1-C9, `readColorTokens`, `composite` och `contrast.test.ts`), 4.3 (typsnitten och `fonts-local.test.ts`), 4.6 (`tokens.css`, `index.css` och `main.tsx` ordagrant), K23. Typsnitt: Fraunces och Inter (F5), som `dependencies`. Avsnitt 5.1 "Typkontroll och lint av alla kataloger (1.7)": tsconfig-filerna och `eslint.config.js` får exakt det innehåll som står där, och `tsconfig.test.json` checkas in i samma commit som första filen i `tests/`. Klar när: `tokens-contrast.test.ts` visar WCAG AA-kontrast för paren i 4.2 och X1 < 3; `contrast.test.ts` prövar varje rad C1-C9 med hela meddelandet; `fonts-local.test.ts` är grön och föll (EXIT≠0) för varje mutation i 4.3; paketens `font-family`, `license` och export av `./index.css` är redovisade (4.3); K27 ger EXIT≠0 med `TS2322` för varje fall i tabellen (`src/`, `tests/`, `e2e/`, `vite.config.ts`, `playwright.config.ts`), K28 ger EXIT≠0 med `no-unused-vars` och utan `no-undef`, och därefter ger K8–K11 EXIT=0 i `web/`, med utdata inklistrad. Commit gjord. | `src/styles/tokens.css`, `tests/support/contrast.ts`, `tests/support/contrast.test.ts`, `tests/tokens-contrast.test.ts`, `tests/fonts-local.test.ts`, `tsconfig.test.json`, paketen `@fontsource-variable/fraunces` och `@fontsource-variable/inter` | `index.css`, `main.tsx`, `tsconfig.json`, `tsconfig.node.json`, `eslint.config.js` (1.5) |
-| 1.8 | Avsnitt 4.5 (A15, F9, D69-D72). Favicon-raden i `index.html` (7.10). Avsnitt 5.1 "Täckning, K29" (D54, D66): `@vitest/coverage-v8` 5.1.1 och skriptet `test:coverage`. `@playwright/test` 1.65.1 (D56). `*.pdf binary` i `.gitattributes` (avsnitt 10, D57). `setup.ts` från 1.8 och borttagen städning i `Logo.test.tsx` (5.1, D60). Fallen för `\b` i `tests/logo-colors.test.ts` (4.5, D65). Tredje varvet (A15, D69-D71): logotypen ritas om efter `grannbo-logo.png` som liggande logotyp utan tagline; `docs/brand/logo-source.png` ersätts med kopian och `docs/brand/logo-source.pdf` tas bort; "Mutationerna i 1.8" och "Beviset för 1.8, tredje varvet" och "Ordmärket" i 5.1 (D72). Klar när: (1) ordmärket är ett `<text>` i Inter (`font-body`, F9 besvarad 2026-11-23, D72) med vikt, storlek, `x`, `y` och eventuellt `letterSpacing` framräknade med reglerna i 5.1, "Ordmärket"; `ordmarke-vikt` (alla `document.fonts.check` `true`), `ordmarke-matt`, `ordmarke` (`RADER UTANFÖR TOLERANS 1,0: 0`) och `ordmarke-neg` (minst en rad utanför) uppfyller kraven, och arkitekten har fört in talen i 4.5; (2) `Logo.tsx` har `LogoProps` och strukturen i 4.5: ett `<svg>`, `viewBox`-konstanterna, märkets element i ordning, `<text>` bara i `full` och inget `withTagline`. SVG:n använder bara tokenfärger och har en tillgänglig titel. `favicon.svg` är bara märket med samma geometri; (3) `Logo.test.tsx` kräver punkterna 1-9 i 4.5, `findHexColors` har fallen `'href="#background"'` och `'#123456789'` som ger `[]`, och loggen `text` ger ingen träff; (4) loggen `mutationer` slutar med `KÖRDA: <m> AV <m>`, och varje mutation i 5.1, "Mutationerna i 1.8" (L1-L5, L10, L11, L13, L14, L17-L21, G1-G6, T1-T6, C1-C15, S1), gav EXIT≠0 med rätt testfil bland de fallerade; (5) `png`, `brand-filer`, `sha256` (summan börjar med `e379c6729460a151`), `png-eol` och `png-blob` uppfyller kraven i 5.1 och avsnitt 10; (6) `matt` ger `RADER UTANFÖR TOLERANS 0,25: 0` med skala och origo enligt D70, `matt-neg` ger `RADER UTANFÖR TOLERANS 0,25: 1`, formjämförelsen har en rad per form för märket och för ordmärket, och `farg` har en rad per yta (ringar, rutor, hus, ljus ruta, ordmärke) med diff `0,0,0`; (7) `npm-view`, `npm-install`, `k8`, `k9`, `k10`, `k11`, `k8b` och `k9b` gav EXIT=0, `k29` gav EXIT=0 och `K29-FILER EXIT=0`, `k29-neg` gav `K29-FILER EXIT=1`, och varje otäckt rad är avgjord; (8) varje logg har namnet `<id>-<tidsstämpel>.log` i `.scratch/logo/r3/`, rubrikraderna `DATUM`, `HEAD` (1.8:s sista kodcommit), `KATALOG`, `ÄNDRADE: 0` och `KOMMANDO`, och `EXIT=<kod>` sist; (9) arkitekten har fört in utfallen i 4.5 och avsnitt 12, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|Körs om i 1.8" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.8 utom den här raden, som själv innehåller mönstret. Commit gjord. Utfall: commit e5237ad (2026-11-20) innehöll inte `*.pdf binary` och inte `setup.ts` från 1.8 (D57, D60), och utdata och exitkoder var ofullständiga. Granskningen 2026-11-22 (commit 2915197) underkände 1.8. Andra varvet gav taglinen och `\b`-fallen (37c9059) och huset efter D68 (3bcf6dd). Användaren bytte därefter källa (A15), så 1.8 körs i ett tredje varv. | `src/components/brand/Logo.tsx`, `Logo.test.tsx`, `tests/logo-colors.test.ts`, `public/favicon.svg`, `docs/brand/logo-source.png` (`logo-source.pdf` tas bort i tredje varvet, D71), paketen `@playwright/test` och `@vitest/coverage-v8`, skriptet `test:coverage` | `tokens.css` och `tests/support/contrast.ts` (1.7), `index.html`, `package.json` och `src/test/setup.ts` (1.5), `.gitattributes` (1.2) |
+| 1.8 | Avsnitt 4.5 (A15, F9, D69-D73). Favicon-raden i `index.html` (7.10). Avsnitt 5.1 "Täckning, K29" (D54, D66): `@vitest/coverage-v8` 5.1.1 och skriptet `test:coverage`. `@playwright/test` 1.65.1 (D56). `*.pdf binary` i `.gitattributes` (avsnitt 10, D57). `setup.ts` från 1.8 och borttagen städning i `Logo.test.tsx` (5.1, D60). Fallen för `\b` i `tests/logo-colors.test.ts` (4.5, D65). Tredje varvet (A15, D69-D71): logotypen ritas om efter `grannbo-logo.png` som liggande logotyp utan tagline; `docs/brand/logo-source.png` ersätts med kopian och `docs/brand/logo-source.pdf` tas bort; "Mutationerna i 1.8" och "Beviset för 1.8, tredje varvet" och "Ordmärket" i 5.1 (D72). Klar när: (1) ordmärket är ett `<text>` i Inter (`font-body`, F9 besvarad 2026-11-23, D72) med vikt, storlek, `x`, `y` och eventuellt `letterSpacing` framräknade med reglerna i 5.1, "Ordmärket"; `ordmarke-vikt` (alla `document.fonts.check` `true`), `ordmarke-matt`, `ordmarke` (`RADER UTANFÖR TOLERANS 1,0: 0`) och `ordmarke-neg` (minst en rad utanför) uppfyller kraven, och arkitekten har fört in talen i 4.5; (2) `Logo.tsx` har `LogoProps` och strukturen i 4.5: ett `<svg>`, `viewBox`-konstanterna, märkets element i ordning, `<text>` bara i `full` och inget `withTagline`. SVG:n använder bara tokenfärger och har en tillgänglig titel. `favicon.svg` är bara märket med samma geometri; (3) `Logo.test.tsx` kräver punkterna 1-9 i 4.5, `findHexColors` har fallen `'href="#background"'` och `'#123456789'` som ger `[]`, och loggen `text` ger ingen träff; (4) loggen `mutationer` slutar med `KÖRDA: <m> AV <m>`, och varje mutation i 5.1, "Mutationerna i 1.8" (L1-L5, L10, L11, L13, L14, L17-L21, G1-G6, T1-T6, C1-C15, S1), gav EXIT≠0 med rätt testfil bland de fallerade; (5) `png`, `brand-filer`, `sha256` (summan börjar med `e379c6729460a151`), `png-eol` och `png-blob` uppfyller kraven i 5.1 och avsnitt 10; (6) `matt` ger `RADER UTANFÖR TOLERANS 0,25: 0` med skala och origo enligt D70, `matt-neg` ger `RADER UTANFÖR TOLERANS 0,25: 1`, husets `d` har formen i D73 (alla fem hörn rundade med samma `r`), `hus-kontur` ger `HÖRN UTANFÖR TOLERANS 0,25 px²: 0` och `hus-kontur-neg` ger `HÖRN UTANFÖR TOLERANS 0,25 px²: 2`, formjämförelsen har en rad per form för märket och för ordmärket, och `farg` har en rad per yta (ringar, rutor, hus, ljus ruta, ordmärke) med diff `0,0,0`; (7) `npm-view`, `npm-install`, `k8`, `k9`, `k10`, `k11`, `k8b` och `k9b` gav EXIT=0, `k29` gav EXIT=0 och `K29-FILER EXIT=0`, `k29-neg` gav `K29-FILER EXIT=1`, och varje otäckt rad är avgjord; (8) varje logg har namnet `<id>-<tidsstämpel>.log` i `.scratch/logo/r3/`, rubrikraderna `DATUM`, `HEAD` (1.8:s sista kodcommit), `KATALOG`, `ÄNDRADE: 0` och `KOMMANDO`, och `EXIT=<kod>` sist; (9) arkitekten har fört in utfallen i 4.5 och avsnitt 12, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|Körs om i 1.8" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.8 utom den här raden, som själv innehåller mönstret. Commit gjord. Utfall: commit e5237ad (2026-11-20) innehöll inte `*.pdf binary` och inte `setup.ts` från 1.8 (D57, D60), och utdata och exitkoder var ofullständiga. Granskningen 2026-11-22 (commit 2915197) underkände 1.8. Andra varvet gav taglinen och `\b`-fallen (37c9059) och huset efter D68 (3bcf6dd). Användaren bytte därefter källa (A15), så 1.8 körs i ett tredje varv. | `src/components/brand/Logo.tsx`, `Logo.test.tsx`, `tests/logo-colors.test.ts`, `public/favicon.svg`, `docs/brand/logo-source.png` (`logo-source.pdf` tas bort i tredje varvet, D71), paketen `@playwright/test` och `@vitest/coverage-v8`, skriptet `test:coverage` | `tokens.css` och `tests/support/contrast.ts` (1.7), `index.html`, `package.json` och `src/test/setup.ts` (1.5), `.gitattributes` (1.2) |
 | 1.9 | Avsnitt 6.1, 6.2. `ButtonLink` med `to` renderar React Routers `<Link>`, så paketet installeras här, och testerna renderar i `MemoryRouter`. | `src/lib/cn.ts`, `ui/Button.tsx`, `ui/Input.tsx` (+ tester), `ui/index.ts`, paketet `react-router` | `tokens.css` (1.7) |
 | 1.10 | Avsnitt 6.3-6.6. | `ui/Card.tsx`, `ui/Badge.tsx`, `ui/Skeleton.tsx`, `ui/EmptyState.tsx` (+ tester) | `cn`, `ui/index.ts` (1.9) |
 | 1.11 | Avsnitt 6.7, 6.8. | `ui/Toast.tsx`, `ui/Accordion.tsx` (+ tester), ikonerna chevron och stäng i `components/icons/` | `cn`, `ui/index.ts` (1.9) |
@@ -3658,3 +3694,38 @@ Kvar är förutsättningar som inte är öppna frågor:
     sidor körts", därav `ordmarke-neg`. Och LARDOMAR.md: "Jämför svaret mot
     en literal i testfilen", därav att punkt 9 i 4.5 jämför attributen med
     literaler.)
+- D73: Husets alla fem hörn är rundade med en gemensam radie `r`: nocken, de
+  två takfötterna och de två bottenhörnen. `d` har kommandoföljden
+  `M A L A L A V A H A Z` (5.1, "Huset").
+  - **Hur `r` bestäms:** medelvärdet av nockradien och de två
+    bottenradierna, avrundat till en decimal.
+  - **Takfötternas egna radier** ska ligga inom `r` ± 1,5.
+  - **Kontrollen av formen:** `hus-kontur` jämför underskottet mot ett
+    skarpt hörn i PNG:n och i renderingen. Toleransen är 0,25 px² per hörn.
+  - **G3:** ankaret är `M<x> <y>A<r> <r> 0 0 1`, den vänstra takfoten.
+  - **Skäl:** PNG:n är facit för formen (A15), och takfötterna är rundade
+    där. Byggaren mätte underskottet 0,79 och 0,59 px², och konturen avviker
+    cirka 0,44 px från ett skarpt hörn, vilket är över måttoleransen 0,25.
+  - **Skäl för en gemensam radie:** radierna vid nocken (5,35) och i
+    bottenhörnen (5,29 och 5,28) skiljer sig under 0,1. Takfötternas
+    skattningar (4,3-5,7) omfattar samma värde.
+  - **Skäl för att `r` mäts vid nocken och i bottenhörnen:** vid 90° är
+    underskottet (1 − π/4) × r², cirka 6 px² vid r = 5,3. Vid takfötternas
+    135° är det bara 0,0215 × r², cirka 0,6 px², så där ger kantbruset stort
+    utslag på radien. Takfötterna prövas därför med ± 1,5, vilket svarar mot
+    ungefär ± 0,2 px² i underskott.
+  - **Skäl för 0,25 px² i `hus-kontur`:** en skarp takfot avviker med cirka
+    0,6 px² och fångas. En radie som är 1 fel vid takfoten (cirka 0,23 px²)
+    släpps igenom. Vid nocken och i bottenhörnen motsvarar 0,25 px² ungefär
+    ± 0,1 i radie. Måttet är en yta, så det beror inte på hur pixelrutnätet
+    ligger mot origo (37,65; 23,58).
+  - Bortvalt:
+    - Skarpa takfötter som avvikelse. Det strider mot A15, och avvikelsen
+      (0,44 px) är större än toleransen.
+    - En egen radie för takfötterna. Mätningen kan inte skilja den från
+      `r`, och en egen radie vore att skriva in mätbrus.
+  - (påverkat av lärdom: ja, LARDOMAR.md: "Ett påstående om exakthet eller
+    en gräns ... skrivs först när gränsvärdet och värdena precis på båda
+    sidor körts", därav `hus-kontur-neg`. Och LARDOMAR.md: "Peka inte med
+    radnummer ... Använd ett sökbart ankare som ger exakt en träff", därav
+    G3.)
