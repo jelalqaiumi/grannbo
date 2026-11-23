@@ -110,10 +110,10 @@ Faserna 2-6 får egna avsnitt först när de planeras.
 │     ├─ test/
 │     │  └─ setup.ts           jest-dom och global `afterEach(cleanup)` (5.1, D60). Stubbar för matchMedia/IntersectionObserver ligger i testfilerna som behöver dem
 │     ├─ components/
-│     │  ├─ ui/                Komponentbiblioteket (avsnitt 6). Varje komponent + egen *.test.tsx; dessutom buttonClassName.ts och index.ts med egna *.test.ts (1.9, D78, D79)
+│     │  ├─ ui/                Komponentbiblioteket (avsnitt 6). Varje komponent + egen *.test.tsx; dessutom buttonClassName.ts och index.ts med egna *.test.ts (1.9, D78, D79) och toastContext.ts med toastContext.test.ts (1.11, D85)
 │     │  ├─ brand/Logo.tsx     Logotypen som SVG (1.8)
 │     │  ├─ brand/Logo.test.tsx  Renderingstest för Logo (1.8, jsdom)
-│     │  ├─ icons/             Egenritade ikoner som TSX (steg, chevron, stäng, paus, spela)
+│     │  ├─ icons/             Egenritade ikoner som TSX (steg, chevron, stäng, paus, spela), en fil och en *.test.tsx per ikon; ChevronDownIcon.tsx och CloseIcon.tsx i 1.11 (6.8, D85)
 │     │  ├─ media/ResponsiveImage.tsx   <picture> med AVIF/WebP/JPEG och srcset
 │     │  └─ layout/
 │     │     ├─ SiteHeader.tsx  Logotyp + hoppa-till-innehåll-länk
@@ -191,7 +191,7 @@ Regler för strukturen:
 | Tailwind CSS 4 via `@tailwindcss/vite`; tokens i ett `@theme`-block i `web/src/styles/tokens.css` | Specen kräver tokens "i Tailwind-konfigen". I Tailwind 4 *är* `@theme` konfigurationen; ingen `tailwind.config.js` behövs. | Tailwind 3 med `tailwind.config.ts` (äldre major). PostCSS-uppsättning. |
 | React Router (≥ 7), `createBrowserRouter` | Specen. Fas 1 behöver riktiga sidor för integritetspolicy, demo-platshållare och 404, eftersom footerns länkar ska gå till sidor som finns. | Egen routing, flersides-Vite. |
 | TanStack Query: **installeras inte i Fas 1** | Landningssidan gör inga API-anrop. Installeras i den fas där första anropet görs. | Installera nu "för framtiden". |
-| Framer Motion: **installeras inte i Fas 1** | Animationerna i Fas 1 (toast in/ut, skeleton-puls) klaras med CSS och `motion-safe:`/`motion-reduce:`. När biblioteket behövs installeras paketet `motion` (det nya namnet på Framer Motion, import från `motion/react`). | Installera nu. |
+| Framer Motion: **installeras inte i Fas 1** | Animationerna i Fas 1 (skeleton-puls, accordionpilens rotation; toasten har ingen animation, D85) klaras med CSS och `motion-safe:`/`motion-reduce:`. När biblioteket behövs installeras paketet `motion` (det nya namnet på Framer Motion, import från `motion/react`). | Installera nu. |
 | ESLint (flat config) `eslint` och `@eslint/js` **9.39.5** (D39) med `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `eslint-plugin-jsx-a11y`, `globals`, `eslint-config-prettier` | Vites mall + jsx-a11y, som fångar saknad alt-text, felaktiga ARIA-attribut och fokusfel redan i lint. Specen kräver WCAG AA. | Ingen a11y-lint (fel hittas först i Lighthouse). |
 | Prettier 3 | Formatering, kontrolleras i CI med `--check`. | - |
 | Vitest + `jsdom` + `@testing-library/react` + `@testing-library/dom` + `@testing-library/user-event` + `@testing-library/jest-dom` | Specen. | Jest. |
@@ -1015,7 +1015,9 @@ innehålla `@theme`.
 }
 ```
 
-`web/src/styles/index.css` (ändrad), hela innehållet ordagrant:
+`web/src/styles/index.css` (ändrad), hela innehållet ordagrant efter 1.7.
+1.11 lägger till tre rader `@source not`; innehållet efter 1.11 står i 6.8,
+"Tailwinds källor" (D85):
 
 ```css
 @import 'tailwindcss';
@@ -1657,8 +1659,13 @@ mutationerna. Allt körs i Git Bash.
     `src/components/ui/Skeleton.tsx` och
     `src/components/ui/EmptyState.tsx`, alltså `N=4`. `ui/index.ts` är
     bara omexporter och prövas av `ui/index.test.ts` (D84).
-  - 1.11: komponentfilerna i uppgiftens rad i avsnitt 11 och ikonfilerna.
-    Ändras `ui/index.ts` gäller samma undantag.
+  - 1.11: `src/components/ui/Toast.tsx`,
+    `src/components/ui/toastContext.ts`, `src/components/ui/Accordion.tsx`,
+    `src/components/icons/ChevronDownIcon.tsx` och
+    `src/components/icons/CloseIcon.tsx`, alltså `N=5` (D85). `ui/index.ts`
+    är bara omexporter och prövas av `ui/index.test.ts`.
+    `EmptyState.test.tsx` och `styles/index.css` ändras också, men är en
+    testfil respektive CSS och ingår inte.
 - Mutationer: i en kopia av `web/` under `.scratch/<U>/`, en i taget mot en
   ren kopia, med skriptet `.scratch/<U>/mutate.mjs`. Alla punkter under
   "Krav på skriptet och loggen" i "Mutationerna i 1.8" gäller, med de här
@@ -1700,10 +1707,23 @@ mutationerna. Allt körs i Git Bash.
      D-beslut pekar ut (fokusfärg, `not-disabled:`, `disabled:`,
      `motion-safe:`). Pekar inget D-beslut ut en klass, ersätts strängen
      med en annan posts sträng i samma tabell. En ensam konstant utan
-     utpekad klass får i stället sin första klass borttagen (D84). Klasssträngar direkt i JSX eller i ett villkor räknas
-     inte här; de prövas av regel 1. Skäl: testerna jämför hela
-     klasslistan som literal, så en ändrad klass i en sträng fälls på samma
-     sätt som vilken annan klass som helst i den;
+     utpekad klass får i stället sin första klass borttagen (D84). Från
+     1.11 (D85) räknas också en klasssträng direkt i JSX
+     (`className="…"`) och en strängliteral som argument till `cn(…)` som
+     en post, också när elementet står i en gren av ett villkor. För en
+     sådan sträng tar mutationen bort en klass i den här ordningen: en
+     klass med prefixet `motion-safe:` byts mot klassen utan prefix; annars
+     tas en `outline-*`-färg bort, annars en `text-*`-färg, annars en
+     `bg-*`-färg (klasser som bär ett par i 4.2); har strängen ingen av dem
+     tas första klassen bort. För konstanter och tabellposter gäller
+     fortfarande meningarna ovan, och D85 pekar ut fokusringarna
+     `outline-current` i `TOAST_CLOSE` och `outline-primary-900` i
+     `ACCORDION_BUTTON`. En sträng som själv är ett led eller en gren i ett villkor (som
+     `open && 'rotate-180'`) prövas fortfarande av regel 1. Skäl: testerna
+     jämför hela klasslistan som literal, så en ändrad klass i en sträng
+     fälls på samma sätt som vilken annan klass som helst i den. I 1.9 och
+     1.10 räknades strängar direkt i JSX inte, och då prövades inte
+     EmptyStates klasser (LARDOMAR 2026-11-23, P5, 1.10);
   4. varje anrop av `buttonClassName` (eller motsvarande klassfunktion) i
      en komponent: argumenten tas bort (`{}`) eller anropets resultat tas
      bort ur `cn(...)`;
@@ -1739,9 +1759,11 @@ mutationerna. Allt körs i Git Bash.
   skriptet kontrollerar fallen mot filen. I alla tre uppgifterna läser
   byggaren dessutom diffen (`git diff <föregående uppgifts sista commit>
   <k> -- <filerna i K29-urvalet> web/src/components/ui/index.ts`, utan
-  testfiler; för 1.9 var basen 1.8:s sista commit 4759111, och för 1.10
-  är den 1.9:s sista kodcommit 8b733b4). För 1.10 står listan i förväg i
-  "Mutationerna i 1.10" nedan (D84), så byggaren skriver ingen egen lista.
+  testfiler; för 1.9 var basen 1.8:s sista commit 4759111, för 1.10 var
+  den 1.9:s sista kodcommit 8b733b4, och för 1.11 är den 1.10:s sista
+  kodcommit cb73c11). För 1.10 och 1.11 står listan i förväg i
+  "Mutationerna i 1.10" och "Mutationerna i 1.11" nedan (D84, D85), så
+  byggaren skriver ingen egen lista.
   Har detektorn en träff som listan inte täcker, lämnas den till
   arkitekten. I början av
   loggen skriver skriptet en avstämningsrad per träff för varje regel 1–9
@@ -1765,7 +1787,9 @@ mutationerna. Allt körs i Git Bash.
   lista, och arkitekten för in dem tillsammans med listan före körningen.
 
   Detektorn i skriptet ger en träff per regel enligt texten ovan:
-  - regel 3: en träff per konstant och per tabellpost, inte en per tabell;
+  - regel 3: en träff per konstant och per tabellpost, inte en per tabell,
+    och från 1.11 en träff per `className="…"` och per strängliteral i
+    `cn(…)` som inte själv är ett led eller en gren i ett villkor (D85);
   - regel 4: en träff per anrop;
   - regel 5: en träff per attribut;
   - regel 6: en träff per `cn(…, className)` och per `{...rest}` före ett
@@ -1797,10 +1821,32 @@ mutationerna. Allt körs i Git Bash.
   |----|---------|----------|------|
   | `css-motion` | `web/` | `grep -oE 'prefers-reduced-motion: ?no-preference\)\{[^@]*motion-safe\\:animate-pulse[^{]*' dist/assets/*.css`, efter `k10` | minst en rad; EXIT=0 |
 
-  `css-motion` är skriven okörd. Ger den EXIT=1 efter en grön `k10` lämnas
-  det tillbaka till arkitekten med loggen, och klasserna ändras inte på
-  egen hand. Kommandot skickas till `logrun` oförändrat (`\\:` med två
-  bakstreck).
+  `css-motion` gav i 1.10 raden
+  `prefers-reduced-motion:no-preference){.motion-safe\:animate-pulse` och
+  `EXIT=0` (`css-motion-20261123T192540.log`, avsnitt 12). Kommandot
+  skickades till `logrun` oförändrat (`\\:` med två bakstreck).
+
+  Bara i 1.11 (D85):
+
+  | Id | Katalog | Kommando | Krav |
+  |----|---------|----------|------|
+  | `css-testklasser-fore` | `web/` | `timeout 600 npm run build && grep -oE '(^\|[{}])\.animate-pulse\{' dist/assets/*.css`, körd på cb73c11 innan `index.css` ändras | minst en rad som slutar med `.animate-pulse{`; EXIT=0 |
+  | `css-testklasser` | `web/` | `grep -oE '(^\|[{}])\.animate-pulse\{' dist/assets/*.css`, efter `k10` | ingen rad; EXIT=1 |
+  | `css-outline` | `web/` | `grep -oE '\.outline-current\{[^}]*\}' dist/assets/*.css`, efter `k10` | minst en rad som innehåller `currentcolor` eller `currentColor`; EXIT=0 |
+
+  `css-motion` från 1.10 körs också i 1.11, oförändrad, efter `k10`, och
+  visar att `@source not` inte tog bort `motion-safe:animate-pulse` från
+  `Skeleton.tsx`. `\|` i tabellen är tabellens escape för `|`; kommandot
+  har ett `|`.
+  `css-testklasser-fore` är beviset att mönstret hittar den fristående
+  regeln (granskaren såg `.animate-pulse{animation:var(--animate-pulse)}`
+  efter K10 på cb73c11). Den loggen har `HEAD: cb73c11…` och är undantagen
+  från kravet på samma `HEAD` som de andra loggarna. `css-testklasser` ska
+  ge EXIT=1 (grep hittade ingen rad); EXIT=2 betyder att filen saknas och
+  är ej klart. Alla tre är skrivna okörda. Ger `css-testklasser-fore`
+  EXIT=1, eller `css-testklasser` eller `css-outline` något annat än
+  kravet, lämnas det tillbaka till arkitekten med loggen, och klasserna
+  och `index.css` ändras inte på egen hand.
 
   `css-hover` gav i 1.9 raden
   `.not-disabled\:hover\:bg-primary-800:not(:disabled):hover` och `EXIT=0`
@@ -2015,6 +2061,114 @@ Regel 6 ger ingen träff för `{ ...rest, className: … }` i Card eller
 ur props. Regel 4 ger inga träffar i 1.10, eftersom ingen komponent anropar
 en klassfunktion. `Record`-uppslagen (`CARD_VARIANT_CLASSES[variant]` och
 liknande) är inga villkor och ger inga träffar för regel 1.
+
+**Mutationerna i 1.11 (D79, D82-D85).** Skriptet är `.scratch/1.11/mutate.mjs`,
+en kopia av 1.10:s skript med listan nedan. Kraven är desamma som för 1.10,
+med diffbasen cb73c11 och regel 3 enligt D85 (strängar direkt i JSX räknas).
+Detektorn för regel 9 ger en träff per `||`, också när ledet är booleskt.
+De träffarna står i "Undantag i 1.11". Testnamnen står i 6.6–6.8
+(`index.test.ts` i 6.8, "`ui/index.ts` efter 1.11"). Posterna W71–W73 gäller `EmptyState.tsx`, som
+inte finns i diffen. De är `(extra)` och ger ingen `REGEL`-rad.
+
+| Id | Fil | Mutation (regel) | Körs med | Fall |
+|----|-----|------------------|----------|------|
+| W1 | `toastContext.ts` | `if (api === null)` -> `if (false)` (1) | vitest | `utanför ToastProvider kastar` |
+| W2 | `Toast.tsx` | `variant = 'info'` -> `variant = 'success'` (2) | vitest | `standardvärden ger variant info` |
+| W3 | `Toast.tsx` | `durationMs = variant === 'error' ? 0 : 5000` -> `durationMs = 1000` (2) | vitest | `stängs efter 5000 ms som standard` |
+| W4 | `Toast.tsx` | villkoret `variant === 'error'` i standardvärdet -> `false` (1) | vitest | `error stängs inte av sig själv` |
+| W5 | `Toast.tsx` | falska grenen `5000` i standardvärdet -> `0` (1) | vitest | `stängs efter 5000 ms som standard` |
+| W6 | `Toast.tsx` | `title.trim() === ''` -> `false` (9) | vitest | `tom title kastar` |
+| W7 | `Toast.tsx` | `title.trim()` -> `title` (extra) | vitest | `title med bara mellanslag kastar` |
+| W8 | `Toast.tsx` | if-villkoret `!Number.isInteger(durationMs) \|\| durationMs < 0` -> `false` (1) | vitest | `durationMs 1.5 kastar` |
+| W9 | `Toast.tsx` | vänstra ledet `!Number.isInteger(durationMs)` -> `false` (1) | vitest | `durationMs 1.5 kastar` |
+| W10 | `Toast.tsx` | högra ledet `durationMs < 0` -> `false` (1) | vitest | `durationMs -1 kastar` |
+| W11 | `Toast.tsx` | `durationMs < 0` -> `durationMs <= 0` (extra) | vitest | `durationMs 0 stänger aldrig` |
+| W12 | `Toast.tsx` | `entry.id !== id` -> `false` (extra) | vitest | `stänger bara sin egen notis` |
+| W13 | `Toast.tsx` | raden `regionRef.current!.focus();` tas bort (extra) | vitest | `fokus flyttas till Notiser` |
+| W14 | `Toast.tsx` | `tabIndex={-1}` tas bort (extra) | vitest | `fokus flyttas till Notiser` |
+| W15 | `Toast.tsx` | `aria-label="Notiser"` tas bort (5) | vitest | `behållarna finns före första notisen` |
+| W16 | `Toast.tsx` | `role="status"` tas bort (5) | vitest | `behållarna finns före första notisen` |
+| W17 | `Toast.tsx` | `role="alert"` tas bort (5) | vitest | `behållarna finns före första notisen` |
+| W18 | `Toast.tsx` | `entry.variant !== 'error'` -> `true` (extra) | vitest | `error hamnar i alert` |
+| W19 | `Toast.tsx` | `entry.variant === 'error'` -> `false` (extra) | vitest | `error hamnar i alert` |
+| W20 | `Toast.tsx` | `entry.variant !== 'error'` -> `entry.variant === 'info'` (extra) | vitest | `success hamnar i status` |
+| W21 | `Toast.tsx` | vänstra ledet `hovered` i `hovered \|\| focused` -> `false` (1) | vitest | `pausar när pekaren` |
+| W22 | `Toast.tsx` | högra ledet `focused` i `hovered \|\| focused` -> `false` (1) | vitest | `pausar när fokus` |
+| W23 | `Toast.tsx` | if-villkoret `durationMs === 0 \|\| paused` -> `false` (1) | vitest | `durationMs 0 stänger aldrig` |
+| W24 | `Toast.tsx` | vänstra ledet `durationMs === 0` -> `false` (1) | vitest | `durationMs 0 stänger aldrig` |
+| W25 | `Toast.tsx` | högra ledet `paused` -> `false` (1) | vitest | `pausar när pekaren` |
+| W26 | `Toast.tsx` | `durationMs === 0` -> `durationMs < 2` (extra) | vitest | `durationMs 1 stänger efter 1 ms` |
+| W27 | `Toast.tsx` | `return () => clearTimeout(timer);` tas bort (extra) | vitest | `pausar när pekaren` |
+| W28 | `Toast.tsx` | `setHovered(false)` -> `setHovered(true)` (extra) | vitest | `fortsätter när pekaren lämnar` |
+| W29 | `Toast.tsx` | `setFocused(false)` -> `setFocused(true)` (extra) | vitest | `fortsätter när fokus lämnar` |
+| W30 | `Toast.tsx` | `if (event.key === 'Escape')` -> `if (false)` (1) | vitest | `Escape stänger` |
+| W31 | `Toast.tsx` | `if (event.key === 'Escape')` -> `if (true)` (extra, grannvärdet) | vitest | `annan tangent än Escape stänger inte` |
+| W32 | `Toast.tsx` | `aria-label="Stäng notis"` tas bort (5) | vitest | `stängknappen stänger med klick` |
+| W33 | `Toast.tsx` | villkoret `description ?` låses till `true ?` (1) | vitest | `utan beskrivning renderas bara rubriken` |
+| W34 | `Toast.tsx` | `description ?` -> `description !== undefined ?` (1, grannvärdet `''`) | vitest | `description=""` |
+| W35 | `Toast.tsx` | sanna grenen, beskrivningens `<p>`, -> `null` (1) | vitest | `visar rubrik och beskrivning` |
+| W36 | `Toast.tsx` | `pointer-events-none ` tas bort ur `TOAST_REGION` (3) | vitest | `regionen och behållarna har sina klasser` |
+| W37 | `Toast.tsx` | första klassen `flex ` tas bort ur `TOAST_STACK` (3) | vitest | `regionen och behållarna har sina klasser` |
+| W38 | `Toast.tsx` | `pointer-events-auto ` tas bort ur `TOAST_BASE` (3) | vitest | `variant info ger sina klasser` |
+| W39 | `Toast.tsx` | strängen för `info` ersätts med strängen för `success` (3) | vitest | `variant info ger sina klasser` |
+| W40 | `Toast.tsx` | strängen för `success` ersätts med strängen för `error` (3) | vitest | `variant success ger sina klasser` |
+| W41 | `Toast.tsx` | strängen för `error` ersätts med strängen för `info` (3) | vitest | `variant error ger sina klasser` |
+| W42 | `Toast.tsx` | ` outline-current` tas bort ur `TOAST_CLOSE` (3, D85) | vitest | `stängknapp har sina klasser` |
+| W43 | `Toast.tsx` | `className="flex-1"` -> `className=""` (3, D85) | vitest | `rubrik, beskrivning och stängknapp har sina klasser` |
+| W44 | `Toast.tsx` | `className="font-semibold"` -> `className=""` (3, D85) | vitest | `rubrik, beskrivning och stängknapp har sina klasser` |
+| W45 | `Toast.tsx` | `className="mt-1 text-sm"` -> `className="text-sm"` (3, D85) | vitest | `rubrik, beskrivning och stängknapp har sina klasser` |
+| W46 | `Accordion.tsx` | `if (next.has(index))` -> `if (false)` (1) | vitest | `klick öppnar och stänger` |
+| W47 | `Accordion.tsx` | vänstra ledet `open` i `open && 'rotate-180'` -> `true` (1) | vitest | `pilen roteras bara när panelen är öppen` |
+| W48 | `Accordion.tsx` | högra ledet `'rotate-180'` -> `''` (1) | vitest | `pilen roteras bara när panelen är öppen` |
+| W49 | `Accordion.tsx` | `item.title.trim() === ''` -> `false` (9) | vitest | `tom title kastar` |
+| W50 | `Accordion.tsx` | `item.title.trim()` -> `item.title` (extra) | vitest | `title med bara mellanslag kastar` |
+| W51 | `Accordion.tsx` | `` `h${headingLevel}` `` -> `'h3'` (extra) | vitest | `rubriknivå 2 ger h2` |
+| W52 | `Accordion.tsx` | `aria-expanded={open}` tas bort (5) | vitest | `standardläget är stängt` |
+| W53 | `Accordion.tsx` | `aria-controls={panelId}` tas bort (5) | vitest | `aria-controls pekar på panelen` |
+| W54 | `Accordion.tsx` | `id={panelId}` på panelen tas bort (5) | vitest | `aria-controls pekar på panelen` |
+| W55 | `Accordion.tsx` | `hidden={!open}` -> `hidden={false}` (extra) | vitest | `standardläget är stängt` |
+| W56 | `Accordion.tsx` | `hidden={!open}` -> `hidden={true}` (extra) | vitest | `klick öppnar och stänger` |
+| W57 | `Accordion.tsx` | `type="button"` tas bort (extra) | vitest | `knappen har typ button` |
+| W58 | `Accordion.tsx` | `` `${baseId}-panel-${index}` `` -> `` `accordion-panel-${index}` `` (extra) | vitest | `två listor får olika id` |
+| W59 | `Accordion.tsx` | `divide-y ` tas bort ur `ACCORDION_BASE` (3) | vitest | `omslag, knapp och panel har sina klasser` |
+| W60 | `Accordion.tsx` | ` outline-primary-900` tas bort ur `ACCORDION_BUTTON` (3, D85) | vitest | `omslag, knapp och panel har sina klasser` |
+| W61 | `Accordion.tsx` | `ACCORDION_PANEL = 'pb-5'` -> `ACCORDION_PANEL = ''` (3) | vitest | `omslag, knapp och panel har sina klasser` |
+| W62 | `Accordion.tsx` | `'shrink-0 motion-safe:transition-transform'` -> `'shrink-0 transition-transform'` (3, D85) | vitest | `pilen roteras bara när panelen är öppen` |
+| W63 | `ChevronDownIcon.tsx` | `aria-hidden="true"` tas bort (5) | vitest | `aria-hidden och focusable är satta` |
+| W64 | `ChevronDownIcon.tsx` | `className={className}` tas bort (extra) | vitest | `className hamnar på svg` |
+| W65 | `CloseIcon.tsx` | `aria-hidden="true"` tas bort (5) | vitest | `aria-hidden och focusable är satta` |
+| W66 | `index.ts` | `export { Accordion } from './Accordion';` tas bort (7) | vitest | `exporterar exakt` |
+| W67 | `index.ts` | `export type { AccordionItem, AccordionProps } from './Accordion';` tas bort (7) | tsc | `index.test.ts` |
+| W68 | `index.ts` | `export { ToastProvider } from './Toast';` tas bort (7) | vitest | `exporterar exakt` |
+| W69 | `index.ts` | `export { useToast } from './toastContext';` tas bort (7) | vitest | `exporterar exakt` |
+| W70 | `index.ts` | `export type { ToastApi, ToastOptions, ToastVariant } from './toastContext';` tas bort (7) | tsc | `index.test.ts` |
+| W71 | `EmptyState.tsx` | `"flex flex-col items-center` -> `"flex-col items-center` (extra, D85) | vitest | `omslag, rubrik och beskrivning har sina klasser` |
+| W72 | `EmptyState.tsx` | ` text-primary-900` tas bort ur rubrikens klasser (extra, D85) | vitest | `omslag, rubrik och beskrivning har sina klasser` |
+| W73 | `EmptyState.tsx` | ` text-neutral-600` tas bort ur beskrivningens klasser (extra, D85) | vitest | `omslag, rubrik och beskrivning har sina klasser` |
+
+`m` för 1.11 är antalet rader i tabellen, alltså m = 73 (≤ 119, D82).
+`\|\|` i tabellen är tabellens escape för `||`. Ankaret väljer byggaren så
+att det ger exakt en träff i filen, som i 1.9 och 1.10. W13 och W14 ger
+samma fall, och W23 och W24 likaså, men koden skiljer sig: W23 låser hela
+villkoret, W24 bara vänstra ledet.
+
+Undantag i 1.11 (D85). Detektorn skriver de här träffarna med
+`-> UNDANTAG (<skäl>)`:
+
+| Regel | Fil | Träff | Skäl |
+|-------|-----|-------|------|
+| 1 | `Toast.tsx` | sanna grenen `0` i `variant === 'error' ? 0 : 5000` | `dubblett W4`: grenen byts mot `5000`, och då får alla varianter 5000, som när villkoret låses till `false` |
+| 1 | `Toast.tsx` | if-villkoret `title.trim() === ''` | `dubblett W6`: att låsa villkoret till `false` är samma kod som W6 |
+| 9 | `Toast.tsx` | `\|\|` i `!Number.isInteger(durationMs) \|\| durationMs < 0` (`\|\|` -> `??`) | `dubblett W10`: vänstra ledet är alltid booleskt och aldrig `null`/`undefined`, så `??` ger alltid vänstra ledet, som när högra ledet låses till `false` |
+| 9 | `Toast.tsx` | `\|\|` i `hovered \|\| focused` (`\|\|` -> `??`) | `dubblett W22`: samma skäl |
+| 9 | `Toast.tsx` | `\|\|` i `durationMs === 0 \|\| paused` (`\|\|` -> `??`) | `dubblett W25`: samma skäl |
+| 1 | `Toast.tsx` | falska grenen `null` i `{description ? … : null}` | `dubblett W33`: `<p>` renderas alltid |
+| 1 | `Accordion.tsx` | if-villkoret `item.title.trim() === ''` | `dubblett W49`: att låsa villkoret till `false` är samma kod som W49 |
+
+Regel 4, 6 och 8 ger inga träffar i 1.11: ingen komponent anropar en
+klassfunktion, ingen tar `className` eller sprider `{...rest}`, och ingen
+tar `ref` (6.7, 6.8). `Record`-uppslaget `TOAST_VARIANT_CLASSES[variant]`
+och `hidden={!open}` är inga villkor enligt regel 1.
 
 **Kontrollen av skripten i 1.5** (arbetskatalog `web/`, Git Bash):
 - K26 `format` körs, och därefter ger K9 `format:check` EXIT=0.
@@ -3057,8 +3211,8 @@ const CARD_PADDING_CLASSES: Record<CardPadding, string> = {
 ```
 
 - `createElement` och inte en JSX-tagg med unionstyp, eftersom `ref` har
-  typen `Ref<HTMLElement>` och ska passa alla tre elementen. Ger `tsc` ändå
-  fel på anropet lämnas det till arkitekten med utdatan.
+  typen `Ref<HTMLElement>` och ska passa alla tre elementen. I 1.10 godtog
+  `tsc -b` anropet (`k10-20261123T192536.log`, EXIT=0, avsnitt 12).
 - Inga sträng-props som avgör något. `className=""` försvinner i `cn`.
 - Ingen ARIA. Anroparen ger `aria-labelledby` och liknande, och de följer
   med i `{...rest}`.
@@ -3182,8 +3336,10 @@ const Heading = `h${headingLevel}` as const;
 </div>
 ```
 
-- Klasserna står direkt i JSX och prövas inte per sträng (regel 3 gäller
-  bara konstanter och tabellposter).
+- Klasserna står direkt i JSX. I 1.10 prövades de inte (regel 3 gällde då
+  bara konstanter och tabellposter, LARDOMAR 2026-11-23, P5, 1.10). I 1.11
+  får `EmptyState.test.tsx` testet för klasserna nedan, och W71–W73 prövar
+  det (D85). `EmptyState.tsx` ändras inte.
 - Kontrast: rubriken T1 och beskrivningen T3.
 - Tomma strängar (D84):
   - `title` som är tom eller bara har blanktecken kastar
@@ -3205,67 +3361,492 @@ const Heading = `h${headingLevel}` as const;
   - `description="" renderas inte`: omslaget har bara rubriken;
   - `tom title kastar` (`title=""`) och `title med bara mellanslag kastar`
     (`title="   "`), båda med hela meddelandet.
+  - Tillagt i 1.11 (D85): `omslag, rubrik och beskrivning har sina klasser`.
+    Med `description` jämförs klasslistorna som mängder med literalerna
+    `['flex', 'flex-col', 'gap-4', 'items-center', 'py-16', 'text-center']`
+    för omslaget, `['font-heading', 'font-semibold', 'text-3xl', 'text-primary-900']`
+    för rubriken och `['max-w-prose', 'text-neutral-600']` för `<p>`.
 
-### 6.7 Toast (`Toast.tsx`) - 1.11
+### 6.7 Toast (`Toast.tsx`, `toastContext.ts`) - 1.11
+
+Gemensamt för 1.11 (D85), utöver det som 6.3 säger för 1.10 och som
+gäller här också (ordagranna klasser, mängdjämförelse mot literaler,
+testnamn med fallsträngarna i "Mutationerna i 1.11", tystad
+`console.error` när `render` kastar):
+- Ingen komponent i 1.11 tar `ref`, `className` eller spridda
+  HTML-attribut. `ToastProvider` och `Accordion` exponerar inget element som
+  anroparen behöver, och ingen anropare i Fas 1 behöver en egen klass
+  (avsnitt 6, inledningen: `ref` gäller komponenter som exponerar ett
+  DOM-element).
+- Ingen in- eller ut-animation. Den enda rörelsen är accordionpilens
+  rotation, bakom `motion-safe:`.
+- Tester med tid använder `vi.useFakeTimers()` i `beforeEach` och
+  `vi.useRealTimers()` i `afterEach`, `userEvent.setup({ advanceTimers: vi.advanceTimersByTime })`,
+  och flyttar klockan med `act(() => { vi.advanceTimersByTime(<ms>); })`.
+
+`toastContext.ts` innehåller kontexten och kroken. Skäl som för
+`buttonClassName.ts` (D78): `react-refresh/only-export-components` varnar för
+en `.tsx` som exporterar en krok, och K8 har `--max-warnings 0`.
 
 ```ts
+// web/src/components/ui/toastContext.ts
+import { createContext, useContext } from 'react';
+
 export type ToastVariant = 'info' | 'success' | 'error';
 export interface ToastOptions {
-  title: string;                 // obligatorisk
-  description?: string;
-  variant?: ToastVariant;        // standard 'info'
-  durationMs?: number;           // standard 5000; 0 = stängs bara manuellt
+  title: string;            // obligatorisk; tom eller bara blanktecken kastar
+  description?: string;     // '' räknas som ingen
+  variant?: ToastVariant;   // standard 'info'
+  durationMs?: number;      // standard 0 för 'error', annars 5000; 0 = stängs bara manuellt
 }
+export interface ToastApi {
+  show(options: ToastOptions): string;   // returnerar 'toast-<n>', n = 1, 2, … per provider
+  dismiss(id: string): void;             // okänt id gör ingenting; flyttar aldrig fokus
+}
+export const ToastContext = createContext<ToastApi | null>(null);
+export function useToast(): ToastApi;
+//   const api = useContext(ToastContext);
+//   if (api === null) throw new Error('useToast måste användas inom ToastProvider.');
+//   return api;
+
+// web/src/components/ui/Toast.tsx
 export function ToastProvider(props: { children: React.ReactNode }): JSX.Element;
-export function useToast(): {
-  show(options: ToastOptions): string;   // returnerar toastens id
-  dismiss(id: string): void;
-};
 ```
 
-- `useToast` utanför `ToastProvider` kastar `Error('useToast måste användas inom ToastProvider')`.
-- Providern renderar alltid (även tom) en `<section aria-label="Notiser">` med dessa
-  levande behållare: `role="status"` (`aria-live="polite"`) för `info` och
-  `success`, `role="alert"` för `error`. Behållarna finns i DOM innan första
-  toasten, annars annonseras den inte.
-- Varje toast har en stängknapp `<button aria-label="Stäng notis">`. Fokus flyttas
-  aldrig till en toast. `Escape` när fokus är inne i en toast stänger den.
-  Tidtagningen pausas när pekaren är över toasten eller fokus är i den.
-- In/ut-animation bara med `motion-safe:`.
-- Färger: info T17, success T16, error T15. `rounded-lg shadow-lg`.
+Fel, ordagrant:
+
+| Var | Villkor | Fel |
+|-----|---------|-----|
+| `useToast` | anropad utanför `ToastProvider` | `new Error('useToast måste användas inom ToastProvider.')` |
+| `show` | `title.trim() === ''` | `new Error('Toast: title får inte vara tom.')` |
+| `show` | `!Number.isInteger(durationMs) \|\| durationMs < 0` (efter standardvärdet) | `new Error('Toast: durationMs måste vara ett heltal som är 0 eller större.')` |
+
+Tomma strängar och gränser: `title` `''` eller bara blanktecken kastar;
+`description=""` ger ingen `<p>`; `durationMs` `0` stänger aldrig av sig
+själv, `1` stänger efter 1 ms, `-1`, `1.5`, `NaN` och `Infinity` kastar.
+`dismiss('')` och `dismiss` med okänt id gör ingenting.
+
+`Toast.tsx`, struktur och uttryck ordagrant (radbrytningar och indrag är
+Prettiers):
+
+```tsx
+interface ToastEntry {
+  id: string;
+  title: string;
+  description?: string;
+  variant: ToastVariant;
+  durationMs: number;
+}
+
+const TOAST_REGION =
+  'pointer-events-none fixed inset-x-4 bottom-4 z-50 flex flex-col items-end gap-2 outline-none';
+const TOAST_STACK = 'flex flex-col items-end gap-2';
+const TOAST_BASE =
+  'pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-lg p-4 shadow-lg';
+const TOAST_VARIANT_CLASSES: Record<ToastVariant, string> = {
+  info: 'bg-white text-primary-900',
+  success: 'bg-success-100 text-success-700',
+  error: 'bg-danger-100 text-danger-700',
+};
+const TOAST_CLOSE =
+  'shrink-0 rounded-sm p-1 outline-current focus-visible:outline-2 focus-visible:outline-offset-2';
+
+export function ToastProvider({ children }) {
+  const [toasts, setToasts] = useState<readonly ToastEntry[]>([]);
+  const nextId = useRef(0);
+  const regionRef = useRef<HTMLElement>(null);
+
+  const dismiss = useCallback((id: string): void => {
+    setToasts((current) => current.filter((entry) => entry.id !== id));
+  }, []);
+
+  const close = useCallback((id: string): void => {
+    dismiss(id);
+    regionRef.current!.focus();
+  }, [dismiss]);
+
+  const show = useCallback(({ title, description, variant = 'info', durationMs = variant === 'error' ? 0 : 5000 }: ToastOptions): string => {
+    if (title.trim() === '') throw new Error('Toast: title får inte vara tom.');
+    if (!Number.isInteger(durationMs) || durationMs < 0)
+      throw new Error('Toast: durationMs måste vara ett heltal som är 0 eller större.');
+    nextId.current += 1;
+    const id = `toast-${nextId.current}`;
+    setToasts((current) => [...current, { id, title, description, variant, durationMs }]);
+    return id;
+  }, []);
+
+  const api = useMemo<ToastApi>(() => ({ show, dismiss }), [show, dismiss]);
+
+  return (
+    <ToastContext value={api}>
+      {children}
+      <section ref={regionRef} tabIndex={-1} aria-label="Notiser" className={TOAST_REGION}>
+        <div role="status" className={TOAST_STACK}>
+          {toasts.filter((entry) => entry.variant !== 'error').map((entry) => (
+            <ToastItem key={entry.id} toast={entry} onDismiss={dismiss} onClose={close} />
+          ))}
+        </div>
+        <div role="alert" className={TOAST_STACK}>
+          {toasts.filter((entry) => entry.variant === 'error').map((entry) => (
+            <ToastItem key={entry.id} toast={entry} onDismiss={dismiss} onClose={close} />
+          ))}
+        </div>
+      </section>
+    </ToastContext>
+  );
+}
+
+function ToastItem({ toast, onDismiss, onClose }: {
+  toast: ToastEntry;
+  onDismiss: (id: string) => void;   // timern: flyttar inte fokus
+  onClose: (id: string) => void;     // knappen och Escape: fokus till regionen
+}) {
+  const { id, title, description, variant, durationMs } = toast;
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const paused = hovered || focused;
+
+  useEffect(() => {
+    if (durationMs === 0 || paused) return;
+    const timer = setTimeout(() => onDismiss(id), durationMs);
+    return () => clearTimeout(timer);
+  }, [id, durationMs, paused, onDismiss]);
+
+  return (
+    <div
+      className={cn(TOAST_BASE, TOAST_VARIANT_CLASSES[variant])}
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+    >
+      <div className="flex-1">
+        <p className="font-semibold">{title}</p>
+        {description ? <p className="mt-1 text-sm">{description}</p> : null}
+      </div>
+      <button
+        type="button"
+        aria-label="Stäng notis"
+        className={TOAST_CLOSE}
+        onClick={() => onClose(id)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            onClose(id);
+          }
+        }}
+        onFocus={() => setFocused(true)}
+        onBlur={() => setFocused(false)}
+      >
+        <CloseIcon />
+      </button>
+    </div>
+  );
+}
+```
+
+- Typerna i parameterlistorna skrivs ut som ovan; `ToastProvider` har
+  typen i signaturen ovan och returtypen `React.JSX.Element`, som de andra
+  komponenterna. `ToastItem` exporteras inte.
+- ARIA (D85): `<section aria-label="Notiser">` och de två levande
+  behållarna (`role="status"`, implicit `aria-live="polite"`, för `info`
+  och `success`; `role="alert"`, implicit `aria-live="assertive"`, för
+  `error`) finns i DOM från första renderingen, före första notisen.
+  Annars annonseras inte den första. Fokus flyttas aldrig till en notis när
+  den visas.
+- Tangentbord och fokus: stängknappen nås med Tab och aktiveras med Enter
+  och mellanslag (inbyggt i `<button>`). Escape när knappen har fokus
+  stänger notisen. Knappen är det enda fokuserbara elementet i en notis,
+  så Escape-hanteraren sitter på den (`jsx-a11y/no-static-element-interactions`
+  i `strict` förbjuder `onKeyDown`, `onFocus` och `onMouseEnter` på en
+  `<div>`; `onPointerEnter` ingår inte i regelns lista). När notisen
+  stängs med knappen eller Escape flyttas fokus till regionen, som har
+  `tabIndex={-1}`, så att fokus inte hamnar på `<body>`. Timern och
+  `dismiss` flyttar aldrig fokus.
+- Timer: pausas medan pekaren är över notisen eller knappen har fokus, och
+  startar om med hela `durationMs` när båda har upphört. En ny notis
+  startar inte om tiden för en äldre (`dismiss` är stabil genom
+  `useCallback`).
+- Kontrast: info T17, success T16, error T15. Fokusringen
+  (`outline-current`) har textens färg: primary-900 mot white, success-700
+  mot success-100 och danger-700 mot danger-100, alla över 3:1 (T17, T16,
+  T15 i 4.2 är ≥ 4,5). `css-outline` (5.1) visar att klassen finns i den
+  byggda CSS:en.
 - **Ingen anropare i `src/` sedan P5 - behålls därför att specen (avsnitt 6)
   kräver toasts i komponentbiblioteket; första anropare blir inloggningen i
   Fas 3.** `ToastProvider` monteras inte i `App.tsx` i Fas 1.
-- Tester (med falska timers): rätt behållare per variant, att texten hamnar i
-  behållaren, stängning med knapp, Tab och Enter, och Escape, automatisk
-  stängning efter `durationMs`, `0` stänger aldrig, paus vid fokus, felet utanför
-  provider.
 
-### 6.8 Accordion (`Accordion.tsx`) - 1.11
+Tester. Notiserna skapas med `renderHook(() => useToast(), { wrapper: ToastProvider })`
+och `act(() => { result.current.show({ … }); })`, så att testfilen inte
+tilldelar variabler under rendering. "Notisens element" är
+`screen.getByText('<titel>').parentElement!.parentElement!`. Titlarna och
+beskrivningarna skiljer sig åt i varje test (`'Sparat'`,
+`'Bokningen är sparad.'`, `'Något gick fel'`).
+
+`toastContext.test.ts`:
+- `useToast utanför ToastProvider kastar`: `renderHook(() => useToast())`
+  kastar `new Error('useToast måste användas inom ToastProvider.')`.
+- `useToast inom ToastProvider ger show och dismiss`: båda är funktioner.
+
+`Toast.test.tsx`, namnen ordagrant:
+- `behållarna finns före första notisen`: utan `show` finns
+  `getByRole('region', { name: 'Notiser' })`, `getByRole('status')` och
+  `getByRole('alert')`, och båda behållarna är tomma.
+- `info hamnar i status`, `success hamnar i status` och
+  `error hamnar i alert och inte i status` (`within`).
+- `standardvärden ger variant info`: utan `variant` har notisens element
+  klasserna för `info`.
+- `variant info ger sina klasser`, `variant success ger sina klasser` och
+  `variant error ger sina klasser`: `TOAST_BASE` plus variantens sträng.
+- `regionen och behållarna har sina klasser`.
+- `rubrik, beskrivning och stängknapp har sina klasser`: omslaget kring
+  texten `['flex-1']`, rubriken `['font-semibold']`, beskrivningen
+  `['mt-1', 'text-sm']` och knappen `TOAST_CLOSE`.
+- `visar rubrik och beskrivning`; `utan beskrivning renderas bara rubriken`
+  (omslaget kring texten har exakt ett barn); `description="" renderas inte`
+  (samma krav med `description: ''`).
+- `id är unikt per notis`: två `show` ger `['toast-1', 'toast-2']`.
+- `tom title kastar` och `title med bara mellanslag kastar`;
+  `durationMs 1.5 kastar` och `durationMs -1 kastar`, alla med hela
+  meddelandet.
+- `stängs efter 5000 ms som standard`: kvar efter 4999 ms, borta efter
+  ytterligare 1 ms.
+- `error stängs inte av sig själv` och `durationMs 0 stänger aldrig`: kvar
+  efter 60000 ms.
+- `durationMs 1 stänger efter 1 ms`: kvar efter 0 ms, borta efter 1 ms.
+- `en ny notis startar inte om tiden för en äldre`: A visas, 3000 ms, B
+  visas, 2000 ms; A är borta och B kvar.
+- `stängknappen stänger med klick`: `getByRole('button', { name: 'Stäng notis' })`.
+- `Tab och Enter stänger`: efter `user.tab()` har knappen fokus, och
+  `{Enter}` stänger.
+- `Escape stänger` och `annan tangent än Escape stänger inte` (`a`).
+- `fokus flyttas till Notiser när notisen stängs`: efter Escape har
+  regionen fokus.
+- `dismiss stänger utan att flytta fokus`: efter `dismiss(id)` är notisen
+  borta och regionen har inte fokus.
+- `stänger bara sin egen notis`: två notiser, den förstas knapp; den andra
+  är kvar.
+- `pausar när pekaren är över notisen` (`user.hover`, kvar efter 10000 ms)
+  och `fortsätter när pekaren lämnar notisen` (`user.unhover`, borta efter
+  5000 ms).
+- `pausar när fokus är i notisen` (`user.tab()`, kvar efter 10000 ms) och
+  `fortsätter när fokus lämnar notisen` (`act(() => { knapp.blur(); })`,
+  borta efter 5000 ms).
+
+Ger `user.hover` ingen `pointerenter` i jsdom, eller ger K8 ett fel från
+`jsx-a11y` för strukturen ovan, lämnas det tillbaka till arkitekten med
+utdatan. Strukturen ändras inte på egen hand.
+
+### 6.8 Accordion (`Accordion.tsx`) och ikonerna - 1.11
 
 ```ts
+// web/src/components/ui/Accordion.tsx
 export interface AccordionItem {
-  id: string;                    // ASCII, unikt inom listan
-  title: string;
+  id: string;                    // React-nyckel, unik inom listan; används inte i DOM
+  title: string;                 // tom eller bara blanktecken kastar
   content: React.ReactNode;
 }
 export interface AccordionProps {
   items: readonly AccordionItem[];
-  headingLevel: 2 | 3 | 4;       // obligatorisk
-  allowMultiple?: boolean;       // standard true
-  defaultOpenIds?: readonly string[];  // standard []
+  headingLevel: 2 | 3 | 4;       // obligatorisk, inget standardvärde
 }
 export function Accordion(props: AccordionProps): JSX.Element;
+//   parameterlistan: { items, headingLevel }
 ```
 
-WAI-ARIA-mönstret Accordion: varje rubrik `<hN>` innehåller en `<button>` med
-`aria-expanded` och `aria-controls`; panelen har `role="region"`,
-`aria-labelledby` = knappens id och attributet `hidden` när den är stängd.
-Tangentbord: Enter och mellanslag växlar; Pil ned/upp flyttar fokus till
-nästa/föregående rubrikknapp (med varv runt); Home/End till första/sista.
-Chevron-ikonen roterar med `motion-safe:transition-transform`.
-Tester: alla tangenter ovan, ARIA-attributen i öppet och stängt läge,
-`allowMultiple={false}` stänger den tidigare öppna, `defaultOpenIds`.
+Struktur och uttryck ordagrant (radbrytningar och indrag är Prettiers):
+
+```tsx
+const ACCORDION_BASE = 'divide-y divide-neutral-300 border-y border-neutral-300';
+const ACCORDION_BUTTON =
+  'flex w-full items-center justify-between gap-4 py-5 text-left font-heading text-xl font-semibold text-primary-900 outline-primary-900 focus-visible:outline-2 focus-visible:outline-offset-2';
+const ACCORDION_PANEL = 'pb-5';
+
+const baseId = useId();
+const [openIndexes, setOpenIndexes] = useState<ReadonlySet<number>>(() => new Set());
+const Heading = `h${headingLevel}` as const;
+
+function toggle(index: number): void {
+  setOpenIndexes((current) => {
+    const next = new Set(current);
+    if (next.has(index)) {
+      next.delete(index);
+    } else {
+      next.add(index);
+    }
+    return next;
+  });
+}
+
+<div className={ACCORDION_BASE}>
+  {items.map((item, index) => {
+    if (item.title.trim() === '')
+      throw new Error('Accordion: title får inte vara tom.');
+    const open = openIndexes.has(index);
+    const panelId = `${baseId}-panel-${index}`;
+    return (
+      <div key={item.id}>
+        <Heading>
+          <button
+            type="button"
+            aria-expanded={open}
+            aria-controls={panelId}
+            className={ACCORDION_BUTTON}
+            onClick={() => toggle(index)}
+          >
+            <span>{item.title}</span>
+            <ChevronDownIcon
+              className={cn('shrink-0 motion-safe:transition-transform', open && 'rotate-180')}
+            />
+          </button>
+        </Heading>
+        <div id={panelId} hidden={!open} className={ACCORDION_PANEL}>
+          {item.content}
+        </div>
+      </div>
+    );
+  })}
+</div>
+```
+
+| Villkor | Fel, ordagrant |
+|---------|----------------|
+| `item.title.trim() === ''` | `new Error('Accordion: title får inte vara tom.')` |
+
+Beslut (D85), proportionerligt efter WAI-ARIA APG:s mönster Accordion och
+användningen i 7.7 (FAQ med nio frågor, `headingLevel={3}`, alla stängda
+från början):
+- Varje rubrik `<hN>` innehåller bara en `<button>` med `aria-expanded`
+  (`"true"`/`"false"`) och `aria-controls` = panelens `id`. Panelen har
+  attributet `hidden` när den är stängd.
+- Panelen har **ingen** `role="region"` och inget `aria-labelledby`, och
+  knappen därför inget `id`. APG avråder från `region` när fler än ungefär
+  sex paneler kan vara öppna samtidigt, och FAQ:n har nio.
+- Tangentbord: Tab och Shift+Tab mellan knapparna, Enter och mellanslag
+  växlar (inbyggt i `<button>`). Pil upp/ned och Home/End byggs inte; APG
+  anger dem som valfria, och FAQ:n behöver dem inte.
+- Flera paneler kan vara öppna samtidigt, och alla är stängda från början.
+  `allowMultiple` och `defaultOpenIds` utgår, eftersom ingen anropare i
+  Fas 1 använder dem.
+- Tillståndet och `id` bygger på index och `useId()`, inte på `item.id`,
+  så att `item.id` bara är nyckeln och aldrig hamnar i ett `id`-attribut.
+  Två `Accordion` på samma sida får olika `id`.
+- Tomma strängar: `title` `''` eller bara blanktecken kastar, eftersom
+  knappen då saknar namn. `item.id` kontrolleras inte; dubbletter ger
+  Reacts varning om nycklar. `content` `''` ger en tom panel.
+- Kontrast: knapptexten T1 (sidans botten), fokusringen N3, panelens text
+  ärver `primary-900` (T1). `neutral-300` är dekorativa avdelare (4.1).
+
+Tester i `Accordion.test.tsx`, med
+`[{ id: 'forsta', title: 'Första frågan', content: 'Första svaret' }, { id: 'andra', title: 'Andra frågan', content: 'Andra svaret' }]`
+och `headingLevel={3}` om inget annat sägs, namnen ordagrant:
+- `standardläget är stängt`: båda knapparna har `aria-expanded="false"`,
+  och `getByText('Första svaret')` är `not.toBeVisible()`.
+- `klick öppnar och stänger`: första klicket ger `aria-expanded="true"` och
+  synlig panel, andra klicket stänger igen.
+- `Enter växlar` och `mellanslag växlar`: efter `user.tab()` har första
+  knappen fokus, och `{Enter}` respektive `' '` öppnar panelen.
+- `Tab går till nästa rubrikknapp`: två `user.tab()` ger fokus på andra
+  knappen.
+- `flera kan vara öppna samtidigt`: båda öppnas, båda har `"true"`.
+- `aria-controls pekar på panelen`: `document.getElementById(<aria-controls>)`
+  innehåller svaret, och knapparnas `aria-controls` skiljer sig åt.
+- `två listor får olika id`: två `Accordion` med samma `items` i samma
+  rendering ger fyra olika `aria-controls`.
+- `rubriknivå 2 ger h2`, `rubriknivå 3 ger h3` och `rubriknivå 4 ger h4`:
+  `getAllByRole('heading', { level })` ger två rubriker, och varje rubrik
+  innehåller sin knapp.
+- `knappen har typ button`.
+- `pilen roteras bara när panelen är öppen`: pilens `<svg>` har klasserna
+  `['motion-safe:transition-transform', 'shrink-0']` när panelen är stängd
+  och dessutom `rotate-180` när den är öppen.
+- `omslag, knapp och panel har sina klasser`: `ACCORDION_BASE`,
+  `ACCORDION_BUTTON` och `ACCORDION_PANEL` som literaler.
+- `tom title kastar` och `title med bara mellanslag kastar`, med hela
+  meddelandet.
+
+**Ikonerna** (en fil och en testfil per ikon, D85):
+
+```tsx
+// web/src/components/icons/ChevronDownIcon.tsx
+export function ChevronDownIcon({ className }: { className?: string }): React.JSX.Element;
+//   <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor"
+//        strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+//        aria-hidden="true" focusable="false" className={className}>
+//     <path d="M6 9l6 6 6-6" />
+//   </svg>
+
+// web/src/components/icons/CloseIcon.tsx
+export function CloseIcon(): React.JSX.Element;
+//   samma <svg> utan className, med <path d="M6 6l12 12M18 6L6 18" />
+```
+
+- Ikonerna är alltid dekorativa (`aria-hidden="true"`, `focusable="false"`).
+  Namnet kommer från knappen (`aria-label="Stäng notis"`, rubriktexten).
+- Tester: `ChevronDownIcon.test.tsx` har `aria-hidden och focusable är satta`,
+  `ritar pilen` (`d` är `M6 9l6 6 6-6`), `className hamnar på svg` och
+  `utan className saknas class`. `CloseIcon.test.tsx` har
+  `aria-hidden och focusable är satta` och `ritar krysset`
+  (`d` är `M6 6l12 12M18 6L6 18`).
+
+**`ui/index.ts` efter 1.11** (D85), med raderna i bokstavsordning efter
+modulnamn:
+
+```ts
+export { Accordion } from './Accordion';
+export type { AccordionItem, AccordionProps } from './Accordion';
+export { Badge } from './Badge';
+export type { BadgeProps, BadgeVariant } from './Badge';
+export { Button, ButtonLink } from './Button';
+export type { ButtonLinkProps, ButtonProps } from './Button';
+export { buttonClassName } from './buttonClassName';
+export type { ButtonSize, ButtonVariant } from './buttonClassName';
+export { Card } from './Card';
+export type { CardElement, CardPadding, CardProps, CardVariant } from './Card';
+export { EmptyState } from './EmptyState';
+export type { EmptyStateProps } from './EmptyState';
+export { Input } from './Input';
+export type { InputProps } from './Input';
+export { Skeleton } from './Skeleton';
+export type { SkeletonProps, SkeletonShape } from './Skeleton';
+export { ToastProvider } from './Toast';
+export { useToast } from './toastContext';
+export type { ToastApi, ToastOptions, ToastVariant } from './toastContext';
+```
+
+`ToastContext` exporteras inte från `index.ts`. I 1.11 utökas
+`index.test.ts` så här:
+- Literalen i `exporterar exakt komponentbibliotekets namn` blir
+  `['Accordion', 'Badge', 'Button', 'ButtonLink', 'Card', 'EmptyState', 'Input', 'Skeleton', 'ToastProvider', 'buttonClassName', 'useToast']`.
+- Typtestet importerar också `AccordionItem`, `AccordionProps`, `ToastApi`,
+  `ToastOptions` och `ToastVariant`.
+- `typed` får först fälten
+  `accordion: AccordionProps = { items: [], headingLevel: 3 }` och
+  `accordionItem: AccordionItem = { id: 'fraga', title: 'Fråga', content: 'Svar' }`,
+  och sist fälten
+  `toastApi: ToastApi = { show: () => 'toast-1', dismiss: () => undefined }`,
+  `toastOptions: ToastOptions = { title: 'Sparat' }` och
+  `toastVariant: ToastVariant = 'error'`, i samma form som de befintliga.
+
+**Tailwinds källor (D85).** `web/src/styles/index.css` får i 1.11 det här
+innehållet ordagrant, så att klasser som bara finns i tester inte hamnar i
+produktions-CSS:en (LARDOMAR 2026-11-23, P5, 1.10):
+
+```css
+@import 'tailwindcss';
+@import './tokens.css';
+
+@source not '../**/*.test.ts';
+@source not '../**/*.test.tsx';
+@source not '../../tests';
+
+@layer base {
+  body {
+    @apply bg-neutral-50 font-body text-primary-900;
+  }
+}
+```
+
+Sökvägarna är relativa till `index.css` (`web/src/styles/`): de två
+första gäller testfilerna under `web/src/`, den tredje `web/tests/`.
+`css-testklasser` (5.1) visar att den fristående `.animate-pulse{` är borta.
 
 ### 6.9 Övriga delade komponenter
 
@@ -3903,7 +4484,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.8 | Avsnitt 4.5 (A15, F9, D69-D77). Favicon-raden i `index.html` (7.10). Avsnitt 5.1 "Täckning, K29" (D54, D66): `@vitest/coverage-v8` 5.1.1 och skriptet `test:coverage`. `@playwright/test` 1.65.1 (D56). `*.pdf binary` i `.gitattributes` (avsnitt 10, D57). `setup.ts` från 1.8 och borttagen städning i `Logo.test.tsx` (5.1, D60). Fallen för `\b` i `tests/logo-colors.test.ts` (4.5, D65). Tredje varvet (A15, D69-D71): logotypen ritas om efter `grannbo-logo.png` som liggande logotyp utan tagline; `docs/brand/logo-source.png` ersätts med kopian och `docs/brand/logo-source.pdf` tas bort; "Mutationerna i 1.8" och "Beviset för 1.8, tredje varvet" och "Ordmärket" i 5.1 (D72). Klar när: (1) ordmärket är ett `<text>` i Inter (`font-body`, F9 besvarad 2026-11-23, D72) med vikt, storlek, `x`, `y` och eventuellt `letterSpacing` framräknade med reglerna i 5.1, "Ordmärket"; `ordmarke-vikt` (alla `document.fonts.check` `true`, vikten vald som heltal med grovsökning och halvering enligt D74, absolut `d` högst 0,5), `ordmarke-matt` (`KANT HÖGER 0 NEDRE 0` i varje rendering, absolut `<ls>` högst 0,02 × `<s>`, `FORMER: 7`), `ordmarke` (`RADER UTANFÖR TOLERANS 1,0: 0`, `KANT HÖGER 0 NEDRE 0`, `FORMER: 7`, `HÖGER(render)` högst `<fw>` + 0,25, STAM i storlek `<s>` med absolut `d` högst 0,5, `IDENTISKA PIXLAR: ja` och STAM inom 0,01 enligt D75) och `ordmarke-neg` (minst en rad utanför) uppfyller kraven, och arkitekten har fört in talen i 4.5; (2) `Logo.tsx` har `LogoProps` och strukturen i 4.5: ett `<svg>`, `viewBox`-konstanterna, märkets element i ordning, `<text>` bara i `full` och inget `withTagline`. SVG:n använder bara tokenfärger och har en tillgänglig titel. `favicon.svg` är bara märket med samma geometri; (3) `Logo.test.tsx` kräver punkterna 1-9 i 4.5, `findHexColors` har fallen `'href="#background"'` och `'#123456789'` som ger `[]`, och loggen `text` ger ingen träff; (4) loggen `mutationer` slutar med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>` (5.1, "Mutationerna i 1.8", D77), och varje mutation i 5.1, "Mutationerna i 1.8" (L1-L5, L10, L11, L13, L14, L17-L21, G1-G6, T1-T6, C1-C15, S1), gav EXIT≠0 med rätt testfil bland de fallerade; (5) `png`, `brand-filer`, `sha256` (summan börjar med `e379c6729460a151`), `png-eol` och `png-blob` uppfyller kraven i 5.1 och avsnitt 10; (6) `matt` ger `RADER UTANFÖR TOLERANS 0,25: 0` med skala och origo enligt D70, `matt-neg` ger `RADER UTANFÖR TOLERANS 0,25: 1`, husets `d` har formen i D73 (alla fem hörn rundade med samma `r`), `matt` ger `HUS KOMMANDON: MALALAVAHAZ` och fem lika `HUS RADIER` för både `Logo.tsx` och `favicon.svg`, och `matt-hus-neg` ger `HUS KOMMANDON: MLALVAHAZ` och `RADER UTANFÖR TOLERANS 0,25: 1` (D76), formjämförelsen har en rad per form för märket och för ordmärket, och `farg` har en rad per yta (ringar, rutor, hus, ljus ruta, ordmärke) med diff `0,0,0`; (7) `npm-view`, `npm-install`, `k8`, `k9`, `k10`, `k11`, `k8b` och `k9b` gav EXIT=0, `k29` gav EXIT=0 och `K29-FILER EXIT=0`, `k29-neg` gav `K29-FILER EXIT=1`, och varje otäckt rad är avgjord; (8) varje logg har namnet `<id>-<tidsstämpel>.log` i `.scratch/logo/r3/`, rubrikraderna `DATUM`, `HEAD`, `KATALOG`, `ÄNDRADE: 0` och `KOMMANDO`, och `EXIT=<kod>` sist, och Kodkravet i 5.1 ("Beviset för 1.8, tredje varvet", D77) är uppfyllt med loggen `kod-oforandrad`; (9) arkitekten har fört in utfallen i 4.5 och avsnitt 12, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|Körs om i\|tas bort i 1\.8\|räknas därför om\|för in .* här\|läggs till här när\|fylls i när\|saknas än" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.8 utom den här raden, som själv innehåller mönstret. Commit gjord. Utfall: commit e5237ad (2026-11-20) innehöll inte `*.pdf binary` och inte `setup.ts` från 1.8 (D57, D60), och utdata och exitkoder var ofullständiga. Granskningen 2026-11-22 (commit 2915197) underkände 1.8. Andra varvet gav taglinen och `\b`-fallen (37c9059) och huset efter D68 (3bcf6dd). Användaren bytte därefter källa (A15), så 1.8 körs i ett tredje varv. | `src/components/brand/Logo.tsx`, `Logo.test.tsx`, `tests/logo-colors.test.ts`, `public/favicon.svg`, `docs/brand/logo-source.png` (`logo-source.pdf` togs bort i tredje varvet, D71), paketen `@playwright/test` och `@vitest/coverage-v8`, skriptet `test:coverage` | `tokens.css` och `tests/support/contrast.ts` (1.7), `index.html`, `package.json` och `src/test/setup.ts` (1.5), `.gitattributes` (1.2) |
 | 1.9 | Avsnitt 6 (inledningen: `cn`, `ref`, tomma strängar och `ui/index.ts`), 6.1, 6.2 (D78, D80, D82). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11" och "Mutationerna i 1.9" (D79, D80, D82). `ButtonLink` med `to` renderar React Routers `<Link>`, så paketet installeras här (senaste stabila, major ≥ 7, `--save-exact`), och testerna renderar i `MemoryRouter`. Historik: första varvet (a7d9587) underkändes 2026-11-23 (D80). I andra varvet (987460a) fick `ButtonProps`, `ButtonLinkBase` och `InputProps` `ComponentPropsWithRef<'button'>`, `<'a'>` och `<'input'>`; `Input` fick `const id = idProp \|\| generatedId;`; `ButtonLink` fick felet i 6.1 för `to=""` och `href=""`, med kontrollen inne i varje gren; testen för `ref`, `id=""`, `to=""` och `href=""` och typtestet i `index.test.ts` lades till; och `.scratch/1.9/mutate.mjs` fick kolumnerna "Körs med" och "Fall", kontrollen av fallsträngen, `tsc`-posterna, `REGEL <n>`-raderna och U34–U45, med U21:s fallsträng `hint=""`. Avstämningen gav `REGEL UTAN ID: 11`, och 1.9 lämnades tillbaka (D82). I tredje varvet (kodcommit aefaccb) lades testen `lägger anroparens className sist på länken` och `hint och fel har sina id` till, och `mutate.mjs` fick U46–U54, tabellen "Undantag i 1.9", `timeout 120` per post och detektorn enligt regel 3–6. Komponentkoden ändrades inte. Beviset kördes mot 79e580b (avsnitt 12, "UI-paketet 1.9"). Omgranskningen hittade ett riktigt fel: två `Input` utan `id` kunde få samma `id`. Byggaren lade till testet `två fält utan id får olika id, och etiketterna pekar på rätt fält` (8b733b4), och detektorn fick en träff per led. Det gav U55–U66 och fem nya undantag (D83). Beviset kördes 2026-11-23 med 8b733b4 som `<k>` och 6ee5c1b som `<H>`, och alla loggar var gröna med `KÖRDA: 66 AV 66` (avsnitt 12, "UI-paketet 1.9"). Klar när: (1) filerna har signaturerna, klasserna och strukturen i 6, 6.1 och 6.2 ordagrant, och `ui/index.ts` har innehållet i avsnitt 6; (2) testfilerna `cn.test.ts`, `buttonClassName.test.ts`, `Button.test.tsx`, `Input.test.tsx` och `index.test.ts` innehåller fallen som 6, 6.1 och 6.2 räknar upp, med förväntade klasser som literaler och fallsträngarna i "Mutationerna i 1.9" i testnamnen; (3) loggarna `kod-oforandrad`, `npm-ls`, `k8`, `k9`, `k10`, `css-hover`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.9/` och uppfyller kraven i tabellerna i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist; (4) `k29` har en `--coverage.include` för var och en av `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`, `src/components/ui/Button.tsx` och `src/components/ui/Input.tsx`, kontrollen körd med `N=4` gav `K29-FILER EXIT=0`, och varje otäckt rad i en tidigare körning är avgjord; (5) `mutationer` har `REGEL UTAN ID: 0` och slutar med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, där m är antalet rader i "Mutationerna i 1.9", alltså m = 66 (U1–U66, D82, D83). Undantagen är bara de som står i "Undantag i 1.9". Varje `FALLERADE` har modulens egen testfil bland de fallerade, och varje post har `FALL "<fallsträng>": ja`; (6) arkitekten har fört in utfallen i avsnitt 12, med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar), och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.9 utom den här raden. Commit gjord. | `src/lib/cn.ts`, `src/lib/cn.test.ts`, `ui/buttonClassName.ts`, `ui/buttonClassName.test.ts`, `ui/Button.tsx`, `ui/Button.test.tsx`, `ui/Input.tsx`, `ui/Input.test.tsx`, `ui/index.ts`, `ui/index.test.ts`, paketet `react-router` | `tokens.css` (1.7), `package.json`, `package-lock.json` och `eslint.config.js` (1.5), skriptet `test:coverage` (1.8) |
 | 1.10 | Avsnitt 6 (inledningen och `ui/index.ts` efter 1.10), 6.3–6.6 (D84). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11" och "Mutationerna i 1.10" (D79, D82, D83, D84). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `Card.tsx`, `Badge.tsx`, `Skeleton.tsx` och `EmptyState.tsx` har typerna, standardvärdena, klasserna, strukturen, felen och ARIA i 6.3–6.6 ordagrant, och `ui/index.ts` har innehållet i avsnitt 6; (2) `Card.test.tsx`, `Badge.test.tsx`, `Skeleton.test.tsx`, `EmptyState.test.tsx` och det utökade `index.test.ts` innehåller testen i 6.3–6.6 och avsnitt 6 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `kod-oforandrad`, `k8`, `k9`, `k10`, `css-motion`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.10/` och uppfyller kraven i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist. Kodkravet gäller med `<k>` = 1.10:s sista commit under `web/`; (4) `k29` har en `--coverage.include` för var och en av `src/components/ui/Card.tsx`, `Badge.tsx`, `Skeleton.tsx` och `EmptyState.tsx`, och kontrollen med `N=4` gav `K29-FILER EXIT=0`; (5) `mutationer` har diffbasen 8b733b4, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.10", `ÖVERLEVDE: 0`, `KÖRDA: 44 AV 44`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar), och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.10 utom den här raden. Commit gjord. | `ui/Card.tsx`, `ui/Badge.tsx`, `ui/Skeleton.tsx`, `ui/EmptyState.tsx`, `ui/Card.test.tsx`, `ui/Badge.test.tsx`, `ui/Skeleton.test.tsx`, `ui/EmptyState.test.tsx` | `cn`, `ui/index.ts` och `ui/index.test.ts` (1.9, ändras här), `tokens.css` (1.7), skriptet `test:coverage` (1.8) |
-| 1.11 | Avsnitt 6.7, 6.8. | `ui/Toast.tsx`, `ui/Accordion.tsx` (+ tester), ikonerna chevron och stäng i `components/icons/` | `cn`, `ui/index.ts` (1.9) |
+| 1.11 | Avsnitt 6.7 och 6.8 (Toast, `toastContext.ts`, Accordion, ikonerna, `ui/index.ts` efter 1.11 och "Tailwinds källor"), det tillagda testet i 6.6 (D85). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11", regel 3 enligt D85, "Mutationerna i 1.11" och "Undantag i 1.11" (D79, D82, D83, D85). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `Toast.tsx`, `toastContext.ts`, `Accordion.tsx`, `ChevronDownIcon.tsx` och `CloseIcon.tsx` har typerna, standardvärdena, klasserna, strukturen, felen, ARIA och tangentbordsbeteendet i 6.7 och 6.8 ordagrant, `ui/index.ts` har innehållet "`ui/index.ts` efter 1.11" och `styles/index.css` innehållet i "Tailwinds källor" (6.8); `EmptyState.tsx` är oförändrad; (2) `Toast.test.tsx`, `toastContext.test.ts`, `Accordion.test.tsx`, `ChevronDownIcon.test.tsx`, `CloseIcon.test.tsx`, det utökade `index.test.ts` och testet `omslag, rubrik och beskrivning har sina klasser` i `EmptyState.test.tsx` innehåller testen i 6.6–6.8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `css-testklasser-fore` (på cb73c11, före ändringen av `index.css`), `kod-oforandrad`, `k8`, `k9`, `k10`, `css-testklasser`, `css-outline`, `css-motion`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.11/` och uppfyller kraven i tabellerna i "Beviset för UI-paketen", med `logrun`:s rubrikrader, `ÄNDRADE: 0` och `EXIT=<kod>` sist; alla utom `css-testklasser-fore` har samma `HEAD`, och Kodkravet gäller med `<k>` = 1.11:s sista commit under `web/` (`git diff --quiet <k> <H> -- web` ger EXIT=0); (4) `k29` har en `--coverage.include` för var och en av `src/components/ui/Toast.tsx`, `src/components/ui/toastContext.ts`, `src/components/ui/Accordion.tsx`, `src/components/icons/ChevronDownIcon.tsx` och `src/components/icons/CloseIcon.tsx`, kontrollen med `N=5` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen cb73c11, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.11", `ÖVERLEVDE: 0`, `KÖRDA: 73 AV 73`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "UI-paketet 1.11", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.11 utom den här raden. Commit gjord. | `ui/Toast.tsx`, `ui/Toast.test.tsx`, `ui/toastContext.ts`, `ui/toastContext.test.ts`, `ui/Accordion.tsx`, `ui/Accordion.test.tsx`, `icons/ChevronDownIcon.tsx`, `icons/ChevronDownIcon.test.tsx`, `icons/CloseIcon.tsx`, `icons/CloseIcon.test.tsx` | `cn`, `ui/index.ts` och `ui/index.test.ts` (1.9, ändras här), `ui/EmptyState.test.tsx` (1.10, ändras här), `styles/index.css` och `tokens.css` (1.7, `index.css` ändras här), skriptet `test:coverage` (1.8) |
 | 1.5b | **App-skal: router, SiteHeader, LandingPage, /demo-platshållare.** Körs här (P5). Routerna `/`, `/demo` och `*` ur 5.6; `/integritet` läggs till i 1.19. `App.tsx` får `RouterProvider`. `SiteHeader` enligt 5.6 med `Logo`. `LandingPage`: `SiteHeader tone="onDark"` + `<main id="innehall">` med `<h1>Grannbo</h1>` (ersätts av heron i 1.12). `DemoPlaceholderPage` och `NotFoundPage` i sin slutliga form enligt 7.9 (med `EmptyState`). Footern läggs till på sidorna i 1.19. Tester: `/` renderar `LandingPage` med `SiteHeader`; `/demo` och en okänd sökväg renderar sin `<h1>` och länken `Till startsidan`; hoppa-länken pekar på `#innehall`; varje sida sätter sin `<title>` ur 5.6. | `src/components/layout/SiteHeader.tsx` (+ test), `src/features/landing/LandingPage.tsx` (+ test), `src/features/demo/DemoPlaceholderPage.tsx` (+ test), `src/features/errors/NotFoundPage.tsx` (+ test) | `App.tsx` (1.5), `Logo` (1.8), `ButtonLink` och `react-router` (1.9), `EmptyState` (1.10) |
 | 1.12 | Avsnitt 7.1; avsnitt 8 bara för hero-filerna (`hero-drone.webm`, `hero-drone.mp4`, `hero-poster.jpg`), som konverteras från användarens video (A16, D81) med `make-hero.mjs` ("Hero-videon, skriptet" i avsnitt 8); K18, K21, K31. Originalet checkas inte in. `media-files.test.ts` kontrollerar i 1.12 bara hero-filerna. Preload-raden för postern i `index.html`. Klar när, utöver testen i 7.1: K31 gav exit 0 och en rad per fil med `crf=`/`q=`; K21 visar `Duration` mellan 10 och 20 s, 30 fps och ingen rad `Stream ... Audio` för `webm` och `mp4`; `media-files.test.ts` är grön; ingen logg eller fil i `docs/` innehåller användarnamnet (sökningen enligt LARDOMAR 2026-11-20 om användarnamn); användaren har sett loopen (K24) och godtagit övergången. Commit gjord. | `sections/Hero.tsx` (+ test), `heroMedia.ts` (+ test), `content.ts` (`HERO`, `SECTION_IDS`), ikonerna paus och spela, `scripts/media/make-hero.mjs`, skriptet `media:hero`, `scripts/media/README.md`, `tests/media-files.test.ts`, hero-filerna, paketet `ffmpeg-static` | `LandingPage` (1.5b), `/demo` (1.5b), `Button`/`ButtonLink` (1.9), `tokens.css` (1.7), användarens video (A16, utanför repot) |
 | 1.13 | Avsnitt 7.2, 6.9 (LazySection). | `LazySection.tsx` (+ test), `sections/HowItWorks.tsx` (+ test), stegikonerna | `LandingPage` (1.5b), `Skeleton` (1.10), `content.ts` (1.12) |
@@ -3930,10 +4511,10 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | K5 | `dotnet format Grannbo.slnx --verify-no-changes --no-restore` | Körd av byggaren 2026-11-20 i 1.3: EXIT=0. `.slnx` gick att läsa. |
 | K6 | `dotnet test Grannbo.slnx -c Release --no-build` | Med `xunit.v3` 4.0.3 gav K6 EXIT=1 (felet i D37). Med `xunit.v3.mtp-off` 4.0.3 i en kopia gav den 13/13 godkända och EXIT=0. Körd av byggaren 2026-11-20 i 1.3 med `xunit.v3.mtp-off` 4.0.3 (D37): Passed 13, Failed 0, EXIT=0 (commit 2c7b95c). |
 | K7 | `timeout 900 npm ci` | Körd av byggaren 2026-11-20 i 1.5 (commit 0ea4b4a): EXIT=0. |
-| K8 | `timeout 300 npm run lint` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0, också när den kördes efter K10. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): ingen utdata efter skriptraden, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452, kodcommit ac4a9c4, `.scratch/logo/r3/`): `k8-20261123T113921.log` och, efter K10 och K29, `k8b-20261123T113940.log` gav `EXIT=0`. 1.9 (2026-11-23, HEAD och kodcommit a7d9587, `.scratch/1.9/`): `k8-20261123T123106.log` och `k8b-20261123T123130.log` gav `EXIT=0`. Granskaren underkände 1.9 2026-11-23 (D80), och den körningen gäller koden före rättningen. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb, `.scratch/1.9/`): `k8-20261123T172245.log` och `k8b-20261123T172307.log` gav `EXIT=0`; omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k8-20261123T174240.log` och `k8b-20261123T174301.log` gav `EXIT=0`. Körs igen i varje senare webbuppgift. |
-| K9 | `timeout 300 npm run format:check` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0, också när den kördes efter K10. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `All matched files use Prettier code style!`, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k9-20261123T113925.log` gav `All matched files use Prettier code style!` och `EXIT=0`, och `k9b-20261123T113944.log` gav `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k9-20261123T123110.log` gav `All matched files use Prettier code style!` och `EXIT=0`, och `k9b-20261123T123135.log` gav `EXIT=0`. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb): `k9-20261123T172249.log` och `k9b-20261123T172311.log` gav `All matched files use Prettier code style!` och `EXIT=0`; omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k9-20261123T174243.log` och `k9b-20261123T174305.log` gav `All matched files use Prettier code style!` och `EXIT=0`. Körs igen i varje senare webbuppgift. |
-| K10 | `timeout 600 npm run build` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `✓ built in 208ms`, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k10-20261123T113926.log` gav `✓ built in 213ms` och `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k10-20261123T123113.log` gav `✓ built in 220ms` och `EXIT=0`. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb): `k10-20261123T172251.log` gav `✓ built in 270ms` och `EXIT=0`; `tsc -b` typkontrollerade då också `ref`-testen och typtestet i `index.test.ts` (D80); omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k10-20261123T174246.log` gav `✓ built in 182ms` och `EXIT=0`. Körs igen i varje senare webbuppgift. |
-| K11 | `timeout 900 npm test` | 1.5 (2026-11-20, commit 0ea4b4a): 1 passed, 0 failed, EXIT=0. 1.7 (2026-11-20, commit 1ac1aef): 4 testfiler, 89 passed, EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `Test Files  6 passed (6)` och `Tests  123 passed (123)`, och loggen har ingen exitkod. 1.8 andra varvet (commit 37c9059): 125 passed enligt koordinatorn; loggarna i `.scratch/logo/r2/` är inte införda här. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k11-20261123T113929.log` gav `Test Files  6 passed (6)`, `Tests  134 passed (134)` och `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k11-20261123T123118.log` gav `Test Files  11 passed (11)`, `Tests  173 passed (173)` och `EXIT=0`. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb): `k11-20261123T172257.log` gav `Test Files  11 passed (11)`, `Tests  183 passed (183)` och `EXIT=0`; omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k11-20261123T174251.log` gav `Test Files  11 passed (11)`, `Tests  184 passed (184)` och `EXIT=0`. Körs igen i varje senare webbuppgift. |
+| K8 | `timeout 300 npm run lint` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0, också när den kördes efter K10. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): ingen utdata efter skriptraden, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452, kodcommit ac4a9c4, `.scratch/logo/r3/`): `k8-20261123T113921.log` och, efter K10 och K29, `k8b-20261123T113940.log` gav `EXIT=0`. 1.9 (2026-11-23, HEAD och kodcommit a7d9587, `.scratch/1.9/`): `k8-20261123T123106.log` och `k8b-20261123T123130.log` gav `EXIT=0`. Granskaren underkände 1.9 2026-11-23 (D80), och den körningen gäller koden före rättningen. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb, `.scratch/1.9/`): `k8-20261123T172245.log` och `k8b-20261123T172307.log` gav `EXIT=0`; omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k8-20261123T174240.log` och `k8b-20261123T174301.log` gav `EXIT=0`. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`): `k8-20261123T192529.log` och, efter K10 och K29, `k8b-20261123T192554.log` gav `EXIT=0`. Körs igen i varje senare webbuppgift. |
+| K9 | `timeout 300 npm run format:check` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0, också när den kördes efter K10. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `All matched files use Prettier code style!`, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k9-20261123T113925.log` gav `All matched files use Prettier code style!` och `EXIT=0`, och `k9b-20261123T113944.log` gav `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k9-20261123T123110.log` gav `All matched files use Prettier code style!` och `EXIT=0`, och `k9b-20261123T123135.log` gav `EXIT=0`. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb): `k9-20261123T172249.log` och `k9b-20261123T172311.log` gav `All matched files use Prettier code style!` och `EXIT=0`; omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k9-20261123T174243.log` och `k9b-20261123T174305.log` gav `All matched files use Prettier code style!` och `EXIT=0`. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`): `k9-20261123T192533.log` och `k9b-20261123T192559.log` gav `All matched files use Prettier code style!` och `EXIT=0`. Körs igen i varje senare webbuppgift. |
+| K10 | `timeout 600 npm run build` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `✓ built in 208ms`, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k10-20261123T113926.log` gav `✓ built in 213ms` och `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k10-20261123T123113.log` gav `✓ built in 220ms` och `EXIT=0`. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb): `k10-20261123T172251.log` gav `✓ built in 270ms` och `EXIT=0`; `tsc -b` typkontrollerade då också `ref`-testen och typtestet i `index.test.ts` (D80); omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k10-20261123T174246.log` gav `✓ built in 182ms` och `EXIT=0`. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`): `k10-20261123T192536.log` gav `✓ built in 197ms` och `EXIT=0`; `tsc -b` godtog då `createElement(as, …)` i `Card.tsx` och `ref`-testen för Card och Badge (6.3, 6.4). Körs igen i varje senare webbuppgift. |
+| K11 | `timeout 900 npm test` | 1.5 (2026-11-20, commit 0ea4b4a): 1 passed, 0 failed, EXIT=0. 1.7 (2026-11-20, commit 1ac1aef): 4 testfiler, 89 passed, EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `Test Files  6 passed (6)` och `Tests  123 passed (123)`, och loggen har ingen exitkod. 1.8 andra varvet (commit 37c9059): 125 passed enligt koordinatorn; loggarna i `.scratch/logo/r2/` är inte införda här. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k11-20261123T113929.log` gav `Test Files  6 passed (6)`, `Tests  134 passed (134)` och `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k11-20261123T123118.log` gav `Test Files  11 passed (11)`, `Tests  173 passed (173)` och `EXIT=0`. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb): `k11-20261123T172257.log` gav `Test Files  11 passed (11)`, `Tests  183 passed (183)` och `EXIT=0`; omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k11-20261123T174251.log` gav `Test Files  11 passed (11)`, `Tests  184 passed (184)` och `EXIT=0`. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`): `k11-20261123T192541.log` gav `Test Files  15 passed (15)`, `Tests  216 passed (216)` och `EXIT=0`. Körs igen i varje senare webbuppgift. |
 | K12 | `npm run test:e2e` | Okörd. Körs i 1.22. |
 | K13 | `npm run lighthouse` | Okörd. Körs i 1.23. |
 | K14 | `timeout 120 docker compose config --quiet` | Körd av byggaren efter D63, 2026-11-22 17:20:18 +0100, HEAD 62777bc0eb090351ee848cf23f682d45d43a6ab2, Docker 29.9.3 (`.scratch/compose/k14-k17.log`): ingen utdata, `EXIT=0`. Utdatan står ordagrant i blocket "K14-K17 efter D63" under tabellen. En tidigare körning samma dag 17:02 +0100, med K16 från D61, gav också EXIT=0. Samma dag jämfördes blocken i 5.3 med de tre filerna med `diff` och `cmp`: EXIT=0. 2026-11-20 saknades `docker` (koordinatorn: `docker: command not found`). |
@@ -3952,7 +4533,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | K26 | `timeout 300 npm run format` | Körd av byggaren 2026-11-20 i 1.5: EXIT=0. |
 | K27 | Typkontrollens täckning: sonden `export const typeErrProbe: number = 'text';` per fall i `.scratch/tc`, sedan `timeout 600 npm run build` (5.1, "Beviset i 1.7") | Körd av byggaren i en kopia i 1.7-förstudien 2026-11-20: EXIT=2 med `TS2322` för vart och ett av `src/`, `tests/`, `e2e/`, `vite.config.ts` och `playwright.config.ts`. Körd igen av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i en kopia av de incheckade filerna: EXIT=2 med `TS2322` för vart och ett av `src/`, `tests/`, `e2e/`, `vite.config.ts` och `playwright.config.ts`, och EXIT=0 utan sond. Krav: EXIT≠0 och `TS2322` med filens sökväg för varje fall. Granskarens körning i P3 (före ändringen): sonden i `tests/typeerr.test.ts` gav EXIT=0 i K8, K10 och K11 (LARDOMAR.md, posten om P3). |
 | K28 | Lint av `.mjs`: `scripts/probe.mjs` i `.scratch/tc`, sedan `timeout 300 npm run lint` (5.1, "Beviset i 1.7") | Körd av byggaren i en kopia i 1.7-förstudien 2026-11-20: EXIT=1 med `no-unused-vars` och 0 träffar på `no-undef`. Mutationen `globals: {}` gav `no-undef` för `console` och `process`, EXIT=1. Körd igen av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i en kopia av de incheckade filerna: EXIT=1 med `no-unused-vars` och 0 träffar på `no-undef`; utan sond gav lint EXIT=0. Krav: EXIT≠0, `no-unused-vars` i utdatan och inget `no-undef`. |
-| K29 | `npm run test:coverage -- --coverage.include=<fil> ...` (5.1, "Täckning, K29") | Efter 1.7 fanns varken paketet eller skriptet. Körd av byggaren 2026-11-20 i 1.8 (commit e5237ad) för `tests/support/contrast.ts` och `src/components/brand/Logo.tsx` (D54), två gånger. Sista körningen (`.scratch/logo/k29-final.log`): `Test Files  6 passed (6)`, `Tests  123 passed (123)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (49/49), Functions 100% (10/10), Lines 100% (68/68). Första körningen gav samma täckning med 122 test. Ingen otäckt rad fanns att avgöra. Loggen innehåller inte exitkoden, och utdatan från `npm view` och `npm install` för paketet (5.1) finns inte i underlaget. Med en felstavad fil (`--coverage.include=src/components/brand/Nope.tsx`) gav K29 `Unknown% ( 0/0 )` och EXIT=0 (granskaren, 2026-11-22), så kontrollen "Antalet mätta filer" i 5.1 lades till (D66). Körd av byggaren i 1.8 tredje varvet, 2026-11-23, HEAD f090452 (kodcommit ac4a9c4). `npm-view-20261123T113915.log`: `version = '5.1.1'`, `peerDependencies = { vitest: '5.1.1', '@vitest/browser': '5.1.1' }` och `EXIT=0`. `npm-install-20261123T113917.log`: `up to date, audited 377 packages in 4s`, ingen rad från `git status` och `EXIT=0`. `k29-20261123T113933.log`: `Tests  134 passed (134)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (44/44), Functions 100% (10/10), Lines 100% (68/68), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. `k29-neg-20261123T113937.log`: `Statements   : Unknown% ( 0/0 )`, `EXIT=0` och `K29-FILER EXIT=1`. Körd av byggaren i 1.9, 2026-11-23, HEAD a7d9587, för `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`, `src/components/ui/Button.tsx` och `src/components/ui/Input.tsx` (`N=4`, D79). `k29-20261123T123124.log`: `Tests  173 passed (173)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (19/19), Branches 100% (27/27), Functions 100% (5/5), Lines 100% (19/19), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Den körningen gäller koden före rättningen i D80. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb), samma urval och `N=4`: `k29-20261123T172301.log` gav `Tests  183 passed (183)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (23/23), Branches 100% (31/31), Functions 100% (5/5), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4), samma urval och `N=4`: `k29-20261123T174256.log` gav `Tests  184 passed (184)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (23/23), Branches 100% (31/31), Functions 100% (5/5), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. |
+| K29 | `npm run test:coverage -- --coverage.include=<fil> ...` (5.1, "Täckning, K29") | Efter 1.7 fanns varken paketet eller skriptet. Körd av byggaren 2026-11-20 i 1.8 (commit e5237ad) för `tests/support/contrast.ts` och `src/components/brand/Logo.tsx` (D54), två gånger. Sista körningen (`.scratch/logo/k29-final.log`): `Test Files  6 passed (6)`, `Tests  123 passed (123)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (49/49), Functions 100% (10/10), Lines 100% (68/68). Första körningen gav samma täckning med 122 test. Ingen otäckt rad fanns att avgöra. Loggen innehåller inte exitkoden, och utdatan från `npm view` och `npm install` för paketet (5.1) finns inte i underlaget. Med en felstavad fil (`--coverage.include=src/components/brand/Nope.tsx`) gav K29 `Unknown% ( 0/0 )` och EXIT=0 (granskaren, 2026-11-22), så kontrollen "Antalet mätta filer" i 5.1 lades till (D66). Körd av byggaren i 1.8 tredje varvet, 2026-11-23, HEAD f090452 (kodcommit ac4a9c4). `npm-view-20261123T113915.log`: `version = '5.1.1'`, `peerDependencies = { vitest: '5.1.1', '@vitest/browser': '5.1.1' }` och `EXIT=0`. `npm-install-20261123T113917.log`: `up to date, audited 377 packages in 4s`, ingen rad från `git status` och `EXIT=0`. `k29-20261123T113933.log`: `Tests  134 passed (134)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (44/44), Functions 100% (10/10), Lines 100% (68/68), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. `k29-neg-20261123T113937.log`: `Statements   : Unknown% ( 0/0 )`, `EXIT=0` och `K29-FILER EXIT=1`. Körd av byggaren i 1.9, 2026-11-23, HEAD a7d9587, för `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`, `src/components/ui/Button.tsx` och `src/components/ui/Input.tsx` (`N=4`, D79). `k29-20261123T123124.log`: `Tests  173 passed (173)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (19/19), Branches 100% (27/27), Functions 100% (5/5), Lines 100% (19/19), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Den körningen gäller koden före rättningen i D80. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb), samma urval och `N=4`: `k29-20261123T172301.log` gav `Tests  183 passed (183)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (23/23), Branches 100% (31/31), Functions 100% (5/5), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4), samma urval och `N=4`: `k29-20261123T174256.log` gav `Tests  184 passed (184)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (23/23), Branches 100% (31/31), Functions 100% (5/5), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`), urvalet `src/components/ui/Card.tsx`, `Badge.tsx`, `Skeleton.tsx` och `EmptyState.tsx` och `N=4` (D84): `k29-20261123T192547.log` gav `Test Files  15 passed (15)`, `Tests  216 passed (216)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (13/13), Branches 100% (14/14), Functions 100% (4/4), Lines 100% (13/13), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. |
 | K30 | K16 mot stoppad stack (5.1, D63) | Körd av byggaren 2026-11-22 efter D63, mot HEAD 62777bc enligt koordinatorn; `.scratch/compose/k30.log` har ingen rad med datum eller HEAD. Sista raden `K30 EXIT=28 SEKUNDER=38`. Loggen har 13 rader som börjar med `curl: (`, alla `curl: (28) Connection timed out after <n> milliseconds` med `<n>` mellan 2002 och 2014, och 0 rader `Terminated`. Den sista `curl: (`-raden har `(28)`, samma som EXIT. Kraven i 5.1 är uppfyllda. Utdatan står ordagrant i blocket "K30 efter D63" under tabellen. |
 | - | Typsnittspaketen | Kontrollerade av byggaren i en kopia i 1.7-förstudien 2026-11-20: `@fontsource-variable/fraunces` 5.3.0 och `@fontsource-variable/inter` 5.3.0, båda med licens `OFL-1.1` och `font-family` `'Fraunces Variable'` respektive `'Inter Variable'`. Alla `url()` i paketens CSS pekade på lokala `./files/*.woff2`; sökningen efter `http` gav 0 träffar. Kontrollerade av byggaren i 1.7 (2026-11-20, commit 1ac1aef): `npm view` gav version 5.3.0 och licens `OFL-1.1` för båda paketen; `./index.css` exporteras via mönstret `"./*.css"`; `prettier --check` på `tokens.css`, `index.css` och `main.tsx`, maskinellt utdragna ur 4.6, gav EXIT=0. `font-family` ingick inte i byggarens redovisning i 1.7; arkitekten läste 2026-11-20 de installerade `web/node_modules/@fontsource-variable/fraunces/index.css` och `.../inter/index.css`: första `@font-face` har `font-family: 'Fraunces Variable';` respektive `font-family: 'Inter Variable';`, och båda paketens `package.json` har `"version": "5.3.0"`, `"license": "OFL-1.1"` och exporten `"./*.css"`. |
 | - | Spärren mot externa typsnittsvärdar, M1–M3 (4.3) | Körda av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i kopian `.scratch/tc`, en i taget: M1, M2 och M3 gav alla EXIT=1 i K11, och varje gång var `fonts-local.test.ts` den enda fallerade testfilen. |
@@ -3960,6 +4541,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | - | Logotypen, 1.8 (4.5) | Commit e5237ad (2026-11-20). Commitmeddelandet säger att märket mättes i den inbäddade JPEG:en (1560x1080) och att färgerna kontrollerades mot PNG:n. Måttabellen, skalan, Playwright-jämförelsen mot JPEG:en, färgjämförelsen mot PNG:n och `Get-FileHash` för `docs/brand/` (avsnitt 1) står inte här; de finns inte i underlaget arkitekten läste 2026-11-20. Mutationer enligt `.scratch/mutations.log`: L1-L18, G1-G6 och C1-C4 gav alla EXIT=1 med `Logo.test.tsx` eller `logo-colors.test.ts` som fallerad fil; C5 avbröts med `ANKARE GER 0 TRÄFFAR`, och C6 och C7 kördes inte. Granskaren körde C5-C7 i en kopia 2026-11-22: EXIT=1 för alla tre. Mutationen `/#[0-9a-f]{3,8}\b/gi -> /#[0-9a-f]{3,8}/gi` gav EXIT=0 (123 passed), så `\b` prövades inte (D65). Taglinen avvek från källbilden (A14, D64). I andra varvet gav `matt` mot JPEG:en (`.scratch/logo/r2/matt-20261122T213717.log`, HEAD 37c9059) `RADER MED DIFF SKILD FRÅN 0: 10`, vilket ledde till D68. Efter husets nya `d` (3bcf6dd) gav `matt-fore` `RADER UTANFÖR TOLERANS 0,25: 1` (huset) och `matt` 0, med största absoluta diff 0,17 (koordinatorn, 2026-11-22). Användaren bytte sedan källa (A15). Tredje varvet: kodcommit ac4a9c4, och 27 loggar kördes i en följd 2026-11-23 kl. 11:38:51–11:39:46 mot HEAD f090452 i `.scratch/logo/r3/`. Alla nedan gav `EXIT=0` och `ÄNDRADE: 0`. `kod-oforandrad-20261123T113851.log`: `git diff --quiet ac4a9c4… f090452… -- web docs/brand .gitattributes`. `png-20261123T113851.log`: `PNG: 1706x400 bitdjup 8 färgtyp 6`. `brand-filer-20261123T113852.log`: bara `docs/brand/logo-source.png`. `matt-20261123T113853.log`: `RADER UTANFÖR TOLERANS 0,25: 0`, största diff 0.12, `HUS KOMMANDON: MALALAVAHAZ` och fem radier 5.3 i båda filerna. `matt-neg-20261123T113854.log`: 1 rad utanför. `matt-hus-neg-20261123T113856.log`: `MLALVAHAZ` och 1 rad utanför. `skarmbild-20261123T113855.log`: `favicon-skarmbild.png 336x325 px`. `farg-20261123T113858.log`: `YTOR MED DIFF SKILD FRÅN 0,0,0: 0`. `text-20261123T113859.log`: ingen träff. `ordmarke-vikt-20261123T113859.log`: vikt 669. `ordmarke-matt-20261123T113904.log`: x 435.9, y 307, storlek 290.6, ls −1.96. `ordmarke-20261123T113910.log`: `RADER UTANFÖR TOLERANS 1,0: 0` och `IDENTISKA PIXLAR: ja`. `ordmarke-neg-20261123T113912.log`: 2 rader utanför. `mutationer-20261123T113946.log`: alla 42 poster `FALLERADE` med rätt testfil och fall, `ÖVERLEVDE: 0` och `KÖRDA: 42 AV 42`. `formjamforelse.txt` (HEAD f090452): märket stämmer på alla sex rader, och ordmärkets G, r, a, n, n och b avviker i form som skillnad mellan Inter och källans typsnitt (F9, D72). Utdragen står i 4.5, "Utfall i 1.8 tredje varvet". Tidigare och ogiltiga loggar i samma katalog: loggarna från 11:10–11:11 (`kod-oforandrad` utan `.gitattributes`), och mutationsloggarna nedan, med skäl. `mutationer-20261123T111152.log`: avbruten, `S1 EXIT=3221225794` (0xC0000142), och ingen `EXIT=`-rad sist. `mutationer-20261123T111418.log` och `mutationer-20261123T111748.log`: `S1 EJ KÖRD (signal SIGTERM)` (för liten `maxBuffer`) och `KÖRDA: 41 AV 42`. `mutationer-20261123T112113.log`: `\b` i ersättningarna blev backsteg, så C5, C6 och C9-C15 körde fel mutant. Granskaren underkände den (LARDOMAR 2026-11-23). `mutationer-20261123T113225.log`: räkningarna är giltiga (`KÖRDA: 42 AV 42`), men `HEAD: 312899539a332463c35d0ef6a088a50e89a8e66f` skiljer sig från `<H>` f090452 i de övriga loggarna, och Kodkravet kräver samma `<H>` i alla loggar. |
 | - | `*.pdf binary` i `.gitattributes` (avsnitt 10, D57) | Raden saknades i `.gitattributes` efter commit e5237ad (arkitekten läste filen 2026-11-20). Raden lades till i commit cca8e39 (enligt koordinatorn). Arkitekten läste filen 2026-11-22: `*.pdf binary` står sist i filen, på rad 12. Kontrollkommandona för PDF:en i avsnitt 10 har ingen utdata i underlaget. PDF:en togs bort i 1.8 tredje varvet (D71), och raden står kvar. Kontrollen gäller nu `docs/brand/logo-source.png`. Körd av byggaren i 1.8 tredje varvet, 2026-11-23, HEAD f090452. `png-eol-20261123T113852.log`: `i/-text w/-text attr/-text` och `EXIT=0`. `png-blob-20261123T113853.log` och `sha256-20261123T113852.log`: samma summa `e379c6729460a1512237025c08fa3ed7240f4d999765dbc70143bdf091a510e5` för källfil, kopia och blob, och `EXIT=0`. |
 | - | UI-paketet 1.9 (5.1, "Beviset för UI-paketen", D78-D80, D82) | **Gällande bevis, efter omgranskningen (D83).** Kodcommit `<k>` 8b733b4, `<H>` 6ee5c1b. Loggarna i `.scratch/1.9/` från 2026-11-23 kl. 17:42:36–17:43:10 har alla `HEAD: 6ee5c1b78cd837923b6907c8c6f9126bafd4c4c0`, `ÄNDRADE: 0` och `EXIT=0` sist. `kod-oforandrad-20261123T174236.log`: `git diff --quiet 8b733b4d234b72a5aedffde2eb1db45451ce0e7f 6ee5c1b78cd837923b6907c8c6f9126bafd4c4c0 -- web`. `npm-ls-20261123T174237.log`: `react-router@8.5.2`. `css-hover-20261123T174250.log`: `.not-disabled\:hover\:bg-primary-800:not(:disabled):hover`. K8–K11 och K29 står på sina rader ovan. `mutationer-20261123T174310.log`: `REGEL UTAN ID: 0`, med sex rader `UNDANTAG` (dubblett U13, U22, U26, U30, U29 och U19) enligt "Undantag i 1.9". Alla 66 poster har `EXIT=`, egen testfil `ja` och `FALL …: ja`, och loggen slutar med `ÖVERLEVDE: 0`, `KÖRDA: 66 AV 66` och `EXIT=0`. **Ersatt omgång, tredje varvet (17:22:41–17:23:16):** den var grön, men den gällde före omgranskningen. Omgranskningen hittade felet att två `Input` utan `id` kunde få samma `id`, och därefter fick detektorn en träff per led (D83). Kodcommit `<k>` aefaccb, `<H>` 79e580b. Loggarna i `.scratch/1.9/` från 2026-11-23 kl. 17:22:41–17:23:16 har alla `HEAD: 79e580b91ea4da6b5bddfec2c84b4844b99cacb1`, `ÄNDRADE: 0` och `EXIT=0` sist. `kod-oforandrad-20261123T172241.log`: `git diff --quiet aefaccb491dd482548c505b086bad0111ea88e9c 79e580b91ea4da6b5bddfec2c84b4844b99cacb1 -- web`. `npm-ls-20261123T172242.log`: `react-router@8.5.2`, och `package.json` har `"react-router": "8.5.2"`. `css-hover-20261123T172255.log`: `.not-disabled\:hover\:bg-primary-800:not(:disabled):hover`. K8–K11 och K29 står på sina rader ovan. `mutationer-20261123T172316.log`: diffbas 4759111, diffen mot aefaccb, `REGEL UTAN ID: 0`, med en rad `UNDANTAG (dubblett U19)` för `… \|\| undefined` enligt "Undantag i 1.9". Alla 54 poster har `EXIT=` med modulens egen testfil (`EGEN TESTFIL …: ja` 54 gånger) och `FALL "<fallsträng>": ja` 54 gånger, och loggen slutar med `ÖVERLEVDE: 0`, `KÖRDA: 54 AV 54` och `EXIT=0`. Tidigare omgångar i samma katalog, ersatta eller ogiltiga: (a) 12:31:02–12:31:37, kodcommit a7d9587, var gröna med `KÖRDA: 33 AV 33`, men granskaren underkände 1.9 2026-11-23. Koden följde 6.1 och 6.2, men specen saknade `ref` i typerna, grannvärdet `''` för `id` och `to`, och fem av exportmutationerna (D80). Omgången är ersatt. (b) Andra varvet, kodcommit 987460a, lämnades tillbaka före beviset, eftersom avstämningen gav `REGEL UTAN ID: 11` (D82); inga loggar i `.scratch/1.9/` hör till den. (c) 12:26:24–12:27:03 är ogiltig av skälet nedan. Utfallet för (a): kodcommit a7d9587. Loggarna i `.scratch/1.9/` från 2026-11-23 kl. 12:31:02–12:31:37 har alla `HEAD: a7d9587a1447aa41ed19a1e4259cca8b356c344a`, `ÄNDRADE: 0` och `EXIT=0`. `kod-oforandrad-20261123T123102.log`: `git diff --quiet a7d9587… a7d9587… -- web`. `npm-ls-20261123T123103.log`: `react-router@8.5.2`, och `package.json` har `"react-router": "8.5.2"`. `css-hover-20261123T123117.log`: `.not-disabled\:hover\:bg-primary-800:not(:disabled):hover`. K8–K11 och K29 står på sina rader ovan. `mutationer-20261123T123137.log`: diffbasen 4759111, 12 rader `VILLKOR` och `VILLKOR UTAN ID: 0`. U1–U33 är alla `FALLERADE` med modulens egen testfil och fallet i "Fångas av" bland de fallerade testnamnen, `ÖVERLEVDE: 0` och `KÖRDA: 33 AV 33`. Ogiltig omgång i samma katalog: loggarna från 12:26:24–12:27:03 (`kod-oforandrad-20261123T122624.log` till `mutationer-20261123T122703.log`). Byggarens körskript `.scratch/1.9/run-logs.sh` skickade `\:` i stället för specens `\\:` till grep (`KOMMANDO` i `css-hover-20261123T122641.log`), och därför gav `css-hover` `EXIT=1`. Specens kommando var rätt, vilket omgången 12:31 visar. |
+| - | UI-paketet 1.10 (5.1, "Beviset för UI-paketen", D79, D82-D84) | Kodcommit `<k>` cb73c11 och `<H>` cb73c11. Loggarna i `.scratch/1.10/` från 2026-11-23 kl. 19:25:27–19:28:26 har alla `HEAD: cb73c117b0bf304ba442a36a3c21019db5d2e586`, `ÄNDRADE: 0` och `EXIT=0` sist (i `k29` följd av `K29-FILER EXIT=0`). `kod-oforandrad-20261123T192527.log`: `git diff --quiet cb73c117b0bf304ba442a36a3c21019db5d2e586 cb73c117b0bf304ba442a36a3c21019db5d2e586 -- web`. `css-motion-20261123T192540.log`: raden `prefers-reduced-motion:no-preference){.motion-safe\:animate-pulse`, alltså finns animationen i den byggda CSS:en bara inom `no-preference`. K8–K11 och K29 står på sina rader ovan. `mutationer-20261123T192826.log`: `DIFFBAS: 8b733b4d234b72a5aedffde2eb1db45451ce0e7f`, diffen mot cb73c11 med `EXIT=0`, `REGEL UTAN ID: 0` och fyra rader `UNDANTAG` (dubblett V27, V29, V32 och V35) enligt "Undantag i 1.10". Alla 44 poster har `EXIT=1` (vitest) eller `EXIT=2` (tsc, V10, V17, V38, V40, V42 och V44, med `TS2322`, `TS2305` eller `TS2724` i felraden), `EGEN TESTFIL …: ja` och `FALL "<fallsträng>": ja`, och loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 44 AV 44` och `EXIT=0`. Granskaren godkände 1.10 enligt D83 och gav två fynd märkta `nästa uppgift` (LARDOMAR 2026-11-23, P5, 1.10): Tailwind läste testfilerna, och klasserna i EmptyState prövades inte. Båda tas i 1.11 (D85). |
 | - | Versionslåsningar | Kontrollerade av byggaren 2026-11-20 med `npm view` och provinstallation: ESLint 10 med `eslint-plugin-jsx-a11y` 6.10.2 gav ERESOLVE, EXIT=1 (D39); `typescript-eslint` 8.73.0 kräver TypeScript `>=4.8.4 <6.1.0` (D40). |
 | - | Docker | 2026-11-20 fanns Docker inte (koordinatorn). Användaren installerade Docker Desktop själv (A12). 2026-11-22 gav `docker --version` utdatan `Docker version 29.9.3, build 5457199` (byggarens körningar 17:02 och 17:20 +0100, blocket "K14-K17 efter D63"). |
 | - | `git remote -v` | Koordinatorn 2026-11-20: remote `origin` finns och pekar på ett tomt GitHub-repo (adressen står bara i `docs/decisions.md` F4). `gh` saknas. |
@@ -5306,3 +5888,60 @@ Kvar är förutsättningar som inte är öppna frågor:
     eller ändrar prövas med mutation", "Varje ny modul/klass får en egen
     testfil i samma paket" och 2026-11-22 "K29 ger EXIT=0 även när ingen
     fil mättes".)
+- D85: 1.11 (Toast och Accordion) specas fullt i förväg, som 1.10 i D84,
+  och tar granskarens två fynd från 1.10 (märkta `nästa uppgift`).
+  - **Accordion efter APG, men bara det FAQ:n behöver (7.7):** knapp i
+    rubriken med `aria-expanded` och `aria-controls`, panel med `hidden`.
+    Ingen `role="region"`: APG avråder från det när fler än ungefär sex
+    paneler kan vara öppna, och FAQ:n har nio. Pil upp/ned och Home/End
+    byggs inte; APG anger dem som valfria, och Tab räcker för nio frågor.
+    `allowMultiple` och `defaultOpenIds` utgår, eftersom ingen anropare
+    använder dem (LARDOMAR "En gren som ingen indata når tas bort").
+    Tillstånd och `id` bygger på index och `useId()`, så att `item.id`
+    aldrig hamnar i ett `id`-attribut och inte behöver valideras.
+  - **Toast:** kontext och krok i `toastContext.ts` av samma skäl som
+    `buttonClassName.ts` (D78). Båda levande behållarna finns från första
+    renderingen. `error` stängs inte av sig själv som standard, eftersom
+    APG:s mönster Alert avråder från att larm försvinner av sig själva
+    (WCAG 2.2.3); `info` och `success` stängs efter 5000 ms. Timern pausas
+    vid pekare och fokus och startar om med hela tiden. Escape-hanteraren
+    och fokushändelserna sitter på stängknappen, det enda fokuserbara
+    elementet, eftersom `jsx-a11y` i `strict` förbjuder dem på en `<div>`.
+    När användaren stänger flyttas fokus till regionen (`tabIndex={-1}`),
+    så att det inte hamnar på `<body>`. `durationMs` som inte är ett
+    heltal ≥ 0 kastar, så att ett negativt värde inte stänger direkt i
+    tysthet. Ingen in- och ut-animation: den skulle kräva nya
+    `--animate-*`-tokens i 4.6 och fördröjd avmontering, och ingen
+    anropare i Fas 1 visar en toast. Ingen `ref` och ingen `className`.
+  - **Ikonerna** får en fil och en testfil var
+    (`ChevronDownIcon.tsx`, `CloseIcon.tsx`), så att varje fil har exakt
+    en skapande uppgift. Senare ikoner (1.12, 1.13) följer samma form.
+  - **Fynd 1, Tailwind läste testfilerna:** `index.css` får
+    `@source not '../**/*.test.ts';`, `@source not '../**/*.test.tsx';` och
+    `@source not '../../tests';` (6.8, "Tailwinds källor"). Beviset får
+    `css-testklasser-fore` (mönstret hittar den fristående regeln på
+    cb73c11), `css-testklasser` (EXIT=1 efter ändringen) och `css-motion`
+    igen. `css-outline` visar att `outline-current`, som inte är en token,
+    finns i den byggda CSS:en. Bortvalt: att flytta testfilerna ut ur
+    `src/`, eftersom avsnitt 1 lägger komponenttesterna bredvid
+    komponenten och K10 typkontrollerar dem där (D80).
+  - **Fynd 2, klasser i JSX prövades inte:** regel 3 i 5.1 räknar från
+    1.11 också `className="…"` och strängliteraler i `cn(…)` som poster,
+    med en fast ordning för vilken klass mutationen tar bort. Varje
+    element vars klasser specen skriver ordagrant får ett test som
+    jämför klasslistan med en literal. `EmptyState.test.tsx` kompletteras
+    i 1.11 med ett sådant test, och W71–W73 är granskarens tre mutanter.
+    `EmptyState.tsx` ändras inte.
+  - **Listan W1–W73 och undantagen står i förväg** i "Mutationerna i 1.11"
+    och "Undantag i 1.11". `||` med booleska led ger `dubblett` av mutanten
+    som låser högra ledet, eftersom `??` då alltid ger vänstra ledet.
+  - **K29:** `N=5`. Diffbasen är cb73c11.
+  - Felmeddelandet för `useToast` fick en punkt på slutet, som de andra
+    felen i avsnitt 6 (`'useToast måste användas inom ToastProvider.'`).
+  - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-23 (P5, 1.10, nästa
+    uppgift) "Tailwind läser testfilerna" och "klasserna i EmptyState
+    prövas inte alls"; "Byggaren fattar inga egna beslut"; "En gren som
+    ingen indata når tas bort"; "Ett villkor som pekar ut ett värde testas
+    med grannvärdet", tillämpat på `durationMs` 0 och 1 och på Escape;
+    2026-11-23 "högra ledet i `idProp || generatedId` prövas inte",
+    tillämpat på `useId()` i Accordion med testet `två listor får olika id`.)
