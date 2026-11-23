@@ -64,6 +64,8 @@ export function ToastProvider({
         throw new Error(
           'Toast: durationMs måste vara ett heltal som är 0 eller större.',
         );
+      if (durationMs > 2147483647)
+        throw new Error('Toast: durationMs får vara högst 2147483647.');
       nextId.current += 1;
       const id = `toast-${nextId.current}`;
       setToasts((current) => [

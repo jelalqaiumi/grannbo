@@ -251,6 +251,13 @@ describe('ToastProvider', () => {
         ),
       );
     });
+
+    it('durationMs 2147483648 kastar', () => {
+      const api = setup();
+      expect(() =>
+        show(api, { title: 'Sparat', durationMs: 2147483648 }),
+      ).toThrow(new Error('Toast: durationMs får vara högst 2147483647.'));
+    });
   });
 
   it('stängs efter 5000 ms som standard', () => {
@@ -283,6 +290,16 @@ describe('ToastProvider', () => {
     expect(screen.getByText('Sparat')).toBeInTheDocument();
     advance(1);
     expect(screen.queryByText('Sparat')).toBeNull();
+  });
+
+  it('durationMs 2147483647 stänger inte direkt', async () => {
+    vi.useRealTimers();
+    const api = setup();
+    show(api, { title: 'Sparat', durationMs: 2147483647 });
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+    expect(screen.getByText('Sparat')).toBeInTheDocument();
   });
 
   it('en ny notis startar inte om tiden för en äldre', () => {
