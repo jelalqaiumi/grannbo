@@ -1653,8 +1653,12 @@ mutationerna. Allt körs i Git Bash.
   - 1.9: `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`,
     `src/components/ui/Button.tsx`, `src/components/ui/Input.tsx`.
     `ui/index.ts` är bara omexporter och prövas av `ui/index.test.ts`.
-  - 1.10 och 1.11: komponentfilerna i uppgiftens rad i avsnitt 11, och i
-    1.11 också ikonfilerna. Ändras `ui/index.ts` gäller samma undantag.
+  - 1.10: `src/components/ui/Card.tsx`, `src/components/ui/Badge.tsx`,
+    `src/components/ui/Skeleton.tsx` och
+    `src/components/ui/EmptyState.tsx`, alltså `N=4`. `ui/index.ts` är
+    bara omexporter och prövas av `ui/index.test.ts` (D84).
+  - 1.11: komponentfilerna i uppgiftens rad i avsnitt 11 och ikonfilerna.
+    Ändras `ui/index.ts` gäller samma undantag.
 - Mutationer: i en kopia av `web/` under `.scratch/<U>/`, en i taget mot en
   ren kopia, med skriptet `.scratch/<U>/mutate.mjs`. Alla punkter under
   "Krav på skriptet och loggen" i "Mutationerna i 1.8" gäller, med de här
@@ -1693,9 +1697,10 @@ mutationerna. Allt körs i Git Bash.
   3. varje klasssträng som är en namngiven konstant (`const X = '…'`) eller
      en post i en tabell (`Record<…, string>`): **en** mutation per sträng,
      inte per klass (D82). Mutationen ändrar den klass i strängen som ett
-     D-beslut pekar ut (fokusfärg, `not-disabled:`, `disabled:`). Pekar
-     inget D-beslut ut en klass, ersätts strängen med en annan posts sträng
-     i samma tabell. Klasssträngar direkt i JSX eller i ett villkor räknas
+     D-beslut pekar ut (fokusfärg, `not-disabled:`, `disabled:`,
+     `motion-safe:`). Pekar inget D-beslut ut en klass, ersätts strängen
+     med en annan posts sträng i samma tabell. En ensam konstant utan
+     utpekad klass får i stället sin första klass borttagen (D84). Klasssträngar direkt i JSX eller i ett villkor räknas
      inte här; de prövas av regel 1. Skäl: testerna jämför hela
      klasslistan som literal, så en ändrad klass i en sträng fälls på samma
      sätt som vilken annan klass som helst i den;
@@ -1719,7 +1724,13 @@ mutationerna. Allt körs i Git Bash.
      körs med `tsc` (D80);
   9. varje `??`, `||` som väljer ett reservvärde, `!== undefined` och
      `=== ''`: `??` <-> `||`, `!== undefined` -> sanningsvärdet (`x`), och
-     `=== ''` -> `false` (D80).
+     `=== ''` -> `false` (D80). Detektorn ger en träff per förekomst av
+     operatorn (D84). Står två operatorer i samma uttryck ger de två
+     träffar.
+
+  Poster utöver regeln ("extra") får finnas, när ett krav i avsnitt 6 inte
+  har någon regel. De märks `(extra)` i tabellen och behöver ingen träff i
+  detektorn.
 
   Listan för 1.9 står nedan. För 1.10 och 1.11 skriver byggaren listan
   enligt regeln i början av loggen `mutationer`, en rad per post med id,
@@ -1728,7 +1739,11 @@ mutationerna. Allt körs i Git Bash.
   skriptet kontrollerar fallen mot filen. I alla tre uppgifterna läser
   byggaren dessutom diffen (`git diff <föregående uppgifts sista commit>
   <k> -- <filerna i K29-urvalet> web/src/components/ui/index.ts`, utan
-  testfiler; för 1.9 var basen 1.8:s sista commit 4759111). I början av
+  testfiler; för 1.9 var basen 1.8:s sista commit 4759111, och för 1.10
+  är den 1.9:s sista kodcommit 8b733b4). För 1.10 står listan i förväg i
+  "Mutationerna i 1.10" nedan (D84), så byggaren skriver ingen egen lista.
+  Har detektorn en träff som listan inte täcker, lämnas den till
+  arkitekten. I början av
   loggen skriver skriptet en avstämningsrad per träff för varje regel 1–9
   i diffen, inte bara för villkor (D80, LARDOMAR 2026-11-23 om regel 7):
   `REGEL <n> <fil>: <posten> -> <id>`. Sist kommer `REGEL UTAN ID: <k>`, och
@@ -1775,6 +1790,17 @@ mutationerna. Allt körs i Git Bash.
   |----|---------|----------|------|
   | `npm-ls` | `web/` | `timeout 120 npm ls react-router --depth=0 && grep -nE '"react-router": "[0-9]' package.json` | en rad `react-router@<version>` med major ≥ 7, och versionen utan `^` eller `~` i `package.json`; EXIT=0 |
   | `css-hover` | `web/` | `grep -oE '[^}]*not-disabled\\:hover\\:bg-primary-800[^{]*' dist/assets/*.css`, efter `k10` | minst en rad, och raden innehåller både `:disabled` och `:hover`; EXIT=0 |
+
+  Bara i 1.10 (D84):
+
+  | Id | Katalog | Kommando | Krav |
+  |----|---------|----------|------|
+  | `css-motion` | `web/` | `grep -oE 'prefers-reduced-motion: ?no-preference\)\{[^@]*motion-safe\\:animate-pulse[^{]*' dist/assets/*.css`, efter `k10` | minst en rad; EXIT=0 |
+
+  `css-motion` är skriven okörd. Ger den EXIT=1 efter en grön `k10` lämnas
+  det tillbaka till arkitekten med loggen, och klasserna ändras inte på
+  egen hand. Kommandot skickas till `logrun` oförändrat (`\\:` med två
+  bakstreck).
 
   `css-hover` gav i 1.9 raden
   `.not-disabled\:hover\:bg-primary-800:not(:disabled):hover` och `EXIT=0`
@@ -1914,6 +1940,81 @@ och 1.11, D79):
 - En mutation som flyttar något (som U28) får ha ett ankare per ändring.
   Varje ankare ska ge exakt en träff och står på en egen rad `ANKARE` i
   loggen. Mutationen räknas som en post.
+
+**Mutationerna i 1.10 (D79, D82-D84).** Skriptet är `.scratch/1.10/mutate.mjs`,
+en kopia av 1.9:s skript med listan nedan. Kraven är desamma som för 1.9:
+- kolumnerna "Körs med" och "Fall", och fallsträngen kontrollerad mot
+  raden här;
+- `timeout 120` per post;
+- `REGEL`-rader med detektorn per led (regel 1) och per operator (regel 9);
+- undantagen bara enligt tabellen "Undantag i 1.10".
+
+Testnamnen står i 6.3–6.6 och i avsnitt 6 (`index.test.ts`).
+
+| Id | Fil | Mutation (regel) | Körs med | Fall |
+|----|-----|------------------|----------|------|
+| V1 | `Card.tsx` | `as = 'div'` -> `'article'` (2) | vitest | `standardvärden ger div` |
+| V2 | `Card.tsx` | `variant = 'default'` -> `'elevated'` (2) | vitest | `standardvärden ger div` |
+| V3 | `Card.tsx` | `padding = 'md'` -> `'lg'` (2) | vitest | `standardvärden ger div` |
+| V4 | `Card.tsx` | strängen för `default` ersätts med strängen för `elevated` (3) | vitest | `variant default` |
+| V5 | `Card.tsx` | strängen för `elevated` ersätts med strängen för `default` (3) | vitest | `variant elevated` |
+| V6 | `Card.tsx` | strängen för `none`, `''`, -> `'p-5'` (3) | vitest | `padding none` |
+| V7 | `Card.tsx` | strängen för `md`, `'p-5'`, -> `'p-8'` (3) | vitest | `padding md` |
+| V8 | `Card.tsx` | strängen för `lg`, `'p-8'`, -> `'p-5'` (3) | vitest | `padding lg` |
+| V9 | `Card.tsx` | `className` läggs först i `cn(...)` (6) | vitest | `className sist` |
+| V10 | `Card.tsx` | raden `ref?: React.Ref<HTMLElement>;` tas bort ur `CardProps` (8) | tsc | `Card.test.tsx` |
+| V11 | `Card.tsx` | `createElement(as,` -> `createElement('div',` (extra) | vitest | `as li` |
+| V12 | `Badge.tsx` | `variant = 'neutral'` -> `'accent'` (2) | vitest | `standardvärden ger variant neutral` |
+| V13 | `Badge.tsx` | `inline-block ` tas bort ur `BADGE_BASE` (3) | vitest | `variant neutral` |
+| V14 | `Badge.tsx` | strängen för `neutral` ersätts med strängen för `accent` (3) | vitest | `variant neutral` |
+| V15 | `Badge.tsx` | strängen för `accent` ersätts med strängen för `neutral` (3) | vitest | `variant accent` |
+| V16 | `Badge.tsx` | `className` läggs först i `cn(...)` (6) | vitest | `className sist` |
+| V17 | `Badge.tsx` | `ComponentPropsWithRef<'span'>` -> `HTMLAttributes<HTMLSpanElement>` (8) | tsc | `Badge.test.tsx` |
+| V18 | `Skeleton.tsx` | `shape = 'rect'` -> `'text'` (2) | vitest | `standardvärden ger form rect` |
+| V19 | `Skeleton.tsx` | `motion-safe:animate-pulse` -> `animate-pulse` i `SKELETON_BASE` (3) | vitest | `motion-safe` |
+| V20 | `Skeleton.tsx` | strängen för `rect` ersätts med strängen för `text` (3) | vitest | `form rect` |
+| V21 | `Skeleton.tsx` | strängen för `text` ersätts med strängen för `circle` (3) | vitest | `form text` |
+| V22 | `Skeleton.tsx` | strängen för `circle` ersätts med strängen för `rect` (3) | vitest | `form circle` |
+| V23 | `Skeleton.tsx` | `aria-hidden="true"` tas bort (5) | vitest | `aria-hidden är alltid satt` |
+| V24 | `Skeleton.tsx` | `className` läggs först i `cn(...)` (6) | vitest | `className sist` |
+| V25 | `EmptyState.tsx` | `headingLevel = 2` -> `3` (2) | vitest | `standardvärden ger rubriknivå 2` |
+| V26 | `EmptyState.tsx` | `` `h${headingLevel}` `` -> `'h2'` (extra) | vitest | `rubriknivå 1` |
+| V27 | `EmptyState.tsx` | hela jämförelsen `title.trim() === ''` -> `false` (9) | vitest | `tom title kastar` |
+| V28 | `EmptyState.tsx` | `title.trim()` -> `title` (extra) | vitest | `title med bara mellanslag` |
+| V29 | `EmptyState.tsx` | villkoret `icon ?` låses till `true ?` (1) | vitest | `utan valfria delar` |
+| V30 | `EmptyState.tsx` | sanna grenen, ikonens `<span>`, -> `null` (1) | vitest | `med alla delar` |
+| V31 | `EmptyState.tsx` | `aria-hidden="true"` på ikonens `<span>` tas bort (5) | vitest | `med alla delar` |
+| V32 | `EmptyState.tsx` | villkoret `description ?` låses till `true ?` (1) | vitest | `utan valfria delar` |
+| V33 | `EmptyState.tsx` | `description ?` -> `description !== undefined ?` (1, grannvärdet `''`) | vitest | `description=""` |
+| V34 | `EmptyState.tsx` | sanna grenen, beskrivningens `<p>`, -> `null` (1) | vitest | `med alla delar` |
+| V35 | `EmptyState.tsx` | villkoret `action ?` låses till `true ?` (1) | vitest | `utan valfria delar` |
+| V36 | `EmptyState.tsx` | sanna grenen, åtgärdens `<div>`, -> `null` (1) | vitest | `med alla delar` |
+| V37 | `index.ts` | `export { Badge } from './Badge';` tas bort (7) | vitest | `exporterar exakt` |
+| V38 | `index.ts` | `export type { BadgeProps, BadgeVariant } from './Badge';` tas bort (7) | tsc | `index.test.ts` |
+| V39 | `index.ts` | `export { Card } from './Card';` tas bort (7) | vitest | `exporterar exakt` |
+| V40 | `index.ts` | `export type { CardElement, CardPadding, CardProps, CardVariant } from './Card';` tas bort (7) | tsc | `index.test.ts` |
+| V41 | `index.ts` | `export { EmptyState } from './EmptyState';` tas bort (7) | vitest | `exporterar exakt` |
+| V42 | `index.ts` | `export type { EmptyStateProps } from './EmptyState';` tas bort (7) | tsc | `index.test.ts` |
+| V43 | `index.ts` | `export { Skeleton } from './Skeleton';` tas bort (7) | vitest | `exporterar exakt` |
+| V44 | `index.ts` | `export type { SkeletonProps, SkeletonShape } from './Skeleton';` tas bort (7) | tsc | `index.test.ts` |
+
+`m` för 1.10 är antalet rader i tabellen, alltså m = 44 (≤ 119, D82).
+
+Undantag i 1.10 (D84). Detektorn skriver de här träffarna med
+`-> UNDANTAG (<skäl>)`:
+
+| Regel | Fil | Träff | Skäl |
+|-------|-----|-------|------|
+| 1 | `EmptyState.tsx` | villkoret `title.trim() === ''` i `if` | `dubblett V27`: att låsa villkoret till `false` är samma kod som V27 |
+| 1 | `EmptyState.tsx` | falska grenen `null` i `{icon ? … : null}` | `dubblett V29`: ikonens `<span>` renderas alltid |
+| 1 | `EmptyState.tsx` | falska grenen `null` i `{description ? … : null}` | `dubblett V32`: `<p>` renderas alltid |
+| 1 | `EmptyState.tsx` | falska grenen `null` i `{action ? … : null}` | `dubblett V35`: åtgärdens `<div>` renderas alltid |
+
+Regel 6 ger ingen träff för `{ ...rest, className: … }` i Card eller
+`<span {...rest} className=…>` i Badge, eftersom `className` är utplockad
+ur props. Regel 4 ger inga träffar i 1.10, eftersom ingen komponent anropar
+en klassfunktion. `Record`-uppslagen (`CARD_VARIANT_CLASSES[variant]` och
+liknande) är inga villkor och ger inga träffar för regel 1.
 
 **Kontrollen av skripten i 1.5** (arbetskatalog `web/`, Git Bash):
 - K26 `format` körs, och därefter ger K9 `format:check` EXIT=0.
@@ -2631,6 +2732,41 @@ Egen testfil `src/components/ui/index.test.ts` med två test:
 
 1.10 och 1.11 utökar båda testen med sina exporter (D79, D80).
 
+Efter 1.10 har `ui/index.ts` exakt det här innehållet (D84), med raderna i
+bokstavsordning efter modulnamn:
+
+```ts
+export { Badge } from './Badge';
+export type { BadgeProps, BadgeVariant } from './Badge';
+export { Button, ButtonLink } from './Button';
+export type { ButtonLinkProps, ButtonProps } from './Button';
+export { buttonClassName } from './buttonClassName';
+export type { ButtonSize, ButtonVariant } from './buttonClassName';
+export { Card } from './Card';
+export type { CardElement, CardPadding, CardProps, CardVariant } from './Card';
+export { EmptyState } from './EmptyState';
+export type { EmptyStateProps } from './EmptyState';
+export { Input } from './Input';
+export type { InputProps } from './Input';
+export { Skeleton } from './Skeleton';
+export type { SkeletonProps, SkeletonShape } from './Skeleton';
+```
+
+I 1.10 utökas `index.test.ts` så här:
+- Literalen i `exporterar exakt komponentbibliotekets namn` blir
+  `['Badge', 'Button', 'ButtonLink', 'Card', 'EmptyState', 'Input', 'Skeleton', 'buttonClassName']`.
+- Typtestet importerar också `BadgeProps`, `BadgeVariant`, `CardElement`,
+  `CardPadding`, `CardProps`, `CardVariant`, `EmptyStateProps`,
+  `SkeletonProps` och `SkeletonShape`.
+- `typed` får fälten `badge: BadgeProps = {}`,
+  `badgeVariant: BadgeVariant = 'accent'`,
+  `cardElement: CardElement = 'li'`, `cardPadding: CardPadding = 'none'`,
+  `card: CardProps = {}`, `cardVariant: CardVariant = 'elevated'`,
+  `emptyState: EmptyStateProps = { title: 'Tomt' }`,
+  `skeleton: SkeletonProps = {}` och
+  `skeletonShape: SkeletonShape = 'circle'`, skrivna i samma form som de
+  befintliga fälten.
+
 ### 6.1 Button (`Button.tsx`, `buttonClassName.ts`) - 1.9
 
 `buttonClassName` och typerna ligger i en egen fil,
@@ -2877,67 +3013,198 @@ vilken som läses):
 
 ### 6.3 Card (`Card.tsx`) - 1.10
 
+Gemensamt för 1.10 (D84):
+- Klasssträngarna står ordagrant. Radbrytningar är de som Prettier ger, och
+  konstanterna exporteras inte.
+- Testerna jämför klasslistor som mängder (`split(' ').sort()`) mot
+  literaler i testfilen.
+- Testnamnen innehåller fallsträngarna i "Mutationerna i 1.10" (5.1).
+- Ett test som kastar tystar `console.error` med
+  `vi.spyOn(console, 'error').mockImplementation(() => {})`, återställer
+  den efteråt och kräver hela meddelandet med `toThrow(new Error('…'))`.
+- `ref` följer med i `{...rest}` och plockas inte ut ur props, i varken
+  Card eller Badge. Skeleton och EmptyState sprider inga HTML-attribut till
+  något element och exponerar alltså inget DOM-element. De tar därför inte
+  `ref` (avsnitt 6, inledningen).
+
 ```ts
+// web/src/components/ui/Card.tsx
+export type CardElement = 'div' | 'article' | 'li';
+export type CardVariant = 'default' | 'elevated';
+export type CardPadding = 'none' | 'md' | 'lg';
 export interface CardProps extends React.HTMLAttributes<HTMLElement> {
-  ref?: React.Ref<HTMLElement>;       // D80; elementet beror på `as`, så ComponentPropsWithRef passar inte
-  as?: 'div' | 'article' | 'li';      // standard 'div'
-  variant?: 'default' | 'elevated';   // standard 'default'
-  padding?: 'none' | 'md' | 'lg';     // standard 'md'; 'none' för kort med bild i kanten
+  ref?: React.Ref<HTMLElement>;   // D80; elementet beror på `as`, så ComponentPropsWithRef passar inte
+  as?: CardElement;               // standard 'div'
+  variant?: CardVariant;          // standard 'default'
+  padding?: CardPadding;          // standard 'md'; 'none' för kort med bild i kanten
 }
 export function Card(props: CardProps): JSX.Element;
+//   parameterlistan: { as = 'div', variant = 'default', padding = 'md', className, ...rest }
+//   returnerar createElement(as, { ...rest, className: cn(CARD_VARIANT_CLASSES[variant], CARD_PADDING_CLASSES[padding], className) })
 ```
 
-`default`: `bg-white border border-neutral-300 rounded-lg`. `elevated`:
-`bg-white rounded-lg shadow-md`. Padding: `md` `p-5`, `lg` `p-8`.
-Tester: rätt element för varje `as`, varje variant och padding ger sina klasser.
+```ts
+const CARD_VARIANT_CLASSES: Record<CardVariant, string> = {
+  default: 'rounded-lg border border-neutral-300 bg-white',
+  elevated: 'rounded-lg bg-white shadow-md',
+};
+
+const CARD_PADDING_CLASSES: Record<CardPadding, string> = {
+  none: '',
+  md: 'p-5',
+  lg: 'p-8',
+};
+```
+
+- `createElement` och inte en JSX-tagg med unionstyp, eftersom `ref` har
+  typen `Ref<HTMLElement>` och ska passa alla tre elementen. Ger `tsc` ändå
+  fel på anropet lämnas det till arkitekten med utdatan.
+- Inga sträng-props som avgör något. `className=""` försvinner i `cn`.
+- Ingen ARIA. Anroparen ger `aria-labelledby` och liknande, och de följer
+  med i `{...rest}`.
+- Tester i `Card.test.tsx`, med namnen ordagrant:
+  - `standardvärden ger div, variant default och padding md`: `DIV`,
+    klasserna för `default` och `md`;
+  - `variant default ger sina klasser` (med `padding="md"`);
+  - `variant elevated ger sina klasser` (med `padding="md"`);
+  - `padding none ger inga paddingklasser` (bara klasserna för `default`);
+  - `padding md ger p-5` och `padding lg ger p-8` (med `variant="default"`);
+  - `as article ger article` och `as li ger li` (inuti en `<ul>`);
+  - `className sist`: `className="mt-4"` blir sista klassen;
+  - `ref pekar på elementet`: `createRef<HTMLElement>()`, och `ref.current`
+    är kortets element;
+  - `skickar vidare övriga attribut`: `aria-labelledby="rubrik"` står på
+    elementet.
 
 ### 6.4 Badge (`Badge.tsx`) - 1.10
 
 ```ts
+export type BadgeVariant = 'neutral' | 'accent';
 export interface BadgeProps extends React.ComponentPropsWithRef<'span'> {   // D80
-  variant?: 'neutral' | 'accent';     // standard 'neutral'
+  variant?: BadgeVariant;         // standard 'neutral'
 }
 export function Badge(props: BadgeProps): JSX.Element;
+//   parameterlistan: { variant = 'neutral', className, ...rest }
+//   renderar <span {...rest} className={cn(BADGE_BASE, BADGE_VARIANT_CLASSES[variant], className)} />
 ```
 
-`neutral`: `bg-primary-100 text-primary-900` (T11). `accent`:
-`bg-accent-100 text-accent-700` (T10). Båda `rounded-sm px-2 py-0.5 text-sm font-medium`.
-Används för "Exempel" (prisplan) och "Illustration" (för styrelsen, mobilappen).
+```ts
+const BADGE_BASE = 'inline-block rounded-sm px-2 py-0.5 text-sm font-medium';
+
+const BADGE_VARIANT_CLASSES: Record<BadgeVariant, string> = {
+  neutral: 'bg-primary-100 text-primary-900',
+  accent: 'bg-accent-100 text-accent-700',
+};
+```
+
+- Kontrast: `neutral` T11, `accent` T10.
+- Används för "Exempel" (prisplan) och "Illustration" (för styrelsen,
+  mobilappen).
+- Inga sträng-props som avgör något, och ingen ARIA.
+- Tester i `Badge.test.tsx`:
+  - `standardvärden ger variant neutral`;
+  - `variant neutral ger sina klasser`;
+  - `variant accent ger sina klasser`;
+  - `className sist`;
+  - `ref pekar på elementet` (`<span>`);
+  - `visar texten` (`<Badge>Exempel</Badge>` har texten `Exempel`).
+
+  Klasslistorna är `BADGE_BASE` plus variantens sträng.
 
 ### 6.5 Skeleton (`Skeleton.tsx`) - 1.10
 
 ```ts
+export type SkeletonShape = 'rect' | 'text' | 'circle';
 export interface SkeletonProps {
-  shape?: 'rect' | 'text' | 'circle';  // standard 'rect'
-  lines?: number;                       // bara 'text', standard 1, heltal ≥ 1
-  className?: string;                   // storlek sätts av anroparen
+  shape?: SkeletonShape;   // standard 'rect'
+  className?: string;      // storlek sätts av anroparen
 }
 export function Skeleton(props: SkeletonProps): JSX.Element;
+//   parameterlistan: { shape = 'rect', className }
+//   renderar <div aria-hidden="true" className={cn(SKELETON_BASE, SKELETON_SHAPE_CLASSES[shape], className)} />
 ```
 
-- Alltid `aria-hidden="true"`; tillståndet "laddar" annonseras av behållaren
-  (`LazySection` sätter `aria-busy="true"`).
-- Animation bara med `motion-safe:animate-pulse`; klassen `animate-pulse` får
-  inte förekomma utan prefixet. Yta `bg-primary-100`.
-- Tester: varje form, `lines` ger så många rader, `aria-hidden`, och att
-  klasslistan innehåller `motion-safe:animate-pulse` men inte ett fristående
-  `animate-pulse`.
+```ts
+const SKELETON_BASE = 'bg-primary-100 motion-safe:animate-pulse';
+
+const SKELETON_SHAPE_CLASSES: Record<SkeletonShape, string> = {
+  rect: 'rounded-lg',
+  text: 'h-4 w-full rounded-sm',
+  circle: 'aspect-square rounded-full',
+};
+```
+
+- `lines` utgår (D84). Ingen anropare i Fas 1 använder den, och en
+  heltalskontroll vore en gren utan anropare. `text` är en rad.
+- `prefers-reduced-motion` (D84): animationen finns bara bakom
+  `motion-safe:`, som i Tailwind 4 ger
+  `@media (prefers-reduced-motion: no-preference)`. Klassen
+  `animate-pulse` utan prefix får inte förekomma. Vid `reduce` är ytan
+  stilla. Den byggda CSS:en prövas med `css-motion` (5.1).
+- ARIA: alltid `aria-hidden="true"`, ingen `role`. Tillståndet "laddar"
+  annonseras av behållaren: `LazySection` sätter `aria-busy="true"` (6.9,
+  1.13), inte Skeleton.
+- Tester i `Skeleton.test.tsx`:
+  - `standardvärden ger form rect`;
+  - `form rect ger sina klasser`, `form text ger sina klasser` och
+    `form circle ger sina klasser` (`SKELETON_BASE` plus formens sträng);
+  - `aria-hidden är alltid satt` (för alla tre formerna);
+  - `motion-safe: animationen har prefixet och inget fristående animate-pulse`:
+    klasslistan innehåller `motion-safe:animate-pulse`, och ingen post är
+    exakt `animate-pulse`;
+  - `className sist`.
 
 ### 6.6 EmptyState (`EmptyState.tsx`) - 1.10
 
 ```ts
 export interface EmptyStateProps {
-  title: string;                 // obligatorisk
-  description?: string;
+  title: string;                 // obligatorisk; tom eller bara blanktecken kastar
+  description?: string;          // '' räknas som ingen
   icon?: React.ReactNode;        // dekorativ, aria-hidden
   action?: React.ReactNode;      // t.ex. <ButtonLink to="/">
   headingLevel?: 1 | 2 | 3;      // standard 2
 }
 export function EmptyState(props: EmptyStateProps): JSX.Element;
+//   parameterlistan: { title, description, icon, action, headingLevel = 2 }
 ```
 
-Används av `DemoPlaceholderPage` och `NotFoundPage` med `headingLevel={1}`.
-Tester: rubriknivån, att valfria delar inte renderas när de saknas.
+Struktur, ordagrant:
+
+```
+if (title.trim() === '') throw new Error('EmptyState: title får inte vara tom.');
+const Heading = `h${headingLevel}` as const;
+
+<div className="flex flex-col items-center gap-4 py-16 text-center">
+  {icon ? <span aria-hidden="true">{icon}</span> : null}
+  <Heading className="font-heading text-3xl font-semibold text-primary-900">{title}</Heading>
+  {description ? <p className="max-w-prose text-neutral-600">{description}</p> : null}
+  {action ? <div>{action}</div> : null}
+</div>
+```
+
+- Klasserna står direkt i JSX och prövas inte per sträng (regel 3 gäller
+  bara konstanter och tabellposter).
+- Kontrast: rubriken T1 och beskrivningen T3.
+- Tomma strängar (D84):
+  - `title` som är tom eller bara har blanktecken kastar
+    `Error('EmptyState: title får inte vara tom.')`, eftersom en tom
+    rubrik är ett tillgänglighetsfel.
+  - `description=""` renderar ingen `<p>`.
+- ARIA: ikonens `<span>` har `aria-hidden="true"`. Omslaget har ingen roll
+  och ingen etikett. Rubriken räcker, och sidorna i 7.9 har den som `<h1>`.
+- Används av `DemoPlaceholderPage` och `NotFoundPage` med
+  `headingLevel={1}` (7.9).
+- Tester i `EmptyState.test.tsx`:
+  - `standardvärden ger rubriknivå 2`: rubriken är en `<h2>` med titeln;
+  - `rubriknivå 1 ger h1` och `rubriknivå 3 ger h3`;
+  - `utan valfria delar renderas bara rubriken`: omslaget har exakt ett
+    barn, rubriken;
+  - `med alla delar renderas ikon, beskrivning och åtgärd i ordning`:
+    omslagets barn är i tur och ordning `<span aria-hidden="true">` med
+    ikonen, rubriken, `<p>` med beskrivningen och `<div>` med åtgärden;
+  - `description="" renderas inte`: omslaget har bara rubriken;
+  - `tom title kastar` (`title=""`) och `title med bara mellanslag kastar`
+    (`title="   "`), båda med hela meddelandet.
 
 ### 6.7 Toast (`Toast.tsx`) - 1.11
 
@@ -3635,7 +3902,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.7 | Avsnitt 4.1-4.4, 4.2 (alla par T1-T19, N1-N5 och X1, feltabellen C1-C9, `readColorTokens`, `composite` och `contrast.test.ts`), 4.3 (typsnitten och `fonts-local.test.ts`), 4.6 (`tokens.css`, `index.css` och `main.tsx` ordagrant), K23. Typsnitt: Fraunces och Inter (F5), som `dependencies`. Avsnitt 5.1 "Typkontroll och lint av alla kataloger (1.7)": tsconfig-filerna och `eslint.config.js` får exakt det innehåll som står där, och `tsconfig.test.json` checkas in i samma commit som första filen i `tests/`. Klar när: `tokens-contrast.test.ts` visar WCAG AA-kontrast för paren i 4.2 och X1 < 3; `contrast.test.ts` prövar varje rad C1-C9 med hela meddelandet; `fonts-local.test.ts` är grön och föll (EXIT≠0) för varje mutation i 4.3; paketens `font-family`, `license` och export av `./index.css` är redovisade (4.3); K27 ger EXIT≠0 med `TS2322` för varje fall i tabellen (`src/`, `tests/`, `e2e/`, `vite.config.ts`, `playwright.config.ts`), K28 ger EXIT≠0 med `no-unused-vars` och utan `no-undef`, och därefter ger K8–K11 EXIT=0 i `web/`, med utdata inklistrad. Commit gjord. | `src/styles/tokens.css`, `tests/support/contrast.ts`, `tests/support/contrast.test.ts`, `tests/tokens-contrast.test.ts`, `tests/fonts-local.test.ts`, `tsconfig.test.json`, paketen `@fontsource-variable/fraunces` och `@fontsource-variable/inter` | `index.css`, `main.tsx`, `tsconfig.json`, `tsconfig.node.json`, `eslint.config.js` (1.5) |
 | 1.8 | Avsnitt 4.5 (A15, F9, D69-D77). Favicon-raden i `index.html` (7.10). Avsnitt 5.1 "Täckning, K29" (D54, D66): `@vitest/coverage-v8` 5.1.1 och skriptet `test:coverage`. `@playwright/test` 1.65.1 (D56). `*.pdf binary` i `.gitattributes` (avsnitt 10, D57). `setup.ts` från 1.8 och borttagen städning i `Logo.test.tsx` (5.1, D60). Fallen för `\b` i `tests/logo-colors.test.ts` (4.5, D65). Tredje varvet (A15, D69-D71): logotypen ritas om efter `grannbo-logo.png` som liggande logotyp utan tagline; `docs/brand/logo-source.png` ersätts med kopian och `docs/brand/logo-source.pdf` tas bort; "Mutationerna i 1.8" och "Beviset för 1.8, tredje varvet" och "Ordmärket" i 5.1 (D72). Klar när: (1) ordmärket är ett `<text>` i Inter (`font-body`, F9 besvarad 2026-11-23, D72) med vikt, storlek, `x`, `y` och eventuellt `letterSpacing` framräknade med reglerna i 5.1, "Ordmärket"; `ordmarke-vikt` (alla `document.fonts.check` `true`, vikten vald som heltal med grovsökning och halvering enligt D74, absolut `d` högst 0,5), `ordmarke-matt` (`KANT HÖGER 0 NEDRE 0` i varje rendering, absolut `<ls>` högst 0,02 × `<s>`, `FORMER: 7`), `ordmarke` (`RADER UTANFÖR TOLERANS 1,0: 0`, `KANT HÖGER 0 NEDRE 0`, `FORMER: 7`, `HÖGER(render)` högst `<fw>` + 0,25, STAM i storlek `<s>` med absolut `d` högst 0,5, `IDENTISKA PIXLAR: ja` och STAM inom 0,01 enligt D75) och `ordmarke-neg` (minst en rad utanför) uppfyller kraven, och arkitekten har fört in talen i 4.5; (2) `Logo.tsx` har `LogoProps` och strukturen i 4.5: ett `<svg>`, `viewBox`-konstanterna, märkets element i ordning, `<text>` bara i `full` och inget `withTagline`. SVG:n använder bara tokenfärger och har en tillgänglig titel. `favicon.svg` är bara märket med samma geometri; (3) `Logo.test.tsx` kräver punkterna 1-9 i 4.5, `findHexColors` har fallen `'href="#background"'` och `'#123456789'` som ger `[]`, och loggen `text` ger ingen träff; (4) loggen `mutationer` slutar med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>` (5.1, "Mutationerna i 1.8", D77), och varje mutation i 5.1, "Mutationerna i 1.8" (L1-L5, L10, L11, L13, L14, L17-L21, G1-G6, T1-T6, C1-C15, S1), gav EXIT≠0 med rätt testfil bland de fallerade; (5) `png`, `brand-filer`, `sha256` (summan börjar med `e379c6729460a151`), `png-eol` och `png-blob` uppfyller kraven i 5.1 och avsnitt 10; (6) `matt` ger `RADER UTANFÖR TOLERANS 0,25: 0` med skala och origo enligt D70, `matt-neg` ger `RADER UTANFÖR TOLERANS 0,25: 1`, husets `d` har formen i D73 (alla fem hörn rundade med samma `r`), `matt` ger `HUS KOMMANDON: MALALAVAHAZ` och fem lika `HUS RADIER` för både `Logo.tsx` och `favicon.svg`, och `matt-hus-neg` ger `HUS KOMMANDON: MLALVAHAZ` och `RADER UTANFÖR TOLERANS 0,25: 1` (D76), formjämförelsen har en rad per form för märket och för ordmärket, och `farg` har en rad per yta (ringar, rutor, hus, ljus ruta, ordmärke) med diff `0,0,0`; (7) `npm-view`, `npm-install`, `k8`, `k9`, `k10`, `k11`, `k8b` och `k9b` gav EXIT=0, `k29` gav EXIT=0 och `K29-FILER EXIT=0`, `k29-neg` gav `K29-FILER EXIT=1`, och varje otäckt rad är avgjord; (8) varje logg har namnet `<id>-<tidsstämpel>.log` i `.scratch/logo/r3/`, rubrikraderna `DATUM`, `HEAD`, `KATALOG`, `ÄNDRADE: 0` och `KOMMANDO`, och `EXIT=<kod>` sist, och Kodkravet i 5.1 ("Beviset för 1.8, tredje varvet", D77) är uppfyllt med loggen `kod-oforandrad`; (9) arkitekten har fört in utfallen i 4.5 och avsnitt 12, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|Körs om i\|tas bort i 1\.8\|räknas därför om\|för in .* här\|läggs till här när\|fylls i när\|saknas än" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.8 utom den här raden, som själv innehåller mönstret. Commit gjord. Utfall: commit e5237ad (2026-11-20) innehöll inte `*.pdf binary` och inte `setup.ts` från 1.8 (D57, D60), och utdata och exitkoder var ofullständiga. Granskningen 2026-11-22 (commit 2915197) underkände 1.8. Andra varvet gav taglinen och `\b`-fallen (37c9059) och huset efter D68 (3bcf6dd). Användaren bytte därefter källa (A15), så 1.8 körs i ett tredje varv. | `src/components/brand/Logo.tsx`, `Logo.test.tsx`, `tests/logo-colors.test.ts`, `public/favicon.svg`, `docs/brand/logo-source.png` (`logo-source.pdf` togs bort i tredje varvet, D71), paketen `@playwright/test` och `@vitest/coverage-v8`, skriptet `test:coverage` | `tokens.css` och `tests/support/contrast.ts` (1.7), `index.html`, `package.json` och `src/test/setup.ts` (1.5), `.gitattributes` (1.2) |
 | 1.9 | Avsnitt 6 (inledningen: `cn`, `ref`, tomma strängar och `ui/index.ts`), 6.1, 6.2 (D78, D80, D82). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11" och "Mutationerna i 1.9" (D79, D80, D82). `ButtonLink` med `to` renderar React Routers `<Link>`, så paketet installeras här (senaste stabila, major ≥ 7, `--save-exact`), och testerna renderar i `MemoryRouter`. Historik: första varvet (a7d9587) underkändes 2026-11-23 (D80). I andra varvet (987460a) fick `ButtonProps`, `ButtonLinkBase` och `InputProps` `ComponentPropsWithRef<'button'>`, `<'a'>` och `<'input'>`; `Input` fick `const id = idProp \|\| generatedId;`; `ButtonLink` fick felet i 6.1 för `to=""` och `href=""`, med kontrollen inne i varje gren; testen för `ref`, `id=""`, `to=""` och `href=""` och typtestet i `index.test.ts` lades till; och `.scratch/1.9/mutate.mjs` fick kolumnerna "Körs med" och "Fall", kontrollen av fallsträngen, `tsc`-posterna, `REGEL <n>`-raderna och U34–U45, med U21:s fallsträng `hint=""`. Avstämningen gav `REGEL UTAN ID: 11`, och 1.9 lämnades tillbaka (D82). I tredje varvet (kodcommit aefaccb) lades testen `lägger anroparens className sist på länken` och `hint och fel har sina id` till, och `mutate.mjs` fick U46–U54, tabellen "Undantag i 1.9", `timeout 120` per post och detektorn enligt regel 3–6. Komponentkoden ändrades inte. Beviset kördes mot 79e580b (avsnitt 12, "UI-paketet 1.9"). Omgranskningen hittade ett riktigt fel: två `Input` utan `id` kunde få samma `id`. Byggaren lade till testet `två fält utan id får olika id, och etiketterna pekar på rätt fält` (8b733b4), och detektorn fick en träff per led. Det gav U55–U66 och fem nya undantag (D83). Beviset kördes 2026-11-23 med 8b733b4 som `<k>` och 6ee5c1b som `<H>`, och alla loggar var gröna med `KÖRDA: 66 AV 66` (avsnitt 12, "UI-paketet 1.9"). Klar när: (1) filerna har signaturerna, klasserna och strukturen i 6, 6.1 och 6.2 ordagrant, och `ui/index.ts` har innehållet i avsnitt 6; (2) testfilerna `cn.test.ts`, `buttonClassName.test.ts`, `Button.test.tsx`, `Input.test.tsx` och `index.test.ts` innehåller fallen som 6, 6.1 och 6.2 räknar upp, med förväntade klasser som literaler och fallsträngarna i "Mutationerna i 1.9" i testnamnen; (3) loggarna `kod-oforandrad`, `npm-ls`, `k8`, `k9`, `k10`, `css-hover`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.9/` och uppfyller kraven i tabellerna i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist; (4) `k29` har en `--coverage.include` för var och en av `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`, `src/components/ui/Button.tsx` och `src/components/ui/Input.tsx`, kontrollen körd med `N=4` gav `K29-FILER EXIT=0`, och varje otäckt rad i en tidigare körning är avgjord; (5) `mutationer` har `REGEL UTAN ID: 0` och slutar med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, där m är antalet rader i "Mutationerna i 1.9", alltså m = 66 (U1–U66, D82, D83). Undantagen är bara de som står i "Undantag i 1.9". Varje `FALLERADE` har modulens egen testfil bland de fallerade, och varje post har `FALL "<fallsträng>": ja`; (6) arkitekten har fört in utfallen i avsnitt 12, med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar), och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.9 utom den här raden. Commit gjord. | `src/lib/cn.ts`, `src/lib/cn.test.ts`, `ui/buttonClassName.ts`, `ui/buttonClassName.test.ts`, `ui/Button.tsx`, `ui/Button.test.tsx`, `ui/Input.tsx`, `ui/Input.test.tsx`, `ui/index.ts`, `ui/index.test.ts`, paketet `react-router` | `tokens.css` (1.7), `package.json`, `package-lock.json` och `eslint.config.js` (1.5), skriptet `test:coverage` (1.8) |
-| 1.10 | Avsnitt 6.3-6.6. | `ui/Card.tsx`, `ui/Badge.tsx`, `ui/Skeleton.tsx`, `ui/EmptyState.tsx` (+ tester) | `cn`, `ui/index.ts` (1.9) |
+| 1.10 | Avsnitt 6 (inledningen och `ui/index.ts` efter 1.10), 6.3–6.6 (D84). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11" och "Mutationerna i 1.10" (D79, D82, D83, D84). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `Card.tsx`, `Badge.tsx`, `Skeleton.tsx` och `EmptyState.tsx` har typerna, standardvärdena, klasserna, strukturen, felen och ARIA i 6.3–6.6 ordagrant, och `ui/index.ts` har innehållet i avsnitt 6; (2) `Card.test.tsx`, `Badge.test.tsx`, `Skeleton.test.tsx`, `EmptyState.test.tsx` och det utökade `index.test.ts` innehåller testen i 6.3–6.6 och avsnitt 6 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `kod-oforandrad`, `k8`, `k9`, `k10`, `css-motion`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.10/` och uppfyller kraven i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist. Kodkravet gäller med `<k>` = 1.10:s sista commit under `web/`; (4) `k29` har en `--coverage.include` för var och en av `src/components/ui/Card.tsx`, `Badge.tsx`, `Skeleton.tsx` och `EmptyState.tsx`, och kontrollen med `N=4` gav `K29-FILER EXIT=0`; (5) `mutationer` har diffbasen 8b733b4, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.10", `ÖVERLEVDE: 0`, `KÖRDA: 44 AV 44`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar), och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.10 utom den här raden. Commit gjord. | `ui/Card.tsx`, `ui/Badge.tsx`, `ui/Skeleton.tsx`, `ui/EmptyState.tsx`, `ui/Card.test.tsx`, `ui/Badge.test.tsx`, `ui/Skeleton.test.tsx`, `ui/EmptyState.test.tsx` | `cn`, `ui/index.ts` och `ui/index.test.ts` (1.9, ändras här), `tokens.css` (1.7), skriptet `test:coverage` (1.8) |
 | 1.11 | Avsnitt 6.7, 6.8. | `ui/Toast.tsx`, `ui/Accordion.tsx` (+ tester), ikonerna chevron och stäng i `components/icons/` | `cn`, `ui/index.ts` (1.9) |
 | 1.5b | **App-skal: router, SiteHeader, LandingPage, /demo-platshållare.** Körs här (P5). Routerna `/`, `/demo` och `*` ur 5.6; `/integritet` läggs till i 1.19. `App.tsx` får `RouterProvider`. `SiteHeader` enligt 5.6 med `Logo`. `LandingPage`: `SiteHeader tone="onDark"` + `<main id="innehall">` med `<h1>Grannbo</h1>` (ersätts av heron i 1.12). `DemoPlaceholderPage` och `NotFoundPage` i sin slutliga form enligt 7.9 (med `EmptyState`). Footern läggs till på sidorna i 1.19. Tester: `/` renderar `LandingPage` med `SiteHeader`; `/demo` och en okänd sökväg renderar sin `<h1>` och länken `Till startsidan`; hoppa-länken pekar på `#innehall`; varje sida sätter sin `<title>` ur 5.6. | `src/components/layout/SiteHeader.tsx` (+ test), `src/features/landing/LandingPage.tsx` (+ test), `src/features/demo/DemoPlaceholderPage.tsx` (+ test), `src/features/errors/NotFoundPage.tsx` (+ test) | `App.tsx` (1.5), `Logo` (1.8), `ButtonLink` och `react-router` (1.9), `EmptyState` (1.10) |
 | 1.12 | Avsnitt 7.1; avsnitt 8 bara för hero-filerna (`hero-drone.webm`, `hero-drone.mp4`, `hero-poster.jpg`), som konverteras från användarens video (A16, D81) med `make-hero.mjs` ("Hero-videon, skriptet" i avsnitt 8); K18, K21, K31. Originalet checkas inte in. `media-files.test.ts` kontrollerar i 1.12 bara hero-filerna. Preload-raden för postern i `index.html`. Klar när, utöver testen i 7.1: K31 gav exit 0 och en rad per fil med `crf=`/`q=`; K21 visar `Duration` mellan 10 och 20 s, 30 fps och ingen rad `Stream ... Audio` för `webm` och `mp4`; `media-files.test.ts` är grön; ingen logg eller fil i `docs/` innehåller användarnamnet (sökningen enligt LARDOMAR 2026-11-20 om användarnamn); användaren har sett loopen (K24) och godtagit övergången. Commit gjord. | `sections/Hero.tsx` (+ test), `heroMedia.ts` (+ test), `content.ts` (`HERO`, `SECTION_IDS`), ikonerna paus och spela, `scripts/media/make-hero.mjs`, skriptet `media:hero`, `scripts/media/README.md`, `tests/media-files.test.ts`, hero-filerna, paketet `ffmpeg-static` | `LandingPage` (1.5b), `/demo` (1.5b), `Button`/`ButtonLink` (1.9), `tokens.css` (1.7), användarens video (A16, utanför repot) |
@@ -5002,6 +5269,39 @@ Kvar är förutsättningar som inte är öppna frågor:
     m = 66, inom taket 119 (D82).
   - (påverkat av lärdom: ja, LARDOMAR.md "Ett villkor med n led i
     `||`/`&&` har n mutationer". Användarens beslut 2026-11-23.)
+- D84: 1.10 (Card, Badge, Skeleton och EmptyState) specas fullt i förväg,
+  så att byggaren inte behöver lämna tillbaka något. Det var lärdomen av
+  1.9, där specen inte avgjorde det som testerna kontrollerade.
+  - **Klasser och struktur** står ordagrant i 6.3–6.6, med tabeller som i
+    6.1. Testnamnen står ordagrant och innehåller fallsträngarna.
+  - **Card renderas med `createElement(as, …)`.** `ref` har typen
+    `Ref<HTMLElement>`, och en JSX-tagg med unionstyp skulle kräva ett
+    `ref` som passar varje element för sig. `ref` plockas inte ut ur
+    props, så att mutationen av typen (V10) bara fäller testfilen.
+  - **Skeleton:** `lines` utgår. Ingen anropare i Fas 1 använder den, och
+    en heltalskontroll vore en gren utan anropare (LARDOMAR: "En gren som
+    ingen indata når tas bort"). Rörelsen finns bara bakom `motion-safe:`,
+    och `css-motion` prövar den byggda CSS:en, som `css-hover` gjorde i
+    1.9. Skeleton och EmptyState tar inget `ref`, eftersom de inte
+    sprider HTML-attribut.
+  - **EmptyState:** tom `title`, eller `title` med bara blanktecken, kastar,
+    eftersom en tom rubrik är ett tillgänglighetsfel. `description=""`
+    renderas inte. Rubriknivån väljs med `` `h${headingLevel}` as const ``,
+    utan uppslagstabell. Omslaget är en `<div>` utan roll; en `<section>`
+    med etikett skulle bli ett extra landmärke på sidorna i 7.9.
+  - **Regel 3** täcker en ensam konstant utan utpekad klass genom att
+    första klassen tas bort. **Regel 9** räknas per operator. Poster
+    utöver regeln märks `(extra)`.
+  - **Mutationslistan V1–V44 och undantagen står i förväg** i
+    "Mutationerna i 1.10". Byggaren skriver ingen egen lista.
+  - **K29:** `N=4`. Diffbasen är 8b733b4.
+  - Bortvalt:
+    - Att låta byggaren skriva listan för 1.10 och arkitekten föra in den
+      före körningen. Det skulle kosta en omgång.
+    - Att behålla `lines` med en kontroll som kastar.
+  - (påverkat av lärdom: ja, LARDOMAR.md "Byggaren fattar inga egna beslut",
+    "En gren som ingen indata når tas bort" och 2026-11-23 om `ref` och
+    grannvärdet `''`.)
   - (påverkat av lärdom: ja, LARDOMAR.md "Varje villkor paketet lägger till
     eller ändrar prövas med mutation", "Varje ny modul/klass får en egen
     testfil i samma paket" och 2026-11-22 "K29 ger EXIT=0 även när ingen
