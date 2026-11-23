@@ -401,3 +401,16 @@ Bindande från start: mönster som gått fel flera gånger tidigare, översatta 
 **Vad gick fel:** Plan rad 1.9 hänvisar till "avsnitt 11 rad 1.9 ("Tredje varvet")". Men `grep "^| 1.9 " docs/ARKITEKTUR.md | grep -c "Tredje varvet"` ger 0, eftersom raden skriver "I tredje varvet" med litet t. Ankaret "Tredje varvet" med stort T finns bara i avsnitt 12 ("Gällande bevis, tredje varvet" har också litet t).
 **Varför:** Hänvisningen skrevs som ett citerat ankare utan att någon sökte på det skiftlägeskänsligt i målraden.
 **Regel framåt:** Ett citerat ankare i `docs/plan.md` eller `docs/ARKITEKTUR.md` söks med `grep -c "<ankaret>"` (skiftlägeskänsligt) i målstället innan det committas, och sökningen ska ge exakt 1. Annars skrivs ankaret om ordagrant efter målets text.
+
+### 2026-11-23 — web (P5, 1.10, nästa uppgift): Tailwind läser testfilerna och lägger klasser som bara finns i tester i produktions-CSS:en
+**Vad gick fel:** Efter K10 på cb73c11 innehåller `web/dist/assets/*.css` regeln `.animate-pulse{animation:var(--animate-pulse)}` utan prefixet `motion-safe:`, och dessutom `.h-24{…}`. Båda kommer från strängar i `Skeleton.test.tsx` (`not.toContain('animate-pulse')` och `className="h-24"`). Ingen fil i `src/` utom testerna innehåller dem (`grep -rn "animate-pulse\|h-24" web/src | grep -v test` gav bara `motion-safe:animate-pulse` i `Skeleton.tsx`). Inget element får klassen, så sidan rör sig inte vid `reduce`. Felet gör att en kontroll av den byggda CSS:en, till exempel "inget fristående `animate-pulse`", ger falskt utslag.
+**Varför:** Tailwind 4 hittar källor automatiskt i alla filer som inte är ignorerade, också `*.test.tsx`, och `web/src/index.css` (eller motsvarande) har ingen `@source not` för testfiler.
+**Regel framåt:** Lägg `@source not "./**/*.test.ts";` och `@source not "./**/*.test.tsx";` (sökvägarna relativt CSS-filen) i Tailwinds CSS-ingång, och lägg en kontroll i beviset efter K10: `grep -oE '(^|\})\.animate-pulse\{' dist/assets/*.css` ska ge EXIT=1. Den ändringen går till arkitekten innan den görs.
+
+### 2026-11-23 — test (P5, 1.10, nästa uppgift): klasserna i EmptyState prövas inte alls
+**Vad gick fel:** I en kopia av cb73c11 överlevde tre mutanter med `Tests  80 passed (80)` och EXIT=0 (`npx vitest run src/components/ui`):
+- rubrikens `text-primary-900` borttagen (T1 prövas inte);
+- beskrivningens `text-neutral-600` borttagen (T3 prövas inte);
+- omslagets `"flex flex-col items-center gap-4 py-16 text-center"` -> `"flex flex-col"`.
+**Varför:** 6.6 och D84 undantar klasser i JSX från regel 3 ("prövas inte per sträng"), och testlistan i 6.6 kräver ingen klasslista. Därför jämför inget test EmptyStates klasser med en literal, fast 6.6 skriver dem ordagrant och anger kontrastparen T1 och T3.
+**Regel framåt:** Varje element vars klasser specen skriver ordagrant får ett test som jämför elementets klasslista som mängd med en literal i testfilen, också när klasserna står direkt i JSX. Regel 3 i 5.1 ändras så att en klasssträng direkt i JSX räknas som en post på samma sätt som en konstant.
