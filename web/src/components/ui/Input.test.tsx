@@ -116,6 +116,12 @@ describe('Input', () => {
     expect(error).not.toHaveAttribute('role');
   });
 
+  it('hint och fel har sina id', () => {
+    render(<Input label={LABEL} id="epost" hint={HINT} error={ERROR} />);
+    expect(document.getElementById('epost-hint')).toHaveTextContent(HINT);
+    expect(document.getElementById('epost-error')).toHaveTextContent(ERROR);
+  });
+
   it('required ger texten (obligatoriskt) i namnet', () => {
     render(<Input label={LABEL} required />);
     const input = screen.getByRole('textbox', {

@@ -185,6 +185,18 @@ describe('ButtonLink', () => {
     );
   });
 
+  it('lägger anroparens className sist på länken', () => {
+    inRouter(
+      <ButtonLink to="/demo" className="mt-4">
+        Testa demon
+      </ButtonLink>,
+    );
+    const classes = (
+      screen.getByRole('link').getAttribute('class') ?? ''
+    ).split(' ');
+    expect(classes[classes.length - 1]).toBe('mt-4');
+  });
+
   it('släpper inte igenom variant och size till DOM', () => {
     inRouter(
       <ButtonLink href="#sa-fungerar-det" variant="accent" size="lg">
