@@ -6223,6 +6223,8 @@ Kvar är förutsättningar som inte är öppna frågor:
     använder dem (LARDOMAR "En gren som ingen indata når tas bort").
     Tillstånd och `id` bygger på index och `useId()`, så att `item.id`
     aldrig hamnar i ett `id`-attribut och inte behöver valideras.
+  - **Toast byggs i 1.11:** användaren beslutade 2026-11-23 att Toast
+    byggs nu, fast den saknar anropare i Fas 1 (D10). Frågan är besvarad.
   - **Toast:** kontext och krok i `toastContext.ts` av samma skäl som
     `buttonClassName.ts` (D78). Båda levande behållarna finns från första
     renderingen. `error` stängs inte av sig själv som standard, eftersom
