@@ -1768,7 +1768,12 @@ mutationerna. Allt körs i Git Bash.
   2. varje standardvärde i en parameterlista: byts mot ett annat tillåtet
      värde;
   3. varje klasssträng som är en namngiven konstant (`const X = '…'`) eller
-     en post i en tabell (`Record<…, string>`): **en** mutation per sträng,
+     en post i en tabell (`Record<…, string>`). Från D91 är en sträng en
+     klasssträng bara när den används som klasser: konstantens namn eller
+     tabellens namn står i ett `className={…}`-uttryck eller i ett
+     `cn(…)`-anrop i samma fil. Sökvägar, mediefrågor och texter (som
+     `HERO_POSTER`, `REDUCED_MOTION_QUERY` och fälten i `content.ts`) ger
+     ingen träff. **En** mutation per sträng,
      inte per klass (D82). Mutationen ändrar den klass i strängen som ett
      D-beslut pekar ut (fokusfärg, `not-disabled:`, `disabled:`,
      `motion-safe:`). Pekar inget D-beslut ut en klass, ersätts strängen
@@ -1856,7 +1861,11 @@ mutationerna. Allt körs i Git Bash.
   Detektorn i skriptet ger en träff per regel enligt texten ovan:
   - regel 3: en träff per konstant och per tabellpost, inte en per tabell,
     och från 1.11 en träff per `className="…"` och per strängliteral i
-    `cn(…)` som inte själv är ett led eller en gren i ett villkor (D85);
+    `cn(…)` som inte själv är ett led eller en gren i ett villkor (D85).
+    Från D91 ger en konstant eller tabell en träff bara när dess namn
+    matchar `className=\{[^}]*\b<namn>\b` eller står bland argumenten i ett
+    `cn(` i samma fil. Strängar i objektliteraler (som `HERO.title`) ger
+    aldrig en träff för regel 3;
   - regel 4: en träff per anrop;
   - regel 5: en träff per attribut;
   - regel 6: en träff per `cn(…, className)` och per `{...rest}` före ett
@@ -2392,8 +2401,14 @@ för 1.12; `ui/index.ts` ändras inte. Testnamnen står i 7.1, "Testerna i
 | H63 | `stubMatchMedia.ts` | värdet `matches` i det returnerade objektet låses till `false` (extra) | vitest | `stubMatchMedia ger matches` |
 | H64 | `stubMatchMedia.ts` | anropet av lyssnarna i `setMatches` tas bort (extra) | vitest | `setMatches anropar lyssnarna` |
 | H65 | `stubMatchMedia.ts` | `Reflect.deleteProperty(navigator, 'connection')` tas bort (extra) | vitest | `restoreConnection tar bort egenskapen` |
+| H66 | `heroMedia.ts` | `connection.effectiveType ?? ''` -> `undefined ?? ''` (1, vänster led i `??`, D91) | vitest | `effectiveType slow-2g ger true` |
+| H67 | `heroMedia.ts` | `connection.effectiveType ?? ''` -> `connection.effectiveType ?? '2g'` (1, höger led i `??`, D91) | vitest | `tomt objekt ger false` |
 
-`m` för 1.12 är antalet rader i tabellen, alltså m = 65 (≤ 119, D82).
+`m` för 1.12 är antalet rader i tabellen, alltså m = 67 (≤ 119, D82, D91).
+H66 och H67 är detektorns regel 1-träffar för de två leden i `??` (D91).
+Regel 9-träffen för samma `??` (`??` -> `||`) är fortfarande ett
+undantag (`likvärdig`). H11 och H55 är `(extra)`: från D91 ger
+`REDUCED_MOTION_QUERY` och `HERO.title` ingen regel 3-träff.
 `\|\|` i tabellen är tabellens escape för `||`. Ankaret väljer byggaren så
 att det ger exakt en träff i filen. H15 och H17 har samma text, och H50
 och pausknappens `variant="inverse"` likaså. Där väljer skriptet
@@ -4692,7 +4707,9 @@ export function LandingPage(): JSX.Element;
 
 **`web/index.html`:** raden
 `<link rel="preload" as="image" href="/media/hero-poster.jpg" fetchpriority="high" />`
-läggs direkt efter raden med `rel="icon"`. Inget annat ändras.
+läggs direkt efter raden med `rel="icon"`. Inget annat ändras. Prettier
+(K26) bryter den över flera rader; det godtas, och testet jämför efter
+att blanktecknen normaliserats (D91).
 
 **Testerna i 1.12 (D90), namnen ordagrant**
 
@@ -5077,7 +5094,20 @@ datorn. `make-placeholders.mjs` kan då köras om utan originalet. Kontrakt:
   postern.
 - Kodning, med kvalitetsnivåerna i ordning tills filen klarar 5 242 880 byte:
   - `hero-drone.mp4`: `-c:v libx264 -preset slow -profile:v high -pix_fmt yuv420p -movflags +faststart -crf <c>`, c = 26, 29, 32;
-  - `hero-drone.webm`: `-c:v libvpx-vp9 -b:v 0 -crf <c> -row-mt 1 -deadline good -cpu-used 2`, c = 36, 40, 44.
+  - `hero-drone.webm`: `-c:v libvpx-vp9 -pix_fmt yuv420p -b:v 0 -crf <c> -row-mt 1 -deadline good -cpu-used 2`, c = 36, 40, 44.
+    `-pix_fmt yuv420p` (D91): `format=yuv420p` i filtret följer inte med
+    genom `xfade` och `concat`, och utan flaggan blev WebM-filen `yuv444p`
+    (byggarens körning 2026-11-24). Med flaggan blev crf 44 3 797 943 byte
+    enligt byggaren. Mp4-raden hade flaggan från början.
+- Ordningen (D91): `hero-drone.webm`, sedan `hero-drone.mp4`, sedan
+  postern, som läses ur den färdiga mp4-filen och därför måste komma efter
+  den.
+- Sökvägen till källan (D91): skriptet ger ffmpeg källan som sökväg
+  relativt `web/` (`path.relative(<web/>, HERO_SOURCE)`, där `<web/>`
+  byggs från `import.meta.url`), så att användarnamnet inte står i
+  ffmpegs argument eller felrader. Källan ligger under `%USERPROFILE%`,
+  på samma enhet som repot, så den relativa sökvägen börjar med `../` och
+  innehåller inget användarnamn.
 - Postern: första bildrutan i den färdiga `hero-drone.mp4`, med
   `-i public/media/hero-drone.mp4 -frames:v 1 -map_metadata -1 -q:v <q>`, q = 3, 5, 8, tills
   filen klarar 204 800 byte.
@@ -5160,7 +5190,9 @@ och läser filerna med `node:fs` från `web/` (sökvägen byggs från
   `FF D8 FF D9` som literal; meddelandet `Ingen SOF-markör i JPEG-filen.`
   ordagrant);
 - `index.html förladdar postern` (`web/index.html` innehåller raden i 7.1
-  ordagrant).
+  ordagrant, efter att varje följd av blanktecken i filen ersatts med ett
+  mellanslag, `.replace(/\s+/g, ' ')`; Prettier bryter raden över flera
+  rader, D91).
 
 `readJpegSize(buf: Buffer): { width: number; height: number }` står i
 testfilen, inte i en egen modul. Den går igenom segmenten från byte 2,
@@ -5357,7 +5389,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.10 | Avsnitt 6 (inledningen och `ui/index.ts` efter 1.10), 6.3–6.6 (D84). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11" och "Mutationerna i 1.10" (D79, D82, D83, D84). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `Card.tsx`, `Badge.tsx`, `Skeleton.tsx` och `EmptyState.tsx` har typerna, standardvärdena, klasserna, strukturen, felen och ARIA i 6.3–6.6 ordagrant, och `ui/index.ts` har innehållet i avsnitt 6; (2) `Card.test.tsx`, `Badge.test.tsx`, `Skeleton.test.tsx`, `EmptyState.test.tsx` och det utökade `index.test.ts` innehåller testen i 6.3–6.6 och avsnitt 6 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `kod-oforandrad`, `k8`, `k9`, `k10`, `css-motion`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.10/` och uppfyller kraven i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist. Kodkravet gäller med `<k>` = 1.10:s sista commit under `web/`; (4) `k29` har en `--coverage.include` för var och en av `src/components/ui/Card.tsx`, `Badge.tsx`, `Skeleton.tsx` och `EmptyState.tsx`, och kontrollen med `N=4` gav `K29-FILER EXIT=0`; (5) `mutationer` har diffbasen 8b733b4, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.10", `ÖVERLEVDE: 0`, `KÖRDA: 44 AV 44`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar), och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.10 utom den här raden. Commit gjord. | `ui/Card.tsx`, `ui/Badge.tsx`, `ui/Skeleton.tsx`, `ui/EmptyState.tsx`, `ui/Card.test.tsx`, `ui/Badge.test.tsx`, `ui/Skeleton.test.tsx`, `ui/EmptyState.test.tsx` | `cn`, `ui/index.ts` och `ui/index.test.ts` (1.9, ändras här), `tokens.css` (1.7), skriptet `test:coverage` (1.8) |
 | 1.11 | Avsnitt 6.7 och 6.8 (Toast, `toastContext.ts`, Accordion, ikonerna, `ui/index.ts` efter 1.11 och "Tailwinds källor"), det tillagda testet i 6.6 (D85). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11", regel 3 enligt D85, "Mutationerna i 1.11" och "Undantag i 1.11" (D79, D82, D83, D85). Falska timers i `Toast.test.tsx` med raderna för `beforeEach` och `afterEach` i 6.7 (D86). Övre gränsen för `durationMs` (D88): `show` kastar `'Toast: durationMs får vara högst 2147483647.'` för `durationMs > 2147483647`, och `Toast.test.tsx` har testen `durationMs 2147483648 kastar` och `durationMs 2147483647 stänger inte direkt` (det senare med riktiga timers). Omgång 1 (kodcommit 7d242c3) underkändes för den buggen, så villkor (3)–(6) gällde en ny körning efter rättningen. Rättningen committades som 1e1c414, och omgång 2 kördes 2026-11-23 med `<k>` 1e1c414 och `<H>` 718728c; alla loggar var gröna med `KÖRDA: 75 AV 75` (avsnitt 12, "UI-paketet 1.11"). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `Toast.tsx`, `toastContext.ts`, `Accordion.tsx`, `ChevronDownIcon.tsx` och `CloseIcon.tsx` har typerna, standardvärdena, klasserna, strukturen, felen, ARIA och tangentbordsbeteendet i 6.7 och 6.8 ordagrant, `ui/index.ts` har innehållet "`ui/index.ts` efter 1.11" och `styles/index.css` innehållet i "Tailwinds källor" (6.8); `EmptyState.tsx` är oförändrad; (2) `Toast.test.tsx`, `toastContext.test.ts`, `Accordion.test.tsx`, `ChevronDownIcon.test.tsx`, `CloseIcon.test.tsx`, det utökade `index.test.ts` och testet `omslag, rubrik och beskrivning har sina klasser` i `EmptyState.test.tsx` innehåller testen i 6.6–6.8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `css-testklasser-fore` (på cb73c11, före ändringen av `index.css`), `kod-oforandrad`, `k8`, `k9`, `k10`, `css-testklasser`, `css-outline`, `css-motion`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.11/` och uppfyller kraven i tabellerna i "Beviset för UI-paketen", med `logrun`:s rubrikrader, `ÄNDRADE: 0` och `EXIT=<kod>` sist; alla utom `css-testklasser-fore` har samma `HEAD`, och Kodkravet gäller med `<k>` = 1.11:s sista commit under `web/` (`git diff --quiet <k> <H> -- web` ger EXIT=0); (4) `k29` har en `--coverage.include` för var och en av `src/components/ui/Toast.tsx`, `src/components/ui/toastContext.ts`, `src/components/ui/Accordion.tsx`, `src/components/icons/ChevronDownIcon.tsx` och `src/components/icons/CloseIcon.tsx`, kontrollen med `N=5` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen cb73c11, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.11", `ÖVERLEVDE: 0`, `KÖRDA: 75 AV 75` (W74 och W75 från D88 inräknade), och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "UI-paketet 1.11", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.11 utom den här raden. Commit gjord. | `ui/Toast.tsx`, `ui/Toast.test.tsx`, `ui/toastContext.ts`, `ui/toastContext.test.ts`, `ui/Accordion.tsx`, `ui/Accordion.test.tsx`, `icons/ChevronDownIcon.tsx`, `icons/ChevronDownIcon.test.tsx`, `icons/CloseIcon.tsx`, `icons/CloseIcon.test.tsx` | `cn`, `ui/index.ts` och `ui/index.test.ts` (1.9, ändras här), `ui/EmptyState.test.tsx` (1.10, ändras här), `styles/index.css` och `tokens.css` (1.7, `index.css` ändras här), skriptet `test:coverage` (1.8) |
 | 1.5b | **App-skal: router, SiteHeader, LandingPage, /demo-platshållare och 404.** Kördes i P5, efter att 1.11 var godkänd. Första körningen (kodcommit 09585fd, 2026-11-24, loggarna från 10:17–10:20) gav `K29-FILER EXIT=1` på ett helt täckt urval, eftersom koden saknar grenar (`Branches     : 100% ( 0/0 )`). Kontrollen ändrades i D89, och hela beviset kördes om 2026-11-24 med `.scratch/k29-filer.sh` och provet `k29-kontroll-prov` (5.1, "Täckning, K29"), med `<k>` 09585fd och `<H>` b281b7a; alla loggar var gröna med `K29-FILER EXIT=0` och `KÖRDA: 29 AV 29` (avsnitt 12, "UI-paketet 1.5b"). Koden ändrades inte. Avsnitt 5.6 och 5.7 (D87), texterna i 7.9. 5.1, "Beviset för UI-paketen" (gäller också 1.5b), "Mutationerna i 1.5b" och "Undantag i 1.5b" (D79, D82, D83, D85, D87). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `App.tsx`, `useDocumentTitle.ts`, `SiteHeader.tsx`, `MessagePage.tsx`, `LandingPage.tsx`, `DemoPlaceholderPage.tsx` och `NotFoundPage.tsx` har signaturerna, routerna, klasserna, strukturen, texterna och ARIA i 5.7 ordagrant; `/` använder `tone="onLight"` (D87), och `index.html` är oförändrad; (2) `App.test.tsx` (ersätter testet från 1.5), `useDocumentTitle.test.ts`, `SiteHeader.test.tsx`, `MessagePage.test.tsx`, `LandingPage.test.tsx`, `DemoPlaceholderPage.test.tsx` och `NotFoundPage.test.tsx` innehåller testen i 5.7 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `kod-oforandrad`, `k8`, `k9`, `k10`, `k11`, `k29`, `k8b`, `k9b`, `mutationer` och `k29-kontroll-prov` (D89) finns i `.scratch/1.5b/` och uppfyller kraven i tabellen i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gäller med `<k>` = 1.5b:s sista commit under `web/` (`git diff --quiet <k> <H> -- web` ger EXIT=0); (4) `k29` har en `--coverage.include` för var och en av `src/App.tsx`, `src/lib/useDocumentTitle.ts`, `src/components/layout/SiteHeader.tsx`, `src/components/layout/MessagePage.tsx`, `src/features/landing/LandingPage.tsx`, `src/features/demo/DemoPlaceholderPage.tsx` och `src/features/errors/NotFoundPage.tsx`, kontrollen med `N=7` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 1e1c414 (1.11:s sista kodcommit), `REGEL UTAN ID: 0` utan undantag, `ÖVERLEVDE: 0`, `KÖRDA: 29 AV 29`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "UI-paketet 1.5b", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.5b utom den här raden. Commit gjord. | `src/lib/useDocumentTitle.ts` (+ test), `src/components/layout/SiteHeader.tsx` (+ test), `src/components/layout/MessagePage.tsx` (+ test), `src/features/landing/LandingPage.tsx` (+ test), `src/features/demo/DemoPlaceholderPage.tsx` (+ test), `src/features/errors/NotFoundPage.tsx` (+ test) | `App.tsx` och `App.test.tsx` (1.5, ändras här), `index.html` (1.5), `Logo` (1.8), `cn`, `ButtonLink` och `react-router` (1.9), `EmptyState` (1.10), skriptet `test:coverage` (1.8) |
-| 1.12 | **Hero med användarens video.** Körs efter att 1.5b är godkänd. Avsnitt 7.1 med filerna och "Testerna i 1.12" (D90); avsnitt 8 bara för hero-filerna (`hero-drone.webm`, `hero-drone.mp4`, `hero-poster.jpg`), som konverteras från användarens video (A16, D81) med `make-hero.mjs` ("Hero-videon, skriptet" i avsnitt 8, med `-map_metadata -1` enligt D90), och `media-files.test.ts` och README:n för 1.12 (avsnitt 8, D90). K18, K21, K31. Originalet checkas inte in. `ffmpeg-static` installeras med `--save-exact` som devDependency, och skriptet `media:hero` läggs till. 5.1, "Beviset för UI-paketen" (gäller också 1.12), "Bara i 1.12", "Mutationerna i 1.12" och "Undantag i 1.12" (D79, D82, D83, D85, D89, D90). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `content.ts` (bara `HERO`), `heroMedia.ts`, `sections/Hero.tsx`, `PauseIcon.tsx`, `PlayIcon.tsx`, `LandingPage.tsx`, `src/test/stubMatchMedia.ts` och preload-raden i `index.html` har innehållet i 7.1 ordagrant; `App.tsx` är oförändrad; (2) `content.test.ts`, `heroMedia.test.ts`, `Hero.test.tsx`, `PauseIcon.test.tsx`, `PlayIcon.test.tsx`, `stubMatchMedia.test.ts`, det omskrivna `LandingPage.test.tsx`, det ändrade `App.test.tsx` och `tests/media-files.test.ts` innehåller testen i 7.1 och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.12" finns i `.scratch/1.12/` och uppfyller kraven där, med `logrun`:s rubrikrader, `ÄNDRADE: 0` och `EXIT=<kod>` sist; alla utom `k31` har samma `HEAD`, och Kodkravet gäller med `<k>` = 1.12:s sista commit under `web/` (`git diff --quiet <k> <H> -- web` ger EXIT=0); (4) `k29` har en `--coverage.include` för var och en av `src/features/landing/sections/Hero.tsx`, `src/features/landing/heroMedia.ts`, `src/features/landing/content.ts`, `src/features/landing/LandingPage.tsx`, `src/components/icons/PauseIcon.tsx`, `src/components/icons/PlayIcon.tsx` och `src/test/stubMatchMedia.ts`, kontrollen `k29_filer` (D89) med `N=7` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 09585fd, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.12", `ÖVERLEVDE: 0`, `KÖRDA: 65 AV 65`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) användaren har sett loopen med K24 och godtagit övergången, och svaret finns i `.scratch/1.12/loop-besked-<tidsstämpel>.txt` (avsnitt 8, D90); (7) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "Hero 1.12", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.12 utom den här raden. Commit gjord. | `sections/Hero.tsx` (+ test), `heroMedia.ts` (+ test), `content.ts` (+ test; bara `HERO`), `icons/PauseIcon.tsx` och `icons/PlayIcon.tsx` (+ test), `src/test/stubMatchMedia.ts` (+ test), `scripts/media/make-hero.mjs`, skriptet `media:hero`, `scripts/media/README.md`, `tests/media-files.test.ts`, hero-filerna, paketet `ffmpeg-static` | `LandingPage` (1.5b), `/demo` (1.5b), `Button`/`ButtonLink` (1.9), `tokens.css` (1.7), användarens video (A16, utanför repot) |
+| 1.12 | **Hero med användarens video.** Körs efter att 1.5b är godkänd. Avsnitt 7.1 med filerna och "Testerna i 1.12" (D90); avsnitt 8 bara för hero-filerna (`hero-drone.webm`, `hero-drone.mp4`, `hero-poster.jpg`), som konverteras från användarens video (A16, D81) med `make-hero.mjs` ("Hero-videon, skriptet" i avsnitt 8, med `-map_metadata -1` enligt D90), och `media-files.test.ts` och README:n för 1.12 (avsnitt 8, D90). K18, K21, K31. Originalet checkas inte in. `ffmpeg-static` installeras med `--save-exact` som devDependency, och skriptet `media:hero` läggs till. 5.1, "Beviset för UI-paketen" (gäller också 1.12), "Bara i 1.12", "Mutationerna i 1.12" och "Undantag i 1.12" (D79, D82, D83, D85, D89, D90). D91: blanktecken normaliseras i testet av preload-raden, regel 3 gäller bara strängar som används som klasser, H66 och H67 för leden i `??`, och `-pix_fmt yuv420p`, källans relativa sökväg och filordningen i `make-hero.mjs`. Byggaren lämnade tillbaka 1.12 före commit 2026-11-24; K31 och hela beviset körs efter D91. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `content.ts` (bara `HERO`), `heroMedia.ts`, `sections/Hero.tsx`, `PauseIcon.tsx`, `PlayIcon.tsx`, `LandingPage.tsx`, `src/test/stubMatchMedia.ts` och preload-raden i `index.html` har innehållet i 7.1 ordagrant; `App.tsx` är oförändrad; (2) `content.test.ts`, `heroMedia.test.ts`, `Hero.test.tsx`, `PauseIcon.test.tsx`, `PlayIcon.test.tsx`, `stubMatchMedia.test.ts`, det omskrivna `LandingPage.test.tsx`, det ändrade `App.test.tsx` och `tests/media-files.test.ts` innehåller testen i 7.1 och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.12" finns i `.scratch/1.12/` och uppfyller kraven där, med `logrun`:s rubrikrader, `ÄNDRADE: 0` och `EXIT=<kod>` sist; alla utom `k31` har samma `HEAD`, och Kodkravet gäller med `<k>` = 1.12:s sista commit under `web/` (`git diff --quiet <k> <H> -- web` ger EXIT=0); (4) `k29` har en `--coverage.include` för var och en av `src/features/landing/sections/Hero.tsx`, `src/features/landing/heroMedia.ts`, `src/features/landing/content.ts`, `src/features/landing/LandingPage.tsx`, `src/components/icons/PauseIcon.tsx`, `src/components/icons/PlayIcon.tsx` och `src/test/stubMatchMedia.ts`, kontrollen `k29_filer` (D89) med `N=7` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 09585fd, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.12", `ÖVERLEVDE: 0`, `KÖRDA: 67 AV 67` (H66 och H67 från D91 inräknade), och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) användaren har sett loopen med K24 och godtagit övergången, och svaret finns i `.scratch/1.12/loop-besked-<tidsstämpel>.txt` (avsnitt 8, D90); (7) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "Hero 1.12", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.12 utom den här raden. Commit gjord. | `sections/Hero.tsx` (+ test), `heroMedia.ts` (+ test), `content.ts` (+ test; bara `HERO`), `icons/PauseIcon.tsx` och `icons/PlayIcon.tsx` (+ test), `src/test/stubMatchMedia.ts` (+ test), `scripts/media/make-hero.mjs`, skriptet `media:hero`, `scripts/media/README.md`, `tests/media-files.test.ts`, hero-filerna, paketet `ffmpeg-static` | `LandingPage` (1.5b), `/demo` (1.5b), `Button`/`ButtonLink` (1.9), `tokens.css` (1.7), användarens video (A16, utanför repot) |
 | 1.13 | Avsnitt 7.2, 6.9 (LazySection). `SectionId` och `SECTION_IDS` läggs till i `content.ts` (3.1, D90). `LandingPage.test.tsx` får testet `Se hur det fungerar pekar på ett element som finns` (7.1, D90). | `LazySection.tsx` (+ test), `sections/HowItWorks.tsx` (+ test), stegikonerna, `SectionId` och `SECTION_IDS` | `LandingPage` (1.5b, 1.12), `Skeleton` (1.10), `content.ts` (1.12) |
 | 1.14 | Avsnitt 7.3, 6.9 (ResponsiveImage), avsnitt 8 för lokalbilderna; `make-placeholders.mjs` skapas här med lokalbilderna, och `media-files.test.ts` utökas med dem (D81). K18, K22. | `sections/Premises.tsx` (+ test), `components/media/ResponsiveImage.tsx` (+ test), `media-src/premises/*.svg`, `public/media/premises/*`, `scripts/media/make-placeholders.mjs`, skriptet `media:placeholders` | `LazySection` (1.13), `Card` (1.10), `media-files.test.ts`, `scripts/media/README.md` och `ffmpeg-static` (1.12), Playwright (1.8) |
 | 1.15 | Avsnitt 7.4. | `sections/ForBoard.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
@@ -6995,7 +7027,7 @@ Kvar är förutsättningar som inte är öppna frågor:
     `docs/decisions.md`.
   - **Loopen** godkänns av användaren efter K24. Svaret sparas ordagrant i
     `.scratch/1.12/loop-besked-<tidsstämpel>.txt` och förs in i avsnitt 12.
-  - **Mutationer:** H1–H65, åtta undantag, diffbas 09585fd. Får 1.5b en ny
+  - **Mutationer:** H1–H65 (H66 och H67 tillkom i D91), åtta undantag, diffbas 09585fd. Får 1.5b en ny
     kodcommit efter omgranskningen blir den diffbasen i stället, och
     arkitekten skriver om basen före 1.12.
   - **K29:** `N=7`, med `stubMatchMedia.ts`, eftersom regeln bara undantar
@@ -7007,3 +7039,32 @@ Kvar är förutsättningar som inte är öppna frågor:
     process … körs en gång medvetet trasigt" (`k31-utan-kalla`,
     `k31-fel-fil`) och 2026-11-20 "användarnamn i dokument som ska checkas
     in".)
+- D91: Rättningar av specen för 1.12, efter att byggaren lämnade tillbaka
+  uppgiften före commit 2026-11-24.
+  - **Preload-raden:** testet `index.html förladdar postern` jämför efter
+    `.replace(/\s+/g, ' ')` på filens innehåll, eftersom K26 bryter raden.
+    Bortvalt: `<!-- prettier-ignore -->` och att lägga `index.html` i
+    `.prettierignore`, eftersom båda är undantag i formateringen för en
+    enda rad.
+  - **Regel 3 gäller bara strängar som används som klasser:** en konstant
+    eller tabell vars namn står i `className={…}` eller i `cn(…)` i samma
+    fil (5.1). Sökvägar, mediefrågor och texter ger ingen träff. Det
+    fungerar också i 1.13–1.19, där `content.ts` får många textkonstanter
+    som aldrig står i `className`. Bortvalt: att lägga in poster eller
+    undantag för varje textkonstant, eftersom listan då växer för varje
+    text utan att något nytt prövas.
+  - **Leden i `??`:** regel 1 ger en träff per led i `??`, som regeln
+    redan säger. De får poster i stället för undantag, eftersom båda
+    mutanterna ändrar beteendet: H66 (vänster led låst till `undefined`)
+    och H67 (höger led `'2g'`). m = 67.
+  - **WebM:** `-pix_fmt yuv420p` läggs till i webm-argumenten (avsnitt 8).
+  - **Godkänt från byggaren:** ffmpeg får källan som sökväg relativt
+    `web/`, och filerna skapas i ordningen webm, mp4 och postern. Båda
+    står nu i avsnitt 8.
+  - **Bevis:** K31 och hela beviset i "Bara i 1.12" och "Beviset för
+    UI-paketen" körs efter D91. Inget av det har körts med D91:s
+    ändringar.
+  - (påverkat av lärdom: ja, LARDOMAR.md "Byggaren fattar inga egna
+    beslut", "Skriv ingen tredje kopia" (ingen lista med undantag per
+    text) och 2026-11-23 "högra ledet i `idProp || generatedId` prövas
+    inte", tillämpat på leden i `??`.)
