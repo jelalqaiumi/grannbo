@@ -42,6 +42,7 @@ const ACCENT_LG = [
   'text-lg',
 ];
 const LOGIN_INACTIVE = [
+  'whitespace-nowrap',
   'aria-disabled:pointer-events-none',
   'aria-disabled:opacity-60',
 ];

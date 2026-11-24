@@ -29,6 +29,7 @@ const SECONDARY_MD = [
   'text-base',
 ];
 const LOGIN_INACTIVE = [
+  'whitespace-nowrap',
   'aria-disabled:pointer-events-none',
   'aria-disabled:opacity-60',
 ];
@@ -115,6 +116,7 @@ describe('LoginButton', () => {
       'flex-col',
       'gap-2',
       'items-start',
+      'shrink-0',
     ]);
   });
 

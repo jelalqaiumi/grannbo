@@ -1,4 +1,5 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { restoreConnection, stubMatchMedia } from '../../test/stubMatchMedia';
@@ -55,6 +56,29 @@ describe('LandingPage', () => {
     expect(document.title).toBe(
       'Grannbo: boka tvättstuga, bastu och festlokal',
     );
+  });
+
+  it('Tab går i specens ordning genom sidhuvudet och heron', async () => {
+    const user = userEvent.setup();
+    renderPage();
+    const order = [
+      () => screen.getByRole('link', { name: 'Hoppa till innehållet' }),
+      () => screen.getByRole('link', { name: 'Grannbo, till startsidan' }),
+      () =>
+        within(screen.getByRole('banner')).getByRole('button', {
+          name: 'Logga in',
+        }),
+      () => screen.getByRole('button', { name: /bakgrundsvideon$/ }),
+      () =>
+        within(screen.getByRole('main')).getByRole('button', {
+          name: 'Logga in',
+        }),
+      () => screen.getByRole('link', { name: 'Se hur det fungerar' }),
+    ];
+    for (const expected of order) {
+      await user.tab();
+      expect(document.activeElement).toBe(expected());
+    }
   });
 
   it('headern har tone onDark', () => {

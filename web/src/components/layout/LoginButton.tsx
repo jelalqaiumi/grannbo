@@ -8,9 +8,9 @@ export interface LoginButtonProps {
   info: LoginInfo;
 }
 
-const LOGIN_WRAPPER = 'flex flex-col items-start gap-2';
+const LOGIN_WRAPPER = 'flex shrink-0 flex-col items-start gap-2';
 const LOGIN_INACTIVE =
-  'aria-disabled:pointer-events-none aria-disabled:opacity-60';
+  'whitespace-nowrap aria-disabled:pointer-events-none aria-disabled:opacity-60';
 const LOGIN_INFO_CLASSES: Record<LoginInfo, string> = {
   visible: 'text-sm text-white',
   hidden: 'sr-only',

@@ -8,6 +8,7 @@ const HEADER_BASE = [
   'flex',
   'items-center',
   'justify-between',
+  'gap-4',
   'px-4',
   'py-4',
   'md:px-8',
@@ -30,6 +31,7 @@ const SKIP_LINK = [
 ];
 const LOGO_LINK_BASE = [
   'inline-block',
+  'shrink-0',
   'rounded-sm',
   'focus-visible:outline-2',
   'focus-visible:outline-offset-4',
@@ -49,6 +51,7 @@ const BUTTON_BASE = [
 ];
 const SM = ['h-9', 'px-3', 'text-sm'];
 const LOGIN_INACTIVE = [
+  'whitespace-nowrap',
   'aria-disabled:pointer-events-none',
   'aria-disabled:opacity-60',
 ];
@@ -183,6 +186,15 @@ describe('SiteHeader', () => {
     expect(classSet(screen.getByText('Inloggningen öppnar snart.'))).toEqual([
       'sr-only',
     ]);
+  });
+
+  it('logotypen är mindre under sm', () => {
+    renderHeader('onLight');
+    const svg = screen
+      .getByRole('link', { name: LOGO_NAME })
+      .querySelector('svg');
+    if (svg === null) throw new Error('Logotypen saknar svg.');
+    expect(classSet(svg)).toEqual(['h-12', 'max-sm:h-8', 'w-auto']);
   });
 
   it('headern har ingen nav', () => {
