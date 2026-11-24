@@ -1,0 +1,41 @@
+import type { JSX } from 'react';
+import { Link } from 'react-router';
+import { cn } from '../../lib/cn';
+import { Logo } from '../brand/Logo';
+
+export type SiteHeaderTone = 'onLight' | 'onDark';
+
+export interface SiteHeaderProps {
+  tone: SiteHeaderTone;
+}
+
+const HEADER_BASE = 'flex items-center px-4 py-4 md:px-8';
+const HEADER_TONE_CLASSES: Record<SiteHeaderTone, string> = {
+  onLight: 'relative bg-neutral-50',
+  onDark: 'absolute inset-x-0 top-0 z-10',
+};
+const SKIP_LINK =
+  'sr-only focus:not-sr-only focus:absolute focus:top-4 focus:left-4 focus:z-20 focus:rounded-md focus:bg-white focus:px-4 focus:py-2 focus:text-primary-900 focus:outline-2 focus:outline-offset-2 focus:outline-primary-900';
+const LOGO_LINK_BASE =
+  'inline-block rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4';
+const LOGO_LINK_TONE_CLASSES: Record<SiteHeaderTone, string> = {
+  onLight: 'outline-primary-900',
+  onDark: 'outline-white',
+};
+
+export function SiteHeader({ tone }: SiteHeaderProps): JSX.Element {
+  return (
+    <header className={cn(HEADER_BASE, HEADER_TONE_CLASSES[tone])}>
+      <a href="#innehall" className={SKIP_LINK}>
+        Hoppa till innehållet
+      </a>
+      <Link
+        to="/"
+        aria-label="Grannbo, till startsidan"
+        className={cn(LOGO_LINK_BASE, LOGO_LINK_TONE_CLASSES[tone])}
+      >
+        <Logo tone={tone} />
+      </Link>
+    </header>
+  );
+}
