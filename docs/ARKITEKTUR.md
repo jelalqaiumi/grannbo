@@ -278,9 +278,12 @@ export interface NotificationExample { // alla fält obligatoriska
 }
 ```
 
-`content.ts` exporterar konstanterna `HERO`, `STEPS`, `PREMISES`, `FOR_BOARD`,
-`MOBILE_APP`, `PRICING`, `FAQ`, `FOOTER`, `PRIVACY` och `SECTION_IDS`, alla
-`as const`. Sektionskomponenterna hämtar all synlig text härifrån. Texterna står
+`content.ts` exporterar konstanterna `HERO`, `HOW_IT_WORKS_TITLE`, `STEPS`,
+`PREMISES`, `FOR_BOARD`, `MOBILE_APP`, `PRICING`, `FAQ`, `FOOTER` och
+`PRIVACY`. Varje konstant läggs till av den uppgift som först använder den,
+och formen står i uppgiftens avsnitt i 7 (`HERO` i 7.1, `HOW_IT_WORKS_TITLE`
+och `STEPS` i 7.2, D90, D92). `SECTION_IDS` läggs till först när någon kod
+använder den (D92). Sektionskomponenterna hämtar all synlig text härifrån. Texterna står
 ordagrant i avsnitt 7. Testerna skriver de förväntade texterna som litteraler i
 testfilen och importerar dem **inte** från `content.ts` (annars testar testet
 sig självt).
@@ -1165,7 +1168,8 @@ procentgränser; allt står i skriptet och på kommandoraden.
   (granskaren, 2026-11-22). Den sista körningen är godkänd först när alla tre
   villkoren gäller:
   1. utdatan har raden `No files with missing coverage.`;
-  2. utdatan har raden `<N> files fully covered.`, där `<N>` är antalet
+  2. utdatan har raden `<N> files fully covered.` (för N = 1
+     `1 file fully covered.`, D92), där `<N>` är antalet
      `--coverage.include` i kommandot;
   3. raderna `Statements` och `Lines` i `Coverage summary` har båda `100%`
      och ett tal större än 0 i nämnaren (till exempel
@@ -1190,7 +1194,7 @@ procentgränser; allt står i skriptet och på kommandoraden.
   ```bash
   k29_filer() {  # $1 = K29-loggen, $2 = N
     grep -qx 'No files with missing coverage\.' "$1" &&
-    grep -qx "$2 files fully covered\." "$1" &&
+    grep -qxE "$2 files? fully covered\." "$1" &&
     grep -qE '^Statements +: 100% \( [1-9][0-9]*/[1-9][0-9]* \)' "$1" &&
     grep -qE '^Lines +: 100% \( [1-9][0-9]*/[1-9][0-9]* \)' "$1" &&
     ! grep -q 'Unknown%' "$1"
@@ -1202,6 +1206,21 @@ procentgränser; allt står i skriptet och på kommandoraden.
   ```bash
   . "$R/.scratch/k29-filer.sh"; k29_filer "$LOG" "$N"; echo "K29-FILER EXIT=$?" >> "$LOG"
   ```
+
+  Andra raden lyder från D92 `"$2 files? fully covered\."` med `-E`,
+  eftersom Vitest 5.1.1 skriver `1 file fully covered.` när en enda fil
+  mäts (LARDOMAR 2026-11-24, P5, 1.5b). I 1.5b lydde den
+  `grep -qx "$2 files fully covered\." "$1"`. Byggaren byter raden i
+  `.scratch/k29-filer.sh` i början av 1.13 och kör provet i 1.13 nedan.
+
+  **Provet i 1.13 (D92, skrivet okört)**, från roten med `U=1.13`. Först
+  loggen `k29-n1`, i `web/`:
+  `timeout 900 npm run test:coverage -- --coverage.include=src/lib/cn.ts`,
+  följd av `k29_filer "$LOG" 1` som ovan. Krav: `1 file fully covered.`,
+  `EXIT=0` och `K29-FILER EXIT=0`. Sedan `k29-kontroll-prov` med loopen
+  ovan och två poster till, `"<k29-n1-loggen> 1 0"` och
+  `"<k29-n1-loggen> 2 1"`, alltså fem rader där talet efter
+  `K29-FILER EXIT=` är lika med talet efter `VÄNTAT=`, och `EXIT=0` sist.
 
   Före D89 var kontrollen en rad,
   `grep -qx 'No files with missing coverage\.' "$LOG" && grep -qx "$N files fully covered\." "$LOG" && ! grep -qE 'Unknown%|0/0' "$LOG"; echo "K29-FILER EXIT=$?" >> "$LOG"`.
@@ -1676,8 +1695,9 @@ och färgjämförelsen och SHA256 i 4.5 ("Utfall i 1.8"), och resten i avsnitt
 12, en rad per K-id, innan 1.8 lämnas till granskaren.
 
 **Beviset för UI-paketen 1.9, 1.10 och 1.11 (D79).** Gäller varje uppgift
-som skapar komponenter i avsnitt 6, och dessutom 1.5b (5.7, D87) och 1.12
-(7.1, D90). `<U>` är uppgiftens nummer (`1.9`, `1.10`, `1.11`, `1.5b`, `1.12`). Inga mätningar i webbläsare och inga negativa prov utöver
+som skapar komponenter i avsnitt 6, och dessutom 1.5b (5.7, D87), 1.12
+(7.1, D90) och 1.13 (6.9, 7.2, D92). `<U>` är uppgiftens nummer (`1.9`,
+`1.10`, `1.11`, `1.5b`, `1.12`, `1.13`). Inga mätningar i webbläsare och inga negativa prov utöver
 mutationerna. Allt körs i Git Bash.
 
 - Loggar: `logrun` från "Beviset för 1.8, tredje varvet" med samma
@@ -1732,6 +1752,16 @@ mutationerna. Allt körs i Git Bash.
     mutationerna är 1.5b:s sista kodcommit 09585fd. `App.tsx` och
     `index.html` ingår inte: `App.tsx` ändras inte, och `index.html` är
     ingen `.ts`/`.tsx`. `.mjs`-skriptet prövas av K31 (regeln ovan).
+  - 1.13: `src/features/landing/LazySection.tsx`,
+    `src/features/landing/sections/HowItWorks.tsx`,
+    `src/features/landing/content.ts`, `src/features/landing/LandingPage.tsx`,
+    `src/features/landing/sections/Hero.tsx`,
+    `src/components/icons/LoginIcon.tsx`,
+    `src/components/icons/ChoosePremiseIcon.tsx` och
+    `src/components/icons/BookIcon.tsx`, alltså `N=8` (D92). Diffbasen för
+    mutationerna är 1.12:s kodcommit 3ebdf6f. `App.tsx`, `MessagePage.tsx`
+    och `SiteHeader.tsx` ändras inte; deras nya test hör till 1.5b:s fynd
+    och prövas med extra-poster.
 - Mutationer: i en kopia av `web/` under `.scratch/<U>/`, en i taget mot en
   ren kopia, med skriptet `.scratch/<U>/mutate.mjs`. Alla punkter under
   "Krav på skriptet och loggen" i "Mutationerna i 1.8" gäller, med de här
@@ -1858,6 +1888,22 @@ mutationerna. Allt körs i Git Bash.
   ARKITEKTUR.md. För 1.10 och 1.11 föreslår byggaren undantagen i sin
   lista, och arkitekten för in dem tillsammans med listan före körningen.
 
+  Så läser skriptet tabellen (D92, från 1.13). Det letar upp den första
+  raden som börjar med `Undantag i <U>` följt av ett mellanslag eller `:`
+(till exempel `Undantag i 1.12 (D90).`)
+  och läser framåt till nästa rad som börjar med `**` eller `#`, men inte
+  med den raden. Inom det avsnittet räknas varje rad som börjar med `| `
+  och inte är rubrikraden eller avskiljaren (`|---`) som ett undantag.
+  Textrader före och efter tabellen hoppas över. Finns ingen rad
+  `Undantag i <U>` skriver skriptet `UNDANTAGSTABELL SAKNAS` och avslutar
+  med exitkod 2, utan att köra någon mutation. I loggen står
+  `UNDANTAGSTABELL: <n> undantag`, och för en uppgift utan undantag
+  (`Undantag i 1.5b (D87): inga.`) är n = 0. Bakgrund: 1.5b:s mall slutade
+  läsa vid första textraden före tabellen (`else if (inTable || l.trim() !== '') break;`),
+  och 1.11:s variant (`else if (inTable) break;`) läste nästa tabell i filen
+  när undantagstabellen saknades. Avsnittet "Undantag i <U>" i den här
+  filen ska därför alltid följas av en rad som börjar med `**` eller `#`.
+
   Detektorn i skriptet ger en träff per regel enligt texten ovan:
   - regel 3: en träff per konstant och per tabellpost, inte en per tabell,
     och från 1.11 en träff per `className="…"` och per strängliteral i
@@ -1926,7 +1972,10 @@ mutationerna. Allt körs i Git Bash.
   `.outline-current{outline-color:currentColor}` och `EXIT=0` (avsnitt 12,
   "UI-paketet 1.11").
 
-  Bara i 1.12 (D90). Loggarna nedan är skrivna okörda.
+  Bara i 1.13 (D92): `k29-n1` och `k29-kontroll-prov` enligt "Provet i
+  1.13" under "Täckning, K29", med samma `HEAD` som de andra loggarna.
+
+  Bara i 1.12 (D90). Utfallen 2026-11-24 står i avsnitt 12, "Hero 1.12".
 
   | Id | Katalog | Kommando | Krav |
   |----|---------|----------|------|
@@ -2438,6 +2487,91 @@ parameterlistor, ingen klassfunktion anropas, ingen komponent tar
 `className` eller sprider `{...rest}`, `ui/index.ts` ändras inte, och
 ingen props-typ kräver `ref`. Ger detektorn ändå en träff som listan inte
 täcker, lämnas den till arkitekten.
+
+**Mutationerna i 1.13 (D79, D82, D83, D85, D91, D92).** Skriptet är
+`.scratch/1.13/mutate.mjs`, en kopia av 1.12:s skript med listan nedan,
+diffbasen 3ebdf6f (1.12:s kodcommit) och läsningen av undantagstabellen
+enligt D92. Diffens filer är K29-urvalet för 1.13. Testnamnen står i 7.2,
+"Testerna i 1.13". Regel 3 pekar ut `text-primary-900` i `HOW_TITLE` och
+`HOW_STEP_TITLE` och `text-neutral-600` i `HOW_STEP_TEXT` (D92); övriga
+konstanter får sin första klass borttagen. S48–S52 gäller filer utanför
+diffen (granskningens fynd från 1.5b) och är `(extra)` utan `REGEL`-rad,
+som W71–W73 i 1.11. S48, S49 och S52 beskriver ändringen i ord; byggaren
+skriver ankaret och ersättningen i loggen.
+
+| Id | Fil | Mutation (regel) | Körs med | Fall |
+|----|-----|------------------|----------|------|
+| S1 | `LazySection.tsx` | `window.location.hash !== '' \|\|` -> `false \|\|` (1, vänster led) | vitest | `monteras direkt när adressen har ett ankare` |
+| S2 | `LazySection.tsx` | `\|\| typeof IntersectionObserver === 'undefined'` -> `\|\| false` (1, höger led) | vitest | `monteras direkt utan IntersectionObserver` |
+| S3 | `LazySection.tsx` | `if (visible) return;` -> `if (false) return;` (1) | vitest | `monteras direkt utan IntersectionObserver` |
+| S4 | `LazySection.tsx` | `if (entries.some((entry) => entry.isIntersecting))` -> `if (false)` (1) | vitest | `monteras när IntersectionObserver ser omslaget` |
+| S5 | `LazySection.tsx` | `if (entries.some((entry) => entry.isIntersecting))` -> `if (true)` (extra) | vitest | `monteras inte när omslaget inte syns` |
+| S6 | `LazySection.tsx` | `if (document.readyState === 'complete')` -> `if (false)` (1) | vitest | `monteras 200 ms efter load` |
+| S7 | `LazySection.tsx` | `if (document.readyState === 'complete')` -> `if (true)` (extra) | vitest | `väntar på load när sidan laddar` |
+| S8 | `LazySection.tsx` | `loaded ? undefined : true` -> `false ? undefined : true` (1, villkor) | vitest | `aria-busy försvinner när sektionen laddat` |
+| S9 | `LazySection.tsx` | `: true}` -> `: undefined}` (1, falsk gren) | vitest | `visar Skeleton och aria-busy innan sektionen syns` |
+| S10 | `LazySection.tsx` | `{visible ? (` -> `{false ? (` (1, villkor) | vitest | `monteras direkt utan IntersectionObserver` |
+| S11 | `LazySection.tsx` | falska grenen `fallback` -> `null` (1, falsk gren) | vitest | `visar Skeleton och aria-busy innan sektionen syns` |
+| S12 | `LazySection.tsx` | `mx-auto ` tas bort ur `LAZY_SKELETON` (3) | vitest | `Skeleton har sina klasser` |
+| S13 | `LazySection.tsx` | `className="scroll-mt-4"` tas bort (3) | vitest | `omslaget har id och scroll-mt-4` |
+| S14 | `LazySection.tsx` | `id={id}` tas bort (5) | vitest | `omslaget har id och scroll-mt-4` |
+| S15 | `LazySection.tsx` | `aria-busy={loaded ? undefined : true}` tas bort (5) | vitest | `visar Skeleton och aria-busy innan sektionen syns` |
+| S16 | `LazySection.tsx` | `rootMargin: '400px 0px'` -> `rootMargin: '0px'` (extra) | vitest | `observerar omslaget med rootMargin 400px 0px` |
+| S17 | `LazySection.tsx` | `observer.observe(ref.current!);` tas bort (extra) | vitest | `observerar omslaget med rootMargin 400px 0px` |
+| S18 | `LazySection.tsx` | `setTimeout(() => setVisible(true), 200)` -> `setTimeout(() => setVisible(true), 0)` (extra) | vitest | `monteras 200 ms efter load` |
+| S19 | `LazySection.tsx` | `observer.disconnect();` tas bort (extra) | vitest | `städar vid avmontering` |
+| S20 | `LazySection.tsx` | `window.removeEventListener('load', afterLoad);` tas bort (extra) | vitest | `städar vid avmontering` |
+| S21 | `LazySection.tsx` | `clearTimeout(timer);` tas bort (extra) | vitest | `städar vid avmontering` |
+| S22 | `LazySection.tsx` | `<Suspense fallback={fallback}>` -> `<Suspense fallback={null}>` (extra) | vitest | `visar Skeleton medan komponenten laddas` |
+| S23 | `LazySection.tsx` | `onLoaded(true);` -> `undefined;` (extra) | vitest | `aria-busy försvinner när sektionen laddat` |
+| S24 | `HowItWorks.tsx` | `mx-auto ` tas bort ur `HOW_SECTION` (3) | vitest | `sektionen har sina klasser` |
+| S25 | `HowItWorks.tsx` | ` text-primary-900` tas bort ur `HOW_TITLE` (3, D92) | vitest | `rubriken har sina klasser` |
+| S26 | `HowItWorks.tsx` | `mt-10 ` tas bort ur `HOW_LIST` (3) | vitest | `listan har sina klasser` |
+| S27 | `HowItWorks.tsx` | `'flex flex-col gap-3'` -> `'flex-col gap-3'` (3) | vitest | `stegen har sina klasser` |
+| S28 | `HowItWorks.tsx` | `'flex h-14` -> `'h-14` i `HOW_ICON` (3) | vitest | `ikonrutan har sina klasser` |
+| S29 | `HowItWorks.tsx` | ` text-primary-900` tas bort ur `HOW_STEP_TITLE` (3, D92) | vitest | `stegrubrikerna har sina klasser` |
+| S30 | `HowItWorks.tsx` | `'text-neutral-600'` -> `''` i `HOW_STEP_TEXT` (3, D92) | vitest | `stegtexterna har sina klasser` |
+| S31 | `HowItWorks.tsx` | `'bankid-login': LoginIcon` -> `'bankid-login': BookIcon` (extra) | vitest | `varje steg har sin ikon` |
+| S32 | `HowItWorks.tsx` | `aria-labelledby="sa-fungerar-det-rubrik"` tas bort (5) | vitest | `sektionen heter som rubriken` |
+| S33 | `HowItWorks.tsx` | `id="sa-fungerar-det-rubrik"` tas bort (5) | vitest | `sektionen heter som rubriken` |
+| S34 | `HowItWorks.tsx` | `<ol` -> `<ul` och `</ol>` -> `</ul>` (extra) | vitest | `tre steg i en ordnad lista` |
+| S35 | `content.ts` | `title: 'Logga in med BankID'` -> `title: 'Logga in'` (extra) | vitest | `STEPS har texterna i 7.2` |
+| S36 | `content.ts` | `'Så fungerar det'` -> `'Så funkar det'` (extra) | vitest | `HOW_IT_WORKS_TITLE är Så fungerar det` |
+| S37 | `LoginIcon.tsx` | `aria-hidden="true"` tas bort (5) | vitest | `aria-hidden och focusable är satta` |
+| S38 | `ChoosePremiseIcon.tsx` | `aria-hidden="true"` tas bort (5) | vitest | `aria-hidden och focusable är satta` |
+| S39 | `BookIcon.tsx` | `aria-hidden="true"` tas bort (5) | vitest | `aria-hidden och focusable är satta` |
+| S40 | `LandingPage.tsx` | raden med `<LazySection id="sa-fungerar-det" …/>` tas bort (extra) | vitest | `Så fungerar det laddas via LazySection` |
+| S41 | `LandingPage.tsx` | `id="sa-fungerar-det"` -> `id="lokalerna"` (5) | vitest | `pekar på ett element som finns` |
+| S42 | `LandingPage.tsx` | `minHeightClass="min-h-[40rem]"` -> `minHeightClass="min-h-0"` (extra) | vitest | `reservytan för Så fungerar det har min-h-[40rem]` |
+| S43 | `Hero.tsx` | `if (mode !== 'video') return;` -> `if (false) return;` (1) | vitest | `läge poster startar ingen video` |
+| S44 | `Hero.tsx` | `video.setAttribute('muted', '');` tas bort (extra) | vitest | `videon får attributet muted` |
+| S45 | `Hero.tsx` | första `void video.play().catch(() => undefined);` (i effekten) tas bort (extra) | vitest | `videon startas vid montering` |
+| S46 | `Hero.tsx` | första `void video.play().catch(() => undefined);` -> `void video.play();` (extra) | vitest | `om play avvisas vid montering fångas felet` |
+| S47 | `Hero.tsx` | `}, [mode]);` -> `}, []);` (extra) | vitest | `videon startas när reduce slås av` |
+| S48 | `App.tsx` | `NotFoundPage` importeras direkt i stället för med `lazy` (extra, 1.5b) | vitest | `404-sidan laddas lat` |
+| S49 | `App.tsx` | `DemoPlaceholderPage` importeras direkt i stället för med `lazy` (extra, 1.5b) | vitest | `demosidan laddas lat` |
+| S50 | `App.tsx` | `fallback={null}` -> `fallback={<p>Laddar</p>}` (extra, 1.5b) | vitest | `ingen reservyta medan sidan laddas` |
+| S51 | `MessagePage.tsx` | `variant="primary"` -> `variant="secondary"` (extra, 1.5b) | vitest | `Till startsidan har variant primary` |
+| S52 | `SiteHeader.tsx` | logotypens `<Link …>…</Link>` omsluts av `<nav>…</nav>` (extra, 1.5b) | vitest | `headern har ingen nav` |
+
+`m` för 1.13 är antalet rader i tabellen, alltså m = 52 (≤ 119, D82).
+`\|\|` i tabellen är tabellens escape för `||`. Ingen post har `tsc`.
+Överlever S48 eller S49 (renderingen i testet är inte synkron, så testet
+kan inte skilja lat från direkt import) lämnas det tillbaka till
+arkitekten med loggen.
+
+Undantag i 1.13 (D92). Detektorn skriver de här träffarna med
+`-> UNDANTAG (<skäl>)`:
+
+| Regel | Fil | Träff | Skäl |
+|-------|-----|-------|------|
+| 9 | `LazySection.tsx` | `\|\|` i `window.location.hash !== '' \|\| typeof IntersectionObserver === 'undefined'` (`\|\|` -> `??`) | `dubblett S2`: vänstra ledet är alltid booleskt, så `??` ger alltid vänstra ledet, som när högra ledet låses till `false` |
+| 1 | `LazySection.tsx` | sanna grenen `undefined` i `loaded ? undefined : true` | `dubblett S8`: grenen byts mot `true`, och då är `aria-busy` alltid `true`, som när villkoret låses till `false` |
+| 1 | `LazySection.tsx` | sanna grenen `(<Suspense …>)` i `visible ? … : fallback` | `dubblett S10`: samma skäl |
+
+Regel 2, 4, 6, 7 och 8 ger inga träffar i 1.13. `STEP_ICONS[step.icon]`
+är ett uppslag och inget villkor, och `STEP_ICONS` ger ingen regel 3-träff,
+eftersom namnet inte står i `className` eller `cn` (D91).
 
 **Kontrollen av skripten i 1.5** (arbetskatalog `web/`, Git Bash):
 - K26 `format` körs, och därefter ger K9 `format:check` EXIT=0.
@@ -4396,27 +4530,104 @@ Renderar `<picture>` med `<source type="image/avif" srcSet=…>`,
 `<source type="image/webp" srcSet=…>` och `<img src="<basePath>-800.jpg" srcSet=… sizes width height alt loading="lazy" decoding="async">`.
 Används bara nedanför heron.
 
-```ts
-// web/src/features/landing/LazySection.tsx
+**`web/src/features/landing/LazySection.tsx`** (1.13, D92), ordagrant
+utom radbrytningar och indrag:
+
+```tsx
+import {
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+  type JSX,
+  type LazyExoticComponent,
+  type ReactNode,
+} from 'react';
+import { Skeleton } from '../../components/ui';
+import { cn } from '../../lib/cn';
+import type { SectionId } from './content';
+
 export type LazyRegionId = SectionId | 'sidfot';
 export interface LazySectionProps {
-  id: LazyRegionId;              // 'sidfot' bara för footern på landningssidan
-  component: React.LazyExoticComponent<React.ComponentType>;  // skapad med lazy() på modulnivå
-  minHeightClass: string;        // uppskattad höjd, t.ex. 'min-h-[40rem]'; justeras i 1.22
+  id: LazyRegionId;                                   // 'sidfot' bara för footern på landningssidan (1.19)
+  component: LazyExoticComponent<() => JSX.Element>;  // skapad med lazy() på modulnivå
+  minHeightClass: string;                             // uppskattad höjd, t.ex. 'min-h-[40rem]'; justeras i 1.22
 }
-export function LazySection(props: LazySectionProps): JSX.Element;
+
+const LAZY_SKELETON = 'mx-auto w-full max-w-content';
+
+function mountsAtOnce(): boolean {
+  return window.location.hash !== '' || typeof IntersectionObserver === 'undefined';
+}
+
+function MarkLoaded({ onLoaded, children }: { onLoaded: (loaded: true) => void; children: ReactNode }): ReactNode {
+  useEffect(() => {
+    onLoaded(true);
+  }, [onLoaded]);
+  return children;
+}
+
+export function LazySection({ id, component: Component, minHeightClass }: LazySectionProps): JSX.Element {
+  const ref = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(mountsAtOnce);
+  const [loaded, setLoaded] = useState(false);
+
+  useEffect(() => {
+    if (visible) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) setVisible(true);
+      },
+      { rootMargin: '400px 0px' },
+    );
+    observer.observe(ref.current!);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const afterLoad = () => {
+      timer = setTimeout(() => setVisible(true), 200);
+    };
+    if (document.readyState === 'complete') afterLoad();
+    else window.addEventListener('load', afterLoad, { once: true });
+    return () => {
+      observer.disconnect();
+      window.removeEventListener('load', afterLoad);
+      clearTimeout(timer);
+    };
+  }, [visible]);
+
+  const fallback = <Skeleton className={cn(LAZY_SKELETON, minHeightClass)} />;
+  return (
+    <div id={id} ref={ref} className="scroll-mt-4" aria-busy={loaded ? undefined : true}>
+      {visible ? (
+        <Suspense fallback={fallback}>
+          <MarkLoaded onLoaded={setLoaded}>
+            <Component />
+          </MarkLoaded>
+        </Suspense>
+      ) : (
+        fallback
+      )}
+    </div>
+  );
+}
 ```
 
-Beteende: omslaget `<div id={id} class="scroll-mt-4">` finns alltid. Komponenten
-monteras (i `<Suspense>` med `Skeleton` som reserv och `aria-busy="true"` på
-omslaget tills den laddat) vid det första av:
+Beteende: omslaget `<div id={id} className="scroll-mt-4">` finns alltid,
+så att ankaret `#<id>` har ett mål innan sektionen laddat. Komponenten
+monteras vid det första av:
 (a) `IntersectionObserver` med `rootMargin: '400px 0px'` ser omslaget;
-(b) `window`-händelsen `load` har inträffat och därefter `requestIdleCallback`
-(reserv `setTimeout(…, 200)` där den saknas) - så att alla sektioner finns för
-tangentbord och skärmläsare kort efter laddning;
-(c) `location.hash` är satt när sidan öppnas - då monteras alla direkt och sidan
-rullar till ankaret när sektionen laddat;
-(d) `IntersectionObserver` saknas - då monteras den direkt.
+(b) 200 ms efter `window`-händelsen `load` (eller efter monteringen, om
+`document.readyState` redan är `'complete'`), så att alla sektioner finns
+för tangentbord och skärmläsare kort efter laddning;
+(c) `location.hash` är satt när sidan öppnas - då monteras alla direkt;
+(d) `IntersectionObserver` saknas (jsdom) - då monteras den direkt.
+Tills komponenten har laddat visas `Skeleton` med `minHeightClass` (både
+innan den syns och som `Suspense`-reserv), och omslaget har
+`aria-busy="true"`. `MarkLoaded` sätter `loaded` först när den lata
+komponenten har renderats, eftersom `Suspense` håller tillbaka hela
+underträdet till dess. Omslaget har ingen minsta höjd; den sitter på
+`Skeleton` och försvinner när sektionen laddat. Ändrat i D92 mot den
+tidigare texten här: `requestIdleCallback` utgår (fast 200 ms efter
+`load`), och sidan rullar inte om till ankaret när sektionen laddat.
 Sektionskomponenterna sätter inte `id` själva; de renderar
 `<section aria-labelledby="<id>-rubrik">` med `<h2 id="<id>-rubrik">`.
 `SiteFooter` renderar `<footer>` och tar inga props
@@ -4816,7 +5027,227 @@ och `vi.unstubAllGlobals()` i `afterEach`. `App.tsx` ändras inte.
   1. `Logga in med BankID` - `Du identifierar dig med BankID och kopplas till din lägenhet.`
   2. `Välj lokal` - `Tvättstuga, bastu eller festlokal. Du ser direkt vilka pass som är lediga.`
   3. `Boka` - `Välj ett pass och bekräfta. Bryter bokningen mot en regel får du veta varför.`
-- Tester: rubrik, stegens ordning och texter, att sektionen laddas via `LazySection`.
+- Tester: se "Testerna i 1.13" nedan (D92).
+
+Från D92 är filerna nedan facit för 1.13, ordagrant utom radbrytningar
+och indrag. Gemensamt som i 7.1: klasserna ordagrant, klasslistor som
+mängder mot literaler, och testnamnen innehåller fallsträngarna i
+"Mutationerna i 1.13".
+
+**`content.ts`** får, efter `HERO`:
+
+```ts
+export type SectionId =
+  | 'sa-fungerar-det'
+  | 'lokalerna'
+  | 'for-styrelsen'
+  | 'mobilappen'
+  | 'prisplan'
+  | 'vanliga-fragor';
+
+export interface Step {
+  title: string;
+  text: string;
+  icon: 'bankid-login' | 'choose-premise' | 'book';
+}
+
+export const HOW_IT_WORKS_TITLE = 'Så fungerar det';
+
+export const STEPS: readonly Step[] = [
+  { title: 'Logga in med BankID', text: 'Du identifierar dig med BankID och kopplas till din lägenhet.', icon: 'bankid-login' },
+  { title: 'Välj lokal', text: 'Tvättstuga, bastu eller festlokal. Du ser direkt vilka pass som är lediga.', icon: 'choose-premise' },
+  { title: 'Boka', text: 'Välj ett pass och bekräfta. Bryter bokningen mot en regel får du veta varför.', icon: 'book' },
+];
+```
+
+`SECTION_IDS` läggs inte till i 1.13: ingen kod använder den än (D92).
+
+**Stegikonerna** (en fil och en testfil per ikon, samma `<svg>` som
+`CloseIcon` i 6.8 men med `width="28"` och `height="28"`; ingen
+BankID-logotyp):
+
+```tsx
+// web/src/components/icons/LoginIcon.tsx
+export function LoginIcon(): React.JSX.Element;
+//   <path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 20a8 8 0 0 1 16 0" />
+// web/src/components/icons/ChoosePremiseIcon.tsx
+export function ChoosePremiseIcon(): React.JSX.Element;
+//   <path d="M6 21V4h12v17M3 21h18M14 12h.01" />
+// web/src/components/icons/BookIcon.tsx
+export function BookIcon(): React.JSX.Element;
+//   <path d="M4 6h16v14H4zM4 10h16M8 3v4M16 3v4M9 15l2 2 4-4" />
+```
+
+**`web/src/features/landing/sections/HowItWorks.tsx`**:
+
+```tsx
+import type { JSX } from 'react';
+import { BookIcon } from '../../../components/icons/BookIcon';
+import { ChoosePremiseIcon } from '../../../components/icons/ChoosePremiseIcon';
+import { LoginIcon } from '../../../components/icons/LoginIcon';
+import { HOW_IT_WORKS_TITLE, STEPS, type Step } from '../content';
+
+const STEP_ICONS: Record<Step['icon'], () => JSX.Element> = {
+  'bankid-login': LoginIcon,
+  'choose-premise': ChoosePremiseIcon,
+  book: BookIcon,
+};
+const HOW_SECTION = 'mx-auto max-w-content px-4 py-16 md:px-8 md:py-24';
+const HOW_TITLE = 'font-heading text-3xl font-semibold text-primary-900 md:text-4xl';
+const HOW_LIST = 'mt-10 grid gap-8 md:grid-cols-3';
+const HOW_STEP = 'flex flex-col gap-3';
+const HOW_ICON = 'flex h-14 w-14 items-center justify-center rounded-full bg-primary-100 text-primary-900';
+const HOW_STEP_TITLE = 'font-heading text-xl font-semibold text-primary-900';
+const HOW_STEP_TEXT = 'text-neutral-600';
+
+export function HowItWorks(): JSX.Element {
+  return (
+    <section aria-labelledby="sa-fungerar-det-rubrik" className={HOW_SECTION}>
+      <h2 id="sa-fungerar-det-rubrik" className={HOW_TITLE}>
+        {HOW_IT_WORKS_TITLE}
+      </h2>
+      <ol className={HOW_LIST}>
+        {STEPS.map((step) => {
+          const Icon = STEP_ICONS[step.icon];
+          return (
+            <li key={step.icon} className={HOW_STEP}>
+              <span className={HOW_ICON}>
+                <Icon />
+              </span>
+              <h3 className={HOW_STEP_TITLE}>{step.title}</h3>
+              <p className={HOW_STEP_TEXT}>{step.text}</p>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+```
+
+- Kontrast: rubriker T1 (`primary-900` på `neutral-50`), stegtext T3
+  (`neutral-600` på `neutral-50`), ikonen T11 (`primary-900` på
+  `primary-100`). Regel 3 pekar ut `text-primary-900` i `HOW_TITLE` och
+  `HOW_STEP_TITLE` och `text-neutral-600` i `HOW_STEP_TEXT` (D92).
+- `STEP_ICONS` är ett `Record`-uppslag och inget villkor (regel 1).
+
+**`LandingPage.tsx`** efter 1.13:
+
+```tsx
+const HowItWorks = lazy(() =>
+  import('./sections/HowItWorks').then((module) => ({ default: module.HowItWorks })),
+);
+export function LandingPage(): JSX.Element;
+//   useDocumentTitle('Grannbo: boka tvättstuga, bastu och festlokal');
+//   <>
+//     <SiteHeader tone="onDark" />
+//     <main id="innehall">
+//       <Hero />
+//       <LazySection id="sa-fungerar-det" component={HowItWorks} minHeightClass="min-h-[40rem]" />
+//     </main>
+//   </>
+```
+
+**`Hero.tsx`, autoplay (D92).** Efter `const [paused, setPaused] = useState(true);`
+och före `togglePlayback` läggs:
+
+```tsx
+useEffect(() => {
+  if (mode !== 'video') return;
+  const video = videoRef.current!;
+  video.setAttribute('muted', '');
+  void video.play().catch(() => undefined);
+}, [mode]);
+```
+
+och `useEffect` läggs till i importen från `react`. Skäl: React sätter
+`muted` bara som egenskap, inte som attribut, och vissa webbläsare
+startar inte en video utan attributet. `play()` vid montering och när
+läget byter till `video` startar videon också där `autoPlay` inte räcker.
+Inget annat i `Hero.tsx` ändras.
+
+**Testerna i 1.13 (D92), namnen ordagrant**
+
+`content.test.ts` (utökas): `STEPS har texterna i 7.2` (`toEqual` mot
+hela listan som literal) och `HOW_IT_WORKS_TITLE är Så fungerar det`.
+
+`LoginIcon.test.tsx`, `ChoosePremiseIcon.test.tsx`, `BookIcon.test.tsx`:
+var och en `aria-hidden och focusable är satta` och `ritar ikonen`
+(`d` som literal, `width` och `height` `28`).
+
+`HowItWorks.test.tsx`:
+- `rubriken är h2 Så fungerar det`;
+- `sektionen heter som rubriken` (`getByRole('region', { name: 'Så fungerar det' })`);
+- `tre steg i en ordnad lista i rätt ordning` (listan är `OL`, tre
+  `listitem`, h3-texterna i ordning);
+- `stegens texter`;
+- `varje steg har sin ikon` (`d` i stegets `<path>` som literal per steg);
+- `sektionen har sina klasser`, `rubriken har sina klasser`, `listan har
+  sina klasser`, `stegen har sina klasser`, `ikonrutan har sina klasser`,
+  `stegrubrikerna har sina klasser` och `stegtexterna har sina klasser`.
+
+`LazySection.test.tsx`. `IntersectionObserver` stubbas i filen med
+`vi.stubGlobal` (en klass som sparar `callback`, `options` och de
+observerade elementen och har spioner för `observe` och `disconnect`),
+och `vi.unstubAllGlobals()` körs i `afterEach`. Falska timers
+(`vi.useFakeTimers()`), och `window.history.pushState({}, '', '/')` i
+`afterEach`. Komponenten i testerna är
+`lazy(() => Promise.resolve({ default: () => <h2>Testsektion</h2> }))`,
+utom i testet för reservytan, där löftet aldrig avgörs:
+- `omslaget har id och scroll-mt-4 från början`;
+- `visar Skeleton och aria-busy innan sektionen syns` (`aria-busy="true"`
+  och Skeletons klasser);
+- `Skeleton har sina klasser` (`bg-primary-100`, `motion-safe:animate-pulse`,
+  `rounded-lg`, `mx-auto`, `w-full`, `max-w-content` och `min-h-[40rem]`);
+- `observerar omslaget med rootMargin 400px 0px`;
+- `monteras när IntersectionObserver ser omslaget`;
+- `monteras inte när omslaget inte syns` (`isIntersecting: false`);
+- `monteras 200 ms efter load` (`readyState` är `'complete'` i jsdom:
+  inte monterad efter 199 ms, monterad efter 200 ms);
+- `väntar på load när sidan laddar` (`Object.defineProperty(document, 'readyState', { value: 'loading', configurable: true })`
+  och borttagning i `afterEach`; inte monterad efter 1000 ms utan `load`,
+  monterad 200 ms efter `window.dispatchEvent(new Event('load'))`);
+- `monteras direkt när adressen har ett ankare` (`pushState` till `/#x` före `render`);
+- `monteras direkt utan IntersectionObserver` (stubben satt till `undefined`);
+- `visar Skeleton medan komponenten laddas` (synlig men lat komponent som
+  aldrig laddar);
+- `aria-busy försvinner när sektionen laddat`;
+- `städar vid avmontering` (`disconnect` anropad, `removeEventListener`
+  med `'load'` anropad, och `clearTimeout` anropad med timerns id).
+
+`LandingPage.test.tsx` (utökas):
+- `Så fungerar det laddas via LazySection` (direkt efter `render` finns
+  ingen h2 `Så fungerar det`; `findByRole` hittar den);
+- `reservytan för Så fungerar det har min-h-[40rem]` (direkt efter `render`);
+- `Se hur det fungerar pekar på ett element som finns`
+  (`document.getElementById('sa-fungerar-det')` finns, och länkens `href`
+  är `#sa-fungerar-det`);
+- `sektionen ligger efter heron i main`.
+
+`Hero.test.tsx` (utökas): `videon får attributet muted`
+(`getAttribute('muted') === ''`), `videon startas vid montering` (`play`
+anropad en gång efter `render`), `läge poster startar ingen video`,
+`om play avvisas vid montering fångas felet` och
+`videon startas när reduce slås av` (`stubMatchMedia(true)`, sedan
+`setMatches(false)`: `play` anropad). jsdom implementerar inte `play`
+(den returnerar inget löfte), så varje testfil som renderar `Hero` i
+läge video, också `LandingPage.test.tsx` och `App.test.tsx`, stubbar
+`vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)`
+i `beforeEach` och kör `vi.restoreAllMocks()` i `afterEach`. Befintliga
+test i `Hero.test.tsx` som räknar anrop av `play` kör `mockClear()` efter
+`render`, eftersom monteringen nu anropar `play` en gång.
+
+Granskningens fynd från 1.5b (LARDOMAR 2026-11-24, P5, 1.5b, `nästa
+uppgift`), som tester i de befintliga testfilerna:
+- `App.test.tsx`: `demosidan laddas lat` och `404-sidan laddas lat`
+  (direkt efter `render` finns ingen h1; `findByRole` hittar den) och
+  `ingen reservyta medan sidan laddas` (på `/demo` är `container.innerHTML`
+  `''` direkt efter `render`);
+- `MessagePage.test.tsx`: `Till startsidan har variant primary`
+  (klasslistan för `primary`/`md` som literal);
+- `SiteHeader.test.tsx`: `headern har ingen nav` (`queryByRole('navigation')` är `null`).
+
+`App.tsx`, `MessagePage.tsx` och `SiteHeader.tsx` ändras inte.
 
 ### 7.3 Lokalerna (1.14) - `id="lokalerna"`
 
@@ -5082,7 +5513,8 @@ datorn. `make-placeholders.mjs` kan då köras om utan originalet. Kontrakt:
 - Loopen görs sömlös med en övertoning på 1 s. Den färdiga videon är 15 s:
   först 1 s där källans sekund 15–16 tonas över i sekund 0–1, sedan sekund
   1–15. Sista bildrutan (källans sekund 15) följs i loopen av första
-  bildrutan, som också är källans sekund 15. Filtret, ordagrant (okört):
+  bildrutan, som också är källans sekund 15. Filtret, ordagrant (kört i 1.12,
+`k31-20261124T115447.log`, EXIT=0):
 
   ```
   [0:v]fps=30,scale=1920:1080:flags=lanczos,format=yuv420p,split=3[s0][s1][s2];[s0]trim=start=15:end=16,setpts=PTS-STARTPTS[tail];[s1]trim=start=0:end=1,setpts=PTS-STARTPTS[head];[s2]trim=start=1:end=15,setpts=PTS-STARTPTS[main];[tail][head]xfade=transition=fade:duration=1:offset=0[blend];[blend][main]concat=n=2:v=1:a=0[out]
@@ -5389,8 +5821,8 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.10 | Avsnitt 6 (inledningen och `ui/index.ts` efter 1.10), 6.3–6.6 (D84). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11" och "Mutationerna i 1.10" (D79, D82, D83, D84). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `Card.tsx`, `Badge.tsx`, `Skeleton.tsx` och `EmptyState.tsx` har typerna, standardvärdena, klasserna, strukturen, felen och ARIA i 6.3–6.6 ordagrant, och `ui/index.ts` har innehållet i avsnitt 6; (2) `Card.test.tsx`, `Badge.test.tsx`, `Skeleton.test.tsx`, `EmptyState.test.tsx` och det utökade `index.test.ts` innehåller testen i 6.3–6.6 och avsnitt 6 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `kod-oforandrad`, `k8`, `k9`, `k10`, `css-motion`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.10/` och uppfyller kraven i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist. Kodkravet gäller med `<k>` = 1.10:s sista commit under `web/`; (4) `k29` har en `--coverage.include` för var och en av `src/components/ui/Card.tsx`, `Badge.tsx`, `Skeleton.tsx` och `EmptyState.tsx`, och kontrollen med `N=4` gav `K29-FILER EXIT=0`; (5) `mutationer` har diffbasen 8b733b4, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.10", `ÖVERLEVDE: 0`, `KÖRDA: 44 AV 44`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar), och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.10 utom den här raden. Commit gjord. | `ui/Card.tsx`, `ui/Badge.tsx`, `ui/Skeleton.tsx`, `ui/EmptyState.tsx`, `ui/Card.test.tsx`, `ui/Badge.test.tsx`, `ui/Skeleton.test.tsx`, `ui/EmptyState.test.tsx` | `cn`, `ui/index.ts` och `ui/index.test.ts` (1.9, ändras här), `tokens.css` (1.7), skriptet `test:coverage` (1.8) |
 | 1.11 | Avsnitt 6.7 och 6.8 (Toast, `toastContext.ts`, Accordion, ikonerna, `ui/index.ts` efter 1.11 och "Tailwinds källor"), det tillagda testet i 6.6 (D85). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11", regel 3 enligt D85, "Mutationerna i 1.11" och "Undantag i 1.11" (D79, D82, D83, D85). Falska timers i `Toast.test.tsx` med raderna för `beforeEach` och `afterEach` i 6.7 (D86). Övre gränsen för `durationMs` (D88): `show` kastar `'Toast: durationMs får vara högst 2147483647.'` för `durationMs > 2147483647`, och `Toast.test.tsx` har testen `durationMs 2147483648 kastar` och `durationMs 2147483647 stänger inte direkt` (det senare med riktiga timers). Omgång 1 (kodcommit 7d242c3) underkändes för den buggen, så villkor (3)–(6) gällde en ny körning efter rättningen. Rättningen committades som 1e1c414, och omgång 2 kördes 2026-11-23 med `<k>` 1e1c414 och `<H>` 718728c; alla loggar var gröna med `KÖRDA: 75 AV 75` (avsnitt 12, "UI-paketet 1.11"). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `Toast.tsx`, `toastContext.ts`, `Accordion.tsx`, `ChevronDownIcon.tsx` och `CloseIcon.tsx` har typerna, standardvärdena, klasserna, strukturen, felen, ARIA och tangentbordsbeteendet i 6.7 och 6.8 ordagrant, `ui/index.ts` har innehållet "`ui/index.ts` efter 1.11" och `styles/index.css` innehållet i "Tailwinds källor" (6.8); `EmptyState.tsx` är oförändrad; (2) `Toast.test.tsx`, `toastContext.test.ts`, `Accordion.test.tsx`, `ChevronDownIcon.test.tsx`, `CloseIcon.test.tsx`, det utökade `index.test.ts` och testet `omslag, rubrik och beskrivning har sina klasser` i `EmptyState.test.tsx` innehåller testen i 6.6–6.8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `css-testklasser-fore` (på cb73c11, före ändringen av `index.css`), `kod-oforandrad`, `k8`, `k9`, `k10`, `css-testklasser`, `css-outline`, `css-motion`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.11/` och uppfyller kraven i tabellerna i "Beviset för UI-paketen", med `logrun`:s rubrikrader, `ÄNDRADE: 0` och `EXIT=<kod>` sist; alla utom `css-testklasser-fore` har samma `HEAD`, och Kodkravet gäller med `<k>` = 1.11:s sista commit under `web/` (`git diff --quiet <k> <H> -- web` ger EXIT=0); (4) `k29` har en `--coverage.include` för var och en av `src/components/ui/Toast.tsx`, `src/components/ui/toastContext.ts`, `src/components/ui/Accordion.tsx`, `src/components/icons/ChevronDownIcon.tsx` och `src/components/icons/CloseIcon.tsx`, kontrollen med `N=5` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen cb73c11, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.11", `ÖVERLEVDE: 0`, `KÖRDA: 75 AV 75` (W74 och W75 från D88 inräknade), och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "UI-paketet 1.11", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.11 utom den här raden. Commit gjord. | `ui/Toast.tsx`, `ui/Toast.test.tsx`, `ui/toastContext.ts`, `ui/toastContext.test.ts`, `ui/Accordion.tsx`, `ui/Accordion.test.tsx`, `icons/ChevronDownIcon.tsx`, `icons/ChevronDownIcon.test.tsx`, `icons/CloseIcon.tsx`, `icons/CloseIcon.test.tsx` | `cn`, `ui/index.ts` och `ui/index.test.ts` (1.9, ändras här), `ui/EmptyState.test.tsx` (1.10, ändras här), `styles/index.css` och `tokens.css` (1.7, `index.css` ändras här), skriptet `test:coverage` (1.8) |
 | 1.5b | **App-skal: router, SiteHeader, LandingPage, /demo-platshållare och 404.** Kördes i P5, efter att 1.11 var godkänd. Första körningen (kodcommit 09585fd, 2026-11-24, loggarna från 10:17–10:20) gav `K29-FILER EXIT=1` på ett helt täckt urval, eftersom koden saknar grenar (`Branches     : 100% ( 0/0 )`). Kontrollen ändrades i D89, och hela beviset kördes om 2026-11-24 med `.scratch/k29-filer.sh` och provet `k29-kontroll-prov` (5.1, "Täckning, K29"), med `<k>` 09585fd och `<H>` b281b7a; alla loggar var gröna med `K29-FILER EXIT=0` och `KÖRDA: 29 AV 29` (avsnitt 12, "UI-paketet 1.5b"). Koden ändrades inte. Avsnitt 5.6 och 5.7 (D87), texterna i 7.9. 5.1, "Beviset för UI-paketen" (gäller också 1.5b), "Mutationerna i 1.5b" och "Undantag i 1.5b" (D79, D82, D83, D85, D87). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `App.tsx`, `useDocumentTitle.ts`, `SiteHeader.tsx`, `MessagePage.tsx`, `LandingPage.tsx`, `DemoPlaceholderPage.tsx` och `NotFoundPage.tsx` har signaturerna, routerna, klasserna, strukturen, texterna och ARIA i 5.7 ordagrant; `/` använder `tone="onLight"` (D87), och `index.html` är oförändrad; (2) `App.test.tsx` (ersätter testet från 1.5), `useDocumentTitle.test.ts`, `SiteHeader.test.tsx`, `MessagePage.test.tsx`, `LandingPage.test.tsx`, `DemoPlaceholderPage.test.tsx` och `NotFoundPage.test.tsx` innehåller testen i 5.7 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `kod-oforandrad`, `k8`, `k9`, `k10`, `k11`, `k29`, `k8b`, `k9b`, `mutationer` och `k29-kontroll-prov` (D89) finns i `.scratch/1.5b/` och uppfyller kraven i tabellen i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gäller med `<k>` = 1.5b:s sista commit under `web/` (`git diff --quiet <k> <H> -- web` ger EXIT=0); (4) `k29` har en `--coverage.include` för var och en av `src/App.tsx`, `src/lib/useDocumentTitle.ts`, `src/components/layout/SiteHeader.tsx`, `src/components/layout/MessagePage.tsx`, `src/features/landing/LandingPage.tsx`, `src/features/demo/DemoPlaceholderPage.tsx` och `src/features/errors/NotFoundPage.tsx`, kontrollen med `N=7` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 1e1c414 (1.11:s sista kodcommit), `REGEL UTAN ID: 0` utan undantag, `ÖVERLEVDE: 0`, `KÖRDA: 29 AV 29`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "UI-paketet 1.5b", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.5b utom den här raden. Commit gjord. | `src/lib/useDocumentTitle.ts` (+ test), `src/components/layout/SiteHeader.tsx` (+ test), `src/components/layout/MessagePage.tsx` (+ test), `src/features/landing/LandingPage.tsx` (+ test), `src/features/demo/DemoPlaceholderPage.tsx` (+ test), `src/features/errors/NotFoundPage.tsx` (+ test) | `App.tsx` och `App.test.tsx` (1.5, ändras här), `index.html` (1.5), `Logo` (1.8), `cn`, `ButtonLink` och `react-router` (1.9), `EmptyState` (1.10), skriptet `test:coverage` (1.8) |
-| 1.12 | **Hero med användarens video.** Körs efter att 1.5b är godkänd. Avsnitt 7.1 med filerna och "Testerna i 1.12" (D90); avsnitt 8 bara för hero-filerna (`hero-drone.webm`, `hero-drone.mp4`, `hero-poster.jpg`), som konverteras från användarens video (A16, D81) med `make-hero.mjs` ("Hero-videon, skriptet" i avsnitt 8, med `-map_metadata -1` enligt D90), och `media-files.test.ts` och README:n för 1.12 (avsnitt 8, D90). K18, K21, K31. Originalet checkas inte in. `ffmpeg-static` installeras med `--save-exact` som devDependency, och skriptet `media:hero` läggs till. 5.1, "Beviset för UI-paketen" (gäller också 1.12), "Bara i 1.12", "Mutationerna i 1.12" och "Undantag i 1.12" (D79, D82, D83, D85, D89, D90). D91: blanktecken normaliseras i testet av preload-raden, regel 3 gäller bara strängar som används som klasser, H66 och H67 för leden i `??`, och `-pix_fmt yuv420p`, källans relativa sökväg och filordningen i `make-hero.mjs`. Byggaren lämnade tillbaka 1.12 före commit 2026-11-24; K31 och hela beviset körs efter D91. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `content.ts` (bara `HERO`), `heroMedia.ts`, `sections/Hero.tsx`, `PauseIcon.tsx`, `PlayIcon.tsx`, `LandingPage.tsx`, `src/test/stubMatchMedia.ts` och preload-raden i `index.html` har innehållet i 7.1 ordagrant; `App.tsx` är oförändrad; (2) `content.test.ts`, `heroMedia.test.ts`, `Hero.test.tsx`, `PauseIcon.test.tsx`, `PlayIcon.test.tsx`, `stubMatchMedia.test.ts`, det omskrivna `LandingPage.test.tsx`, det ändrade `App.test.tsx` och `tests/media-files.test.ts` innehåller testen i 7.1 och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.12" finns i `.scratch/1.12/` och uppfyller kraven där, med `logrun`:s rubrikrader, `ÄNDRADE: 0` och `EXIT=<kod>` sist; alla utom `k31` har samma `HEAD`, och Kodkravet gäller med `<k>` = 1.12:s sista commit under `web/` (`git diff --quiet <k> <H> -- web` ger EXIT=0); (4) `k29` har en `--coverage.include` för var och en av `src/features/landing/sections/Hero.tsx`, `src/features/landing/heroMedia.ts`, `src/features/landing/content.ts`, `src/features/landing/LandingPage.tsx`, `src/components/icons/PauseIcon.tsx`, `src/components/icons/PlayIcon.tsx` och `src/test/stubMatchMedia.ts`, kontrollen `k29_filer` (D89) med `N=7` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 09585fd, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.12", `ÖVERLEVDE: 0`, `KÖRDA: 67 AV 67` (H66 och H67 från D91 inräknade), och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) användaren har sett loopen med K24 och godtagit övergången, och svaret finns i `.scratch/1.12/loop-besked-<tidsstämpel>.txt` (avsnitt 8, D90); (7) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "Hero 1.12", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.12 utom den här raden. Commit gjord. | `sections/Hero.tsx` (+ test), `heroMedia.ts` (+ test), `content.ts` (+ test; bara `HERO`), `icons/PauseIcon.tsx` och `icons/PlayIcon.tsx` (+ test), `src/test/stubMatchMedia.ts` (+ test), `scripts/media/make-hero.mjs`, skriptet `media:hero`, `scripts/media/README.md`, `tests/media-files.test.ts`, hero-filerna, paketet `ffmpeg-static` | `LandingPage` (1.5b), `/demo` (1.5b), `Button`/`ButtonLink` (1.9), `tokens.css` (1.7), användarens video (A16, utanför repot) |
-| 1.13 | Avsnitt 7.2, 6.9 (LazySection). `SectionId` och `SECTION_IDS` läggs till i `content.ts` (3.1, D90). `LandingPage.test.tsx` får testet `Se hur det fungerar pekar på ett element som finns` (7.1, D90). | `LazySection.tsx` (+ test), `sections/HowItWorks.tsx` (+ test), stegikonerna, `SectionId` och `SECTION_IDS` | `LandingPage` (1.5b, 1.12), `Skeleton` (1.10), `content.ts` (1.12) |
+| 1.12 | **Hero med användarens video.** Körs efter att 1.5b är godkänd. Avsnitt 7.1 med filerna och "Testerna i 1.12" (D90); avsnitt 8 bara för hero-filerna (`hero-drone.webm`, `hero-drone.mp4`, `hero-poster.jpg`), som konverteras från användarens video (A16, D81) med `make-hero.mjs` ("Hero-videon, skriptet" i avsnitt 8, med `-map_metadata -1` enligt D90), och `media-files.test.ts` och README:n för 1.12 (avsnitt 8, D90). K18, K21, K31. Originalet checkas inte in. `ffmpeg-static` installeras med `--save-exact` som devDependency, och skriptet `media:hero` läggs till. 5.1, "Beviset för UI-paketen" (gäller också 1.12), "Bara i 1.12", "Mutationerna i 1.12" och "Undantag i 1.12" (D79, D82, D83, D85, D89, D90). D91: blanktecken normaliseras i testet av preload-raden, regel 3 gäller bara strängar som används som klasser, H66 och H67 för leden i `??`, och `-pix_fmt yuv420p`, källans relativa sökväg och filordningen i `make-hero.mjs`. Byggaren lämnade tillbaka 1.12 före commit 2026-11-24, och K31 och hela beviset kördes efter D91: kodcommit 3ebdf6f, alla loggar gröna med `KÖRDA: 67 AV 67`, och användaren godkände loopen 2026-11-24 (avsnitt 12, "Hero 1.12"). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `content.ts` (bara `HERO`), `heroMedia.ts`, `sections/Hero.tsx`, `PauseIcon.tsx`, `PlayIcon.tsx`, `LandingPage.tsx`, `src/test/stubMatchMedia.ts` och preload-raden i `index.html` har innehållet i 7.1 ordagrant; `App.tsx` är oförändrad; (2) `content.test.ts`, `heroMedia.test.ts`, `Hero.test.tsx`, `PauseIcon.test.tsx`, `PlayIcon.test.tsx`, `stubMatchMedia.test.ts`, det omskrivna `LandingPage.test.tsx`, det ändrade `App.test.tsx` och `tests/media-files.test.ts` innehåller testen i 7.1 och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.12" finns i `.scratch/1.12/` och uppfyller kraven där, med `logrun`:s rubrikrader, `ÄNDRADE: 0` och `EXIT=<kod>` sist; alla utom `k31` har samma `HEAD`, och Kodkravet gäller med `<k>` = 1.12:s sista commit under `web/` (`git diff --quiet <k> <H> -- web` ger EXIT=0); (4) `k29` har en `--coverage.include` för var och en av `src/features/landing/sections/Hero.tsx`, `src/features/landing/heroMedia.ts`, `src/features/landing/content.ts`, `src/features/landing/LandingPage.tsx`, `src/components/icons/PauseIcon.tsx`, `src/components/icons/PlayIcon.tsx` och `src/test/stubMatchMedia.ts`, kontrollen `k29_filer` (D89) med `N=7` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 09585fd, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.12", `ÖVERLEVDE: 0`, `KÖRDA: 67 AV 67` (H66 och H67 från D91 inräknade), och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) användaren har sett loopen med K24 och godtagit övergången, och svaret finns i `.scratch/1.12/loop-besked-<tidsstämpel>.txt` (avsnitt 8, D90); (7) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "Hero 1.12", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.12 utom den här raden. Commit gjord. | `sections/Hero.tsx` (+ test), `heroMedia.ts` (+ test), `content.ts` (+ test; bara `HERO`), `icons/PauseIcon.tsx` och `icons/PlayIcon.tsx` (+ test), `src/test/stubMatchMedia.ts` (+ test), `scripts/media/make-hero.mjs`, skriptet `media:hero`, `scripts/media/README.md`, `tests/media-files.test.ts`, hero-filerna, paketet `ffmpeg-static` | `LandingPage` (1.5b), `/demo` (1.5b), `Button`/`ButtonLink` (1.9), `tokens.css` (1.7), användarens video (A16, utanför repot) |
+| 1.13 | **Så fungerar det, lazy-laddad.** Körs efter att 1.12 är godkänd. Avsnitt 6.9 (`LazySection` ordagrant) och 7.2 med filerna och "Testerna i 1.13" (D92): `content.ts` får `SectionId`, `Step`, `HOW_IT_WORKS_TITLE` och `STEPS` (inte `SECTION_IDS`), `HowItWorks.tsx`, stegikonerna, `LandingPage` med `LazySection` och autoplay i `Hero.tsx` (`muted` som attribut och `play()` vid montering). Granskningens fynd från 1.5b märkta `nästa uppgift` (LARDOMAR 2026-11-24): testen för lat laddning, `fallback`, `variant` och "ingen `<nav>`" (S48–S52), och `k29_filer` med `files?` och provet med N = 1 (5.1, "Provet i 1.13"). 5.1, "Beviset för UI-paketen", "Mutationerna i 1.13" och "Undantag i 1.13", och läsningen av undantagstabellen (D92). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `LazySection.tsx`, `HowItWorks.tsx`, `content.ts`, `LoginIcon.tsx`, `ChoosePremiseIcon.tsx`, `BookIcon.tsx`, `LandingPage.tsx` och effekten i `Hero.tsx` har innehållet i 6.9 och 7.2 ordagrant; `App.tsx`, `MessagePage.tsx` och `SiteHeader.tsx` är oförändrade; (2) testfilerna innehåller testen i 7.2, "Testerna i 1.13", med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" samt `k29-n1` och `k29-kontroll-prov` finns i `.scratch/1.13/` med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gäller med `<k>` = 1.13:s sista commit under `web/`; (4) `k29` har en `--coverage.include` för var och en av filerna i urvalet för 1.13 i 5.1, `k29_filer` med `N=8` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; `k29-kontroll-prov` uppfyller kraven i "Provet i 1.13"; (5) `mutationer` har diffbasen 3ebdf6f, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.13", `UNDANTAGSTABELL: 3 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 52 AV 52`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "Så fungerar det 1.13", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.13 utom den här raden. Commit gjord. | `LazySection.tsx` (+ test), `sections/HowItWorks.tsx` (+ test), `icons/LoginIcon.tsx`, `icons/ChoosePremiseIcon.tsx` och `icons/BookIcon.tsx` (+ test), `SectionId`, `Step`, `HOW_IT_WORKS_TITLE` och `STEPS` i `content.ts` | `LandingPage` (1.5b, 1.12), `Skeleton` (1.10), `content.ts` (1.12) |
 | 1.14 | Avsnitt 7.3, 6.9 (ResponsiveImage), avsnitt 8 för lokalbilderna; `make-placeholders.mjs` skapas här med lokalbilderna, och `media-files.test.ts` utökas med dem (D81). K18, K22. | `sections/Premises.tsx` (+ test), `components/media/ResponsiveImage.tsx` (+ test), `media-src/premises/*.svg`, `public/media/premises/*`, `scripts/media/make-placeholders.mjs`, skriptet `media:placeholders` | `LazySection` (1.13), `Card` (1.10), `media-files.test.ts`, `scripts/media/README.md` och `ffmpeg-static` (1.12), Playwright (1.8) |
 | 1.15 | Avsnitt 7.4. | `sections/ForBoard.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
 | 1.16 | Avsnitt 7.5. | `sections/MobileApp.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
@@ -5414,29 +5846,29 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | K5 | `dotnet format Grannbo.slnx --verify-no-changes --no-restore` | Körd av byggaren 2026-11-20 i 1.3: EXIT=0. `.slnx` gick att läsa. |
 | K6 | `dotnet test Grannbo.slnx -c Release --no-build` | Med `xunit.v3` 4.0.3 gav K6 EXIT=1 (felet i D37). Med `xunit.v3.mtp-off` 4.0.3 i en kopia gav den 13/13 godkända och EXIT=0. Körd av byggaren 2026-11-20 i 1.3 med `xunit.v3.mtp-off` 4.0.3 (D37): Passed 13, Failed 0, EXIT=0 (commit 2c7b95c). |
 | K7 | `timeout 900 npm ci` | Körd av byggaren 2026-11-20 i 1.5 (commit 0ea4b4a): EXIT=0. |
-| K8 | `timeout 300 npm run lint` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0, också när den kördes efter K10. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): ingen utdata efter skriptraden, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452, kodcommit ac4a9c4, `.scratch/logo/r3/`): `k8-20261123T113921.log` och, efter K10 och K29, `k8b-20261123T113940.log` gav `EXIT=0`. 1.9 (2026-11-23, HEAD och kodcommit a7d9587, `.scratch/1.9/`): `k8-20261123T123106.log` och `k8b-20261123T123130.log` gav `EXIT=0`. Granskaren underkände 1.9 2026-11-23 (D80), och den körningen gäller koden före rättningen. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb, `.scratch/1.9/`): `k8-20261123T172245.log` och `k8b-20261123T172307.log` gav `EXIT=0`; omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k8-20261123T174240.log` och `k8b-20261123T174301.log` gav `EXIT=0`. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`): `k8-20261123T192529.log` och, efter K10 och K29, `k8b-20261123T192554.log` gav `EXIT=0`. 1.11 omgång 1, före rättningen i D88 (2026-11-23, HEAD 8efd6e8, kodcommit 7d242c3, `.scratch/1.11/`): `k8-20261123T210430.log` och, efter K10 och K29, `k8b-20261123T210503.log` gav `EXIT=0`; omgången ersattes efter granskningen, som hittade buggen i `durationMs` (D88). 1.11 omgång 2, gällande (2026-11-23, HEAD 718728c, kodcommit 1e1c414, `.scratch/1.11/`): `k8-20261123T213205.log` och, efter K10 och K29, `k8b-20261123T213239.log` gav `EXIT=0`. 1.5b första omgången (2026-11-24, HEAD och kodcommit 09585fd, `.scratch/1.5b/`): `k8-20261124T101712.log` och `k8b-20261124T101744.log` gav `EXIT=0`; omgången ersattes, eftersom K29-kontrollen ändrades i D89 och hela beviset kördes om. 1.5b gällande omgång, efter D89 (2026-11-24, HEAD b281b7a, kodcommit 09585fd, `.scratch/1.5b/`): `k8-20261124T110348.log` och, efter K10 och K29, `k8b-20261124T110525.log` gav `EXIT=0`. Körs igen i varje senare webbuppgift. |
-| K9 | `timeout 300 npm run format:check` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0, också när den kördes efter K10. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `All matched files use Prettier code style!`, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k9-20261123T113925.log` gav `All matched files use Prettier code style!` och `EXIT=0`, och `k9b-20261123T113944.log` gav `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k9-20261123T123110.log` gav `All matched files use Prettier code style!` och `EXIT=0`, och `k9b-20261123T123135.log` gav `EXIT=0`. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb): `k9-20261123T172249.log` och `k9b-20261123T172311.log` gav `All matched files use Prettier code style!` och `EXIT=0`; omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k9-20261123T174243.log` och `k9b-20261123T174305.log` gav `All matched files use Prettier code style!` och `EXIT=0`. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`): `k9-20261123T192533.log` och `k9b-20261123T192559.log` gav `All matched files use Prettier code style!` och `EXIT=0`. 1.11 omgång 1, före rättningen i D88 (2026-11-23, HEAD 8efd6e8, kodcommit 7d242c3, `.scratch/1.11/`): `k9-20261123T210435.log` och `k9b-20261123T210508.log` gav `All matched files use Prettier code style!` och `EXIT=0`; omgången ersattes efter granskningen, som hittade buggen i `durationMs` (D88). 1.11 omgång 2, gällande (2026-11-23, HEAD 718728c, kodcommit 1e1c414, `.scratch/1.11/`): `k9-20261123T213210.log` och `k9b-20261123T213243.log` gav `All matched files use Prettier code style!` och `EXIT=0`. 1.5b första omgången (2026-11-24, HEAD och kodcommit 09585fd, `.scratch/1.5b/`): `k9-20261124T101716.log` och `k9b-20261124T101748.log` gav `All matched files use Prettier code style!` och `EXIT=0`; omgången ersattes, eftersom K29-kontrollen ändrades i D89 och hela beviset kördes om. 1.5b gällande omgång, efter D89 (2026-11-24, HEAD b281b7a, kodcommit 09585fd, `.scratch/1.5b/`): `k9-20261124T110402.log` och `k9b-20261124T110534.log` gav `All matched files use Prettier code style!` och `EXIT=0`. Körs igen i varje senare webbuppgift. |
-| K10 | `timeout 600 npm run build` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `✓ built in 208ms`, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k10-20261123T113926.log` gav `✓ built in 213ms` och `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k10-20261123T123113.log` gav `✓ built in 220ms` och `EXIT=0`. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb): `k10-20261123T172251.log` gav `✓ built in 270ms` och `EXIT=0`; `tsc -b` typkontrollerade då också `ref`-testen och typtestet i `index.test.ts` (D80); omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k10-20261123T174246.log` gav `✓ built in 182ms` och `EXIT=0`. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`): `k10-20261123T192536.log` gav `✓ built in 197ms` och `EXIT=0`; `tsc -b` godtog då `createElement(as, …)` i `Card.tsx` och `ref`-testen för Card och Badge (6.3, 6.4). 1.11 omgång 1, före rättningen i D88 (2026-11-23, HEAD 8efd6e8, kodcommit 7d242c3, `.scratch/1.11/`): `k10-20261123T210437.log` gav `✓ built in 221ms` och `EXIT=0`; omgången ersattes efter granskningen, som hittade buggen i `durationMs` (D88). 1.11 omgång 2, gällande (2026-11-23, HEAD 718728c, kodcommit 1e1c414, `.scratch/1.11/`): `k10-20261123T213213.log` gav `✓ built in 224ms` och `EXIT=0`. 1.5b första omgången (2026-11-24, HEAD och kodcommit 09585fd, `.scratch/1.5b/`): `k10-20261124T101719.log` gav `✓ built in 420ms` och `EXIT=0`; omgången ersattes, eftersom K29-kontrollen ändrades i D89 och hela beviset kördes om. 1.5b gällande omgång, efter D89 (2026-11-24, HEAD b281b7a, kodcommit 09585fd, `.scratch/1.5b/`): `k10-20261124T110416.log` gav `✓ built in 912ms` och `EXIT=0`. Körs igen i varje senare webbuppgift. |
-| K11 | `timeout 900 npm test` | 1.5 (2026-11-20, commit 0ea4b4a): 1 passed, 0 failed, EXIT=0. 1.7 (2026-11-20, commit 1ac1aef): 4 testfiler, 89 passed, EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `Test Files  6 passed (6)` och `Tests  123 passed (123)`, och loggen har ingen exitkod. 1.8 andra varvet (commit 37c9059): 125 passed enligt koordinatorn; loggarna i `.scratch/logo/r2/` är inte införda här. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k11-20261123T113929.log` gav `Test Files  6 passed (6)`, `Tests  134 passed (134)` och `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k11-20261123T123118.log` gav `Test Files  11 passed (11)`, `Tests  173 passed (173)` och `EXIT=0`. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb): `k11-20261123T172257.log` gav `Test Files  11 passed (11)`, `Tests  183 passed (183)` och `EXIT=0`; omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k11-20261123T174251.log` gav `Test Files  11 passed (11)`, `Tests  184 passed (184)` och `EXIT=0`. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`): `k11-20261123T192541.log` gav `Test Files  15 passed (15)`, `Tests  216 passed (216)` och `EXIT=0`. 1.11 omgång 1, före rättningen i D88 (2026-11-23, HEAD 8efd6e8, kodcommit 7d242c3, `.scratch/1.11/`): `k11-20261123T210446.log` gav `Test Files  20 passed (20)`, `Tests  275 passed (275)` och `EXIT=0`; omgången ersattes efter granskningen, som hittade buggen i `durationMs` (D88). 1.11 omgång 2, gällande (2026-11-23, HEAD 718728c, kodcommit 1e1c414, `.scratch/1.11/`): `k11-20261123T213221.log` gav `Test Files  20 passed (20)`, `Tests  277 passed (277)` och `EXIT=0`. 1.5b första omgången (2026-11-24, HEAD och kodcommit 09585fd, `.scratch/1.5b/`): `k11-20261124T101723.log` gav `Test Files  26 passed (26)`, `Tests  307 passed (307)` och `EXIT=0`; omgången ersattes, eftersom K29-kontrollen ändrades i D89 och hela beviset kördes om. 1.5b gällande omgång, efter D89 (2026-11-24, HEAD b281b7a, kodcommit 09585fd, `.scratch/1.5b/`): `k11-20261124T110448.log` gav `Test Files  26 passed (26)`, `Tests  307 passed (307)` och `EXIT=0`. Körs igen i varje senare webbuppgift. |
+| K8 | `timeout 300 npm run lint` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0, också när den kördes efter K10. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): ingen utdata efter skriptraden, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452, kodcommit ac4a9c4, `.scratch/logo/r3/`): `k8-20261123T113921.log` och, efter K10 och K29, `k8b-20261123T113940.log` gav `EXIT=0`. 1.9 (2026-11-23, HEAD och kodcommit a7d9587, `.scratch/1.9/`): `k8-20261123T123106.log` och `k8b-20261123T123130.log` gav `EXIT=0`. Granskaren underkände 1.9 2026-11-23 (D80), och den körningen gäller koden före rättningen. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb, `.scratch/1.9/`): `k8-20261123T172245.log` och `k8b-20261123T172307.log` gav `EXIT=0`; omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k8-20261123T174240.log` och `k8b-20261123T174301.log` gav `EXIT=0`. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`): `k8-20261123T192529.log` och, efter K10 och K29, `k8b-20261123T192554.log` gav `EXIT=0`. 1.11 omgång 1, före rättningen i D88 (2026-11-23, HEAD 8efd6e8, kodcommit 7d242c3, `.scratch/1.11/`): `k8-20261123T210430.log` och, efter K10 och K29, `k8b-20261123T210503.log` gav `EXIT=0`; omgången ersattes efter granskningen, som hittade buggen i `durationMs` (D88). 1.11 omgång 2, gällande (2026-11-23, HEAD 718728c, kodcommit 1e1c414, `.scratch/1.11/`): `k8-20261123T213205.log` och, efter K10 och K29, `k8b-20261123T213239.log` gav `EXIT=0`. 1.5b första omgången (2026-11-24, HEAD och kodcommit 09585fd, `.scratch/1.5b/`): `k8-20261124T101712.log` och `k8b-20261124T101744.log` gav `EXIT=0`; omgången ersattes, eftersom K29-kontrollen ändrades i D89 och hela beviset kördes om. 1.5b gällande omgång, efter D89 (2026-11-24, HEAD b281b7a, kodcommit 09585fd, `.scratch/1.5b/`): `k8-20261124T110348.log` och, efter K10 och K29, `k8b-20261124T110525.log` gav `EXIT=0`. 1.12 (2026-11-24, HEAD och kodcommit 3ebdf6f, `.scratch/1.12/`): `k8-20261124T120015.log` och, efter K10 och K29, `k8b-20261124T120111.log` gav `EXIT=0`. Körs igen i varje senare webbuppgift. |
+| K9 | `timeout 300 npm run format:check` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0, också när den kördes efter K10. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `All matched files use Prettier code style!`, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k9-20261123T113925.log` gav `All matched files use Prettier code style!` och `EXIT=0`, och `k9b-20261123T113944.log` gav `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k9-20261123T123110.log` gav `All matched files use Prettier code style!` och `EXIT=0`, och `k9b-20261123T123135.log` gav `EXIT=0`. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb): `k9-20261123T172249.log` och `k9b-20261123T172311.log` gav `All matched files use Prettier code style!` och `EXIT=0`; omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k9-20261123T174243.log` och `k9b-20261123T174305.log` gav `All matched files use Prettier code style!` och `EXIT=0`. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`): `k9-20261123T192533.log` och `k9b-20261123T192559.log` gav `All matched files use Prettier code style!` och `EXIT=0`. 1.11 omgång 1, före rättningen i D88 (2026-11-23, HEAD 8efd6e8, kodcommit 7d242c3, `.scratch/1.11/`): `k9-20261123T210435.log` och `k9b-20261123T210508.log` gav `All matched files use Prettier code style!` och `EXIT=0`; omgången ersattes efter granskningen, som hittade buggen i `durationMs` (D88). 1.11 omgång 2, gällande (2026-11-23, HEAD 718728c, kodcommit 1e1c414, `.scratch/1.11/`): `k9-20261123T213210.log` och `k9b-20261123T213243.log` gav `All matched files use Prettier code style!` och `EXIT=0`. 1.5b första omgången (2026-11-24, HEAD och kodcommit 09585fd, `.scratch/1.5b/`): `k9-20261124T101716.log` och `k9b-20261124T101748.log` gav `All matched files use Prettier code style!` och `EXIT=0`; omgången ersattes, eftersom K29-kontrollen ändrades i D89 och hela beviset kördes om. 1.5b gällande omgång, efter D89 (2026-11-24, HEAD b281b7a, kodcommit 09585fd, `.scratch/1.5b/`): `k9-20261124T110402.log` och `k9b-20261124T110534.log` gav `All matched files use Prettier code style!` och `EXIT=0`. 1.12 (2026-11-24, HEAD och kodcommit 3ebdf6f, `.scratch/1.12/`): `k9-20261124T120027.log` och `k9b-20261124T120116.log` gav `All matched files use Prettier code style!` och `EXIT=0`. Körs igen i varje senare webbuppgift. |
+| K10 | `timeout 600 npm run build` | 1.5 (2026-11-20, commit 0ea4b4a): EXIT=0. 1.7 (2026-11-20, commit 1ac1aef): EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `✓ built in 208ms`, och loggen har ingen exitkod. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k10-20261123T113926.log` gav `✓ built in 213ms` och `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k10-20261123T123113.log` gav `✓ built in 220ms` och `EXIT=0`. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb): `k10-20261123T172251.log` gav `✓ built in 270ms` och `EXIT=0`; `tsc -b` typkontrollerade då också `ref`-testen och typtestet i `index.test.ts` (D80); omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k10-20261123T174246.log` gav `✓ built in 182ms` och `EXIT=0`. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`): `k10-20261123T192536.log` gav `✓ built in 197ms` och `EXIT=0`; `tsc -b` godtog då `createElement(as, …)` i `Card.tsx` och `ref`-testen för Card och Badge (6.3, 6.4). 1.11 omgång 1, före rättningen i D88 (2026-11-23, HEAD 8efd6e8, kodcommit 7d242c3, `.scratch/1.11/`): `k10-20261123T210437.log` gav `✓ built in 221ms` och `EXIT=0`; omgången ersattes efter granskningen, som hittade buggen i `durationMs` (D88). 1.11 omgång 2, gällande (2026-11-23, HEAD 718728c, kodcommit 1e1c414, `.scratch/1.11/`): `k10-20261123T213213.log` gav `✓ built in 224ms` och `EXIT=0`. 1.5b första omgången (2026-11-24, HEAD och kodcommit 09585fd, `.scratch/1.5b/`): `k10-20261124T101719.log` gav `✓ built in 420ms` och `EXIT=0`; omgången ersattes, eftersom K29-kontrollen ändrades i D89 och hela beviset kördes om. 1.5b gällande omgång, efter D89 (2026-11-24, HEAD b281b7a, kodcommit 09585fd, `.scratch/1.5b/`): `k10-20261124T110416.log` gav `✓ built in 912ms` och `EXIT=0`. 1.12 (2026-11-24, HEAD och kodcommit 3ebdf6f, `.scratch/1.12/`): `k10-20261124T120032.log` gav `✓ built in 712ms` och `EXIT=0`. Körs igen i varje senare webbuppgift. |
+| K11 | `timeout 900 npm test` | 1.5 (2026-11-20, commit 0ea4b4a): 1 passed, 0 failed, EXIT=0. 1.7 (2026-11-20, commit 1ac1aef): 4 testfiler, 89 passed, EXIT=0. 1.8 (2026-11-20, commit e5237ad, `.scratch/logo/`): `Test Files  6 passed (6)` och `Tests  123 passed (123)`, och loggen har ingen exitkod. 1.8 andra varvet (commit 37c9059): 125 passed enligt koordinatorn; loggarna i `.scratch/logo/r2/` är inte införda här. 1.8 tredje varvet (2026-11-23, HEAD f090452): `k11-20261123T113929.log` gav `Test Files  6 passed (6)`, `Tests  134 passed (134)` och `EXIT=0`. 1.9 (2026-11-23, HEAD a7d9587, före rättningen i D80): `k11-20261123T123118.log` gav `Test Files  11 passed (11)`, `Tests  173 passed (173)` och `EXIT=0`. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb): `k11-20261123T172257.log` gav `Test Files  11 passed (11)`, `Tests  183 passed (183)` och `EXIT=0`; omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4): `k11-20261123T174251.log` gav `Test Files  11 passed (11)`, `Tests  184 passed (184)` och `EXIT=0`. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`): `k11-20261123T192541.log` gav `Test Files  15 passed (15)`, `Tests  216 passed (216)` och `EXIT=0`. 1.11 omgång 1, före rättningen i D88 (2026-11-23, HEAD 8efd6e8, kodcommit 7d242c3, `.scratch/1.11/`): `k11-20261123T210446.log` gav `Test Files  20 passed (20)`, `Tests  275 passed (275)` och `EXIT=0`; omgången ersattes efter granskningen, som hittade buggen i `durationMs` (D88). 1.11 omgång 2, gällande (2026-11-23, HEAD 718728c, kodcommit 1e1c414, `.scratch/1.11/`): `k11-20261123T213221.log` gav `Test Files  20 passed (20)`, `Tests  277 passed (277)` och `EXIT=0`. 1.5b första omgången (2026-11-24, HEAD och kodcommit 09585fd, `.scratch/1.5b/`): `k11-20261124T101723.log` gav `Test Files  26 passed (26)`, `Tests  307 passed (307)` och `EXIT=0`; omgången ersattes, eftersom K29-kontrollen ändrades i D89 och hela beviset kördes om. 1.5b gällande omgång, efter D89 (2026-11-24, HEAD b281b7a, kodcommit 09585fd, `.scratch/1.5b/`): `k11-20261124T110448.log` gav `Test Files  26 passed (26)`, `Tests  307 passed (307)` och `EXIT=0`. 1.12 (2026-11-24, HEAD och kodcommit 3ebdf6f, `.scratch/1.12/`): `k11-20261124T120040.log` gav `Test Files  33 passed (33)`, `Tests  370 passed (370)` och `EXIT=0`. Körs igen i varje senare webbuppgift. |
 | K12 | `npm run test:e2e` | Okörd. Körs i 1.22. |
 | K13 | `npm run lighthouse` | Okörd. Körs i 1.23. |
 | K14 | `timeout 120 docker compose config --quiet` | Körd av byggaren efter D63, 2026-11-22 17:20:18 +0100, HEAD 62777bc0eb090351ee848cf23f682d45d43a6ab2, Docker 29.9.3 (`.scratch/compose/k14-k17.log`): ingen utdata, `EXIT=0`. Utdatan står ordagrant i blocket "K14-K17 efter D63" under tabellen. En tidigare körning samma dag 17:02 +0100, med K16 från D61, gav också EXIT=0. Samma dag jämfördes blocken i 5.3 med de tre filerna med `diff` och `cmp`: EXIT=0. 2026-11-20 saknades `docker` (koordinatorn: `docker: command not found`). |
 | K15 | `timeout 900 docker compose up -d --build` | Körd av byggaren efter D63, 2026-11-22 17:20:18 +0100, HEAD 62777bc (`.scratch/compose/k14-k17.log`): sista raderna ` Container grannbo-db-1 Healthy`, ` Container grannbo-api-1 Starting`, ` Container grannbo-api-1 Started` och `EXIT=0`. Hela utdatan står i blocket "K14-K17 efter D63" under tabellen. |
 | K16 | Kommandot i 5.1 (D63) | Körd av byggaren efter D63, 2026-11-22 17:20:18 +0100, HEAD 62777bc (`.scratch/compose/k14-k17.log`): utdatan `Healthycurl: (52) Empty reply from server`, en tom rad och `EXIT=0`. Beviset för K16 kördes samma dag med kommandot från D63, mot HEAD 62777bc enligt koordinatorn; loggen `.scratch/compose/k16-x5.log` har ingen rad med datum eller HEAD. Loggen har fem rader `K16 körning <n> EXIT=0` (n = 1-5, rad 95, 200, 305, 410 och 515). `grep -c '^Healthy'` ger 5 (rad 93, 198, 303, 408 och 513, alla `Healthycurl: (52) Empty reply from server`), och det finns 0 rader `K15 körning`. Kraven i 5.1 är uppfyllda. Tidigare utfall: med ett enda försök (före D61) gav K16 direkt efter K15 `curl: (52) Empty reply from server`, EXIT=52, i 5 av 5 körningar (granskaren, 2026-11-22). Med kommandot från D61 (`--retry 30 --retry-delay 1 --retry-all-errors`, utan `--connect-timeout` och `--max-time`) körde byggaren 2026-11-22 mot HEAD 62777bc. Beviset (`.scratch/compose/k16-x5.log`) gav fem rader `K16 körning <n> EXIT=0` (n = 1-5) och ingen rad `K15 körning`, och före varje sådan rad stod `Healthycurl: (52) Empty reply from server` och en tom rad. Den enskilda körningen gav `Healthycurl: (52) Empty reply from server`, en tom rad och `EXIT=0`. Mot stoppad stack gav samma kommando `Terminated`, EXIT=124, efter 61 s, eftersom ett vägrat försök tog 2232 ms (granskaren, 2026-11-22). |
 | K17 | `timeout 120 docker compose down` | Körd av byggaren efter D63, 2026-11-22 17:20:18 +0100, HEAD 62777bc (`.scratch/compose/k14-k17.log`): sista raderna ` Network grannbo_default Removing`, ` Network grannbo_default Removed` och `EXIT=0`. Hela utdatan står i blocket "K14-K17 efter D63" under tabellen. |
-| K18 | Kodarna i `ffmpeg-static` (från `web/`, efter att paketet installerats): `timeout 60 node -e "require('child_process').spawnSync(require('ffmpeg-static'),['-hide_banner','-encoders'],{stdio:'inherit'})"` | Systemets ffmpeg: körd av koordinatorn 2026-11-20, `ffmpeg -version` gav `ffmpeg: command not found`. Därför används `ffmpeg-static` (F7). Kommandot till vänster är okört och körs före 1.12. Utdatan ska innehålla `libvpx-vp9`, `libx264` och `libaom-av1` eller `libsvtav1`; annars lämnas det tillbaka till arkitekten. |
+| K18 | Kodarna i `ffmpeg-static` (från `web/`, efter att paketet installerats): `timeout 60 node -e "require('child_process').spawnSync(require('ffmpeg-static'),['-hide_banner','-encoders'],{stdio:'inherit'})"` | Systemets ffmpeg: körd av koordinatorn 2026-11-20, `ffmpeg -version` gav `ffmpeg: command not found`. Därför används `ffmpeg-static` (F7). Krav: utdatan innehåller `libvpx-vp9`, `libx264` och `libaom-av1` eller `libsvtav1`. Körd av byggaren i 1.12, 2026-11-24, HEAD 3ebdf6f (`.scratch/1.12/k18-20261124T120119.log`; före commit också `k18-20261124T115442.log`, HEAD b56f6b8): raderna ` V....D libaom-av1           libaom AV1 (codec av1)`, ` V....D libx264              libx264 H.264 / AVC / MPEG-4 AVC / MPEG-4 part 10 (codec h264)` och ` V....D libvpx-vp9           libvpx VP9 (codec vp9)`, och `EXIT=0`. |
 | K19 | Finns Chrome: `Test-Path "C:\Program Files\Google\Chrome\Application\chrome.exe"` | Kontrollerad av koordinatorn 2026-11-20: Chrome finns på `C:\Program Files\Google\Chrome\Application\chrome.exe`. Playwright använder `channel: 'chrome'`. |
 | K20 | `git check-ignore -v <fil>` per fil i avsnitt 10 | Körd av byggaren 2026-11-20 i 1.2 (P1, commit 6b6ecde). Alla 14 filer som ska ignoreras gav exit 0, bland dem `LARDOMAR.arkiv.md`, `PROMPT-grannbo.md` och `.claude/x`. `LARDOMAR.md` och `.env.example` gav exit 1. `git status --short --ignored` efter sista commit visade bara `!! LARDOMAR.arkiv.md` och `!! PROMPT-grannbo.md`. |
-| K21 | Längd och strömmar (från `web/`): `timeout 120 node -e "require('child_process').spawnSync(require('ffmpeg-static'),['-hide_banner','-i',process.argv[1],'-f','null','-'],{stdio:'inherit'})" public/media/hero-drone.<ext>` | Okörd. Körs i 1.12 för `webm` och `mp4`. Utdatan ska visa `Duration` mellan 10 och 20 s, `30 fps` på videoströmmen och ingen rad `Stream ... Audio`. (ffprobe ingår inte i `ffmpeg-static`.) |
+| K21 | Längd och strömmar (från `web/`): `timeout 120 node -e "require('child_process').spawnSync(require('ffmpeg-static'),['-hide_banner','-i',process.argv[1],'-f','null','-'],{stdio:'inherit'})" public/media/hero-drone.<ext>` | Krav: `Duration` mellan 10 och 20 s, `30 fps` på videoströmmen och ingen rad `Stream ... Audio`. (ffprobe ingår inte i `ffmpeg-static`.) Körd av byggaren i 1.12, 2026-11-24, HEAD 3ebdf6f. `k21-webm-20261124T120126.log`: `Duration: 00:00:15.00`, `Stream #0:0: Video: vp9 (Profile 0), yuv420p(tv, bt709, progressive), 1920x1080, SAR 1:1 DAR 16:9, 30 fps, 30 tbr, 1k tbn`, ingen rad `Stream … Audio` och `EXIT=0`. `k21-mp4-20261124T120128.log`: `Duration: 00:00:15.00`, `Stream #0:0[0x1](und): Video: h264 (High) (avc1 / 0x31637661), yuv420p(tv, bt709, progressive), 1920x1080, 2331 kb/s, 30 fps, 30 tbr, 15360 tbn (default)`, ingen rad `Stream … Audio` och `EXIT=0`. Båda är `yuv420p` (D91). |
 | K22 | `npm run media:placeholders` | Okörd. Körs i 1.14 (lokalbilderna) och 1.21 (`og-image.jpg`). Hero-filerna skapas av K31 (D81). |
-| K31 | `npm run media:hero` med `HERO_SOURCE` (5.1, avsnitt 8) | Okörd. Körs i 1.12 (A16, D81). |
+| K31 | `npm run media:hero` med `HERO_SOURCE` (5.1, avsnitt 8) | Körd av byggaren i 1.12 efter D91, 2026-11-24 11:54:47 +0100, före commit (HEAD b56f6b8, `ÄNDRADE: 20`, undantagen från kravet på samma `HEAD`, D90), `.scratch/1.12/k31-20261124T115447.log`: `media/hero-drone.webm 3797943 crf=44`, `media/hero-drone.mp4 4377862 crf=29`, `media/hero-poster.jpg 181439 q=8`, SHA256 `914392479cfde3bf…` (webm), `6f1392eb1733044…` (mp4) och `04a28e0728a78de…` (poster), och `EXIT=0`. `media-sha-20261124T120125.log` (HEAD 3ebdf6f) gav samma tre summor och `EXIT=0`. Negativa prov, HEAD 3ebdf6f: `k31-utan-kalla-20261124T120121.log` gav `Sätt HERO_SOURCE till sökvägen till hero-videon.` och `EXIT=1`; `k31-fel-fil-20261124T120123.log` gav `Filen i HERO_SOURCE har 1582 byte, väntat 157842483.` och `EXIT=1`. Ogiltig: `k31-20261124T114206.log` och de andra loggarna från 11:41–11:42, som kördes före D91. |
 | K23 | Kontrastkvoter för basfärgerna, WCAG-formeln i Node | Uträknade av koordinatorn 2026-11-20: `#E38B5C`/`#F4F6F9` = 2.39; `#E38B5C`/`#1B2A41` = 5.58; `#9A4A28`/`#F4F6F9` = 5.73; `#1B2A41`/`#F4F6F9` = 13.34; `#475569`/`#F4F6F9` = 7.00. Avrundade till två decimaler; ingen av dem ligger nära en gräns. Testet `tokens-contrast.test.ts` räknade om dem oavrundade i 1.7 (par X1, T19, T8, T1, T3). Byggarens körning i en kopia, 1.7-förstudien 2026-11-20: T18 5.483893 med oavrundad komposition (4.2 föreskriver avrundad). Byggarens körning i 1.7 (2026-11-20, commit 1ac1aef), oavrundade kvoter med avrundad komposition för T18 och N5: T1 13.339238, T2 14.441736, T3 6.999177, T4 7.577664, T5 14.441736, T6 11.460345, T7 5.579852, T8 5.731660, T9 6.205386, T10 5.303341, T11 11.629390, T12 9.460660, T13 6.037486, T14 6.536489, T15 5.384014, T16 5.466669, T17 14.441736, T18 5.484144, T19 5.579852; N1 3.794712, N2 3.505020, N3 13.339238, N4 5.579852, N5 5.484144; X1 2.390608. `composite` gav `{r:95,g:106,b:122}` för `overlay` över vitt. Varje T-par låg på ≥ 4,5, varje N-par på ≥ 3 och X1 under 3. |
 | K24 | `npm run dev -- --port <ledig port> --strictPort` med kontrollen i 5.1 | Körd av byggaren 2026-11-20 i 1.5: 200 på port 5174 med `--strictPort`, eftersom 5173 var upptagen av en annan process. Koordinatorn godtog det som belägg, och K24 skrivs sedan dess med `<ledig port>` (5.1). |
 | K25 | `npm run preview` med kontrollen i 5.1 | Körd av byggaren 2026-11-20 i 1.5: 200. |
 | K26 | `timeout 300 npm run format` | Körd av byggaren 2026-11-20 i 1.5: EXIT=0. |
 | K27 | Typkontrollens täckning: sonden `export const typeErrProbe: number = 'text';` per fall i `.scratch/tc`, sedan `timeout 600 npm run build` (5.1, "Beviset i 1.7") | Körd av byggaren i en kopia i 1.7-förstudien 2026-11-20: EXIT=2 med `TS2322` för vart och ett av `src/`, `tests/`, `e2e/`, `vite.config.ts` och `playwright.config.ts`. Körd igen av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i en kopia av de incheckade filerna: EXIT=2 med `TS2322` för vart och ett av `src/`, `tests/`, `e2e/`, `vite.config.ts` och `playwright.config.ts`, och EXIT=0 utan sond. Krav: EXIT≠0 och `TS2322` med filens sökväg för varje fall. Granskarens körning i P3 (före ändringen): sonden i `tests/typeerr.test.ts` gav EXIT=0 i K8, K10 och K11 (LARDOMAR.md, posten om P3). |
 | K28 | Lint av `.mjs`: `scripts/probe.mjs` i `.scratch/tc`, sedan `timeout 300 npm run lint` (5.1, "Beviset i 1.7") | Körd av byggaren i en kopia i 1.7-förstudien 2026-11-20: EXIT=1 med `no-unused-vars` och 0 träffar på `no-undef`. Mutationen `globals: {}` gav `no-undef` för `console` och `process`, EXIT=1. Körd igen av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i en kopia av de incheckade filerna: EXIT=1 med `no-unused-vars` och 0 träffar på `no-undef`; utan sond gav lint EXIT=0. Krav: EXIT≠0, `no-unused-vars` i utdatan och inget `no-undef`. |
-| K29 | `npm run test:coverage -- --coverage.include=<fil> ...` (5.1, "Täckning, K29") | Efter 1.7 fanns varken paketet eller skriptet. Körd av byggaren 2026-11-20 i 1.8 (commit e5237ad) för `tests/support/contrast.ts` och `src/components/brand/Logo.tsx` (D54), två gånger. Sista körningen (`.scratch/logo/k29-final.log`): `Test Files  6 passed (6)`, `Tests  123 passed (123)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (49/49), Functions 100% (10/10), Lines 100% (68/68). Första körningen gav samma täckning med 122 test. Ingen otäckt rad fanns att avgöra. Loggen innehåller inte exitkoden, och utdatan från `npm view` och `npm install` för paketet (5.1) finns inte i underlaget. Med en felstavad fil (`--coverage.include=src/components/brand/Nope.tsx`) gav K29 `Unknown% ( 0/0 )` och EXIT=0 (granskaren, 2026-11-22), så kontrollen "Antalet mätta filer" i 5.1 lades till (D66). Körd av byggaren i 1.8 tredje varvet, 2026-11-23, HEAD f090452 (kodcommit ac4a9c4). `npm-view-20261123T113915.log`: `version = '5.1.1'`, `peerDependencies = { vitest: '5.1.1', '@vitest/browser': '5.1.1' }` och `EXIT=0`. `npm-install-20261123T113917.log`: `up to date, audited 377 packages in 4s`, ingen rad från `git status` och `EXIT=0`. `k29-20261123T113933.log`: `Tests  134 passed (134)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (44/44), Functions 100% (10/10), Lines 100% (68/68), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. `k29-neg-20261123T113937.log`: `Statements   : Unknown% ( 0/0 )`, `EXIT=0` och `K29-FILER EXIT=1`. Körd av byggaren i 1.9, 2026-11-23, HEAD a7d9587, för `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`, `src/components/ui/Button.tsx` och `src/components/ui/Input.tsx` (`N=4`, D79). `k29-20261123T123124.log`: `Tests  173 passed (173)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (19/19), Branches 100% (27/27), Functions 100% (5/5), Lines 100% (19/19), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Den körningen gäller koden före rättningen i D80. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb), samma urval och `N=4`: `k29-20261123T172301.log` gav `Tests  183 passed (183)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (23/23), Branches 100% (31/31), Functions 100% (5/5), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4), samma urval och `N=4`: `k29-20261123T174256.log` gav `Tests  184 passed (184)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (23/23), Branches 100% (31/31), Functions 100% (5/5), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`), urvalet `src/components/ui/Card.tsx`, `Badge.tsx`, `Skeleton.tsx` och `EmptyState.tsx` och `N=4` (D84): `k29-20261123T192547.log` gav `Test Files  15 passed (15)`, `Tests  216 passed (216)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (13/13), Branches 100% (14/14), Functions 100% (4/4), Lines 100% (13/13), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.11 omgång 1, före rättningen i D88 (2026-11-23, HEAD 8efd6e8, kodcommit 7d242c3, `.scratch/1.11/`), urvalet `src/components/ui/Toast.tsx`, `src/components/ui/toastContext.ts`, `src/components/ui/Accordion.tsx`, `src/components/icons/ChevronDownIcon.tsx` och `src/components/icons/CloseIcon.tsx` och `N=5` (D85): `k29-20261123T210454.log` gav `Test Files  20 passed (20)`, `Tests  275 passed (275)`, `No files with missing coverage.`, `5 files fully covered.`, Statements 100% (78/78), Branches 100% (28/28), Functions 100% (31/31), Lines 100% (71/71), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Omgången ersattes efter granskningen, som hittade buggen i `durationMs` (D88). 1.11 omgång 2, gällande (2026-11-23, HEAD 718728c, kodcommit 1e1c414, `.scratch/1.11/`), samma urval och `N=5`: `k29-20261123T213230.log` gav `Test Files  20 passed (20)`, `Tests  277 passed (277)`, `No files with missing coverage.`, `5 files fully covered.`, Statements 100% (80/80), Branches 100% (30/30), Functions 100% (31/31), Lines 100% (73/73), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.5b första omgången (2026-11-24, HEAD och kodcommit 09585fd, `.scratch/1.5b/`), urvalet `src/App.tsx`, `src/lib/useDocumentTitle.ts`, `src/components/layout/SiteHeader.tsx`, `src/components/layout/MessagePage.tsx`, `src/features/landing/LandingPage.tsx`, `src/features/demo/DemoPlaceholderPage.tsx` och `src/features/errors/NotFoundPage.tsx` och `N=7` (D87), med kontrollen från före D89: `k29-20261124T101733.log` gav `Test Files  26 passed (26)`, `Tests  307 passed (307)`, `No files with missing coverage.`, `7 files fully covered.`, Statements 100% (24/24), `Branches     : 100% ( 0/0 )`, Functions 100% (13/13), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=1`. Urvalet var helt täckt, men den gamla kontrollen fällde `0/0` på `Branches`, alltså kod utan grenar. Kontrollen ändrades i D89, och omgången ersattes. Provet av den nya kontrollen, `k29-kontroll-prov-20261124T110346.log` (HEAD b281b7a, från roten): `.scratch/1.5b/k29-20261124T101733.log N=7 K29-FILER EXIT=0 VÄNTAT=0`, `.scratch/1.11/k29-20261123T213230.log N=5 K29-FILER EXIT=0 VÄNTAT=0`, `.scratch/logo/r3/k29-neg-20261123T113937.log N=1 K29-FILER EXIT=1 VÄNTAT=1` och `EXIT=0`, alltså utfallet som 5.1 kräver på alla tre raderna. Ett tidigare prov, `k29-kontroll-prov-20261124T103931.log` (HEAD 5f85871), gav samma tre rader, men är ersatt, eftersom det inte har samma `HEAD` som de övriga loggarna. 1.5b gällande omgång, efter D89 (2026-11-24, HEAD b281b7a, kodcommit 09585fd, `.scratch/1.5b/`), samma urval och `N=7`, med `k29_filer` ur `.scratch/k29-filer.sh`: `k29-20261124T110508.log` gav `Test Files  26 passed (26)`, `Tests  307 passed (307)`, `No files with missing coverage.`, `7 files fully covered.`, Statements 100% (24/24), Branches 100% (0/0), Functions 100% (13/13), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. |
+| K29 | `npm run test:coverage -- --coverage.include=<fil> ...` (5.1, "Täckning, K29") | Efter 1.7 fanns varken paketet eller skriptet. Körd av byggaren 2026-11-20 i 1.8 (commit e5237ad) för `tests/support/contrast.ts` och `src/components/brand/Logo.tsx` (D54), två gånger. Sista körningen (`.scratch/logo/k29-final.log`): `Test Files  6 passed (6)`, `Tests  123 passed (123)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (49/49), Functions 100% (10/10), Lines 100% (68/68). Första körningen gav samma täckning med 122 test. Ingen otäckt rad fanns att avgöra. Loggen innehåller inte exitkoden, och utdatan från `npm view` och `npm install` för paketet (5.1) finns inte i underlaget. Med en felstavad fil (`--coverage.include=src/components/brand/Nope.tsx`) gav K29 `Unknown% ( 0/0 )` och EXIT=0 (granskaren, 2026-11-22), så kontrollen "Antalet mätta filer" i 5.1 lades till (D66). Körd av byggaren i 1.8 tredje varvet, 2026-11-23, HEAD f090452 (kodcommit ac4a9c4). `npm-view-20261123T113915.log`: `version = '5.1.1'`, `peerDependencies = { vitest: '5.1.1', '@vitest/browser': '5.1.1' }` och `EXIT=0`. `npm-install-20261123T113917.log`: `up to date, audited 377 packages in 4s`, ingen rad från `git status` och `EXIT=0`. `k29-20261123T113933.log`: `Tests  134 passed (134)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (44/44), Functions 100% (10/10), Lines 100% (68/68), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. `k29-neg-20261123T113937.log`: `Statements   : Unknown% ( 0/0 )`, `EXIT=0` och `K29-FILER EXIT=1`. Körd av byggaren i 1.9, 2026-11-23, HEAD a7d9587, för `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`, `src/components/ui/Button.tsx` och `src/components/ui/Input.tsx` (`N=4`, D79). `k29-20261123T123124.log`: `Tests  173 passed (173)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (19/19), Branches 100% (27/27), Functions 100% (5/5), Lines 100% (19/19), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Den körningen gäller koden före rättningen i D80. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb), samma urval och `N=4`: `k29-20261123T172301.log` gav `Tests  183 passed (183)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (23/23), Branches 100% (31/31), Functions 100% (5/5), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4), samma urval och `N=4`: `k29-20261123T174256.log` gav `Tests  184 passed (184)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (23/23), Branches 100% (31/31), Functions 100% (5/5), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`), urvalet `src/components/ui/Card.tsx`, `Badge.tsx`, `Skeleton.tsx` och `EmptyState.tsx` och `N=4` (D84): `k29-20261123T192547.log` gav `Test Files  15 passed (15)`, `Tests  216 passed (216)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (13/13), Branches 100% (14/14), Functions 100% (4/4), Lines 100% (13/13), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.11 omgång 1, före rättningen i D88 (2026-11-23, HEAD 8efd6e8, kodcommit 7d242c3, `.scratch/1.11/`), urvalet `src/components/ui/Toast.tsx`, `src/components/ui/toastContext.ts`, `src/components/ui/Accordion.tsx`, `src/components/icons/ChevronDownIcon.tsx` och `src/components/icons/CloseIcon.tsx` och `N=5` (D85): `k29-20261123T210454.log` gav `Test Files  20 passed (20)`, `Tests  275 passed (275)`, `No files with missing coverage.`, `5 files fully covered.`, Statements 100% (78/78), Branches 100% (28/28), Functions 100% (31/31), Lines 100% (71/71), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Omgången ersattes efter granskningen, som hittade buggen i `durationMs` (D88). 1.11 omgång 2, gällande (2026-11-23, HEAD 718728c, kodcommit 1e1c414, `.scratch/1.11/`), samma urval och `N=5`: `k29-20261123T213230.log` gav `Test Files  20 passed (20)`, `Tests  277 passed (277)`, `No files with missing coverage.`, `5 files fully covered.`, Statements 100% (80/80), Branches 100% (30/30), Functions 100% (31/31), Lines 100% (73/73), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.5b första omgången (2026-11-24, HEAD och kodcommit 09585fd, `.scratch/1.5b/`), urvalet `src/App.tsx`, `src/lib/useDocumentTitle.ts`, `src/components/layout/SiteHeader.tsx`, `src/components/layout/MessagePage.tsx`, `src/features/landing/LandingPage.tsx`, `src/features/demo/DemoPlaceholderPage.tsx` och `src/features/errors/NotFoundPage.tsx` och `N=7` (D87), med kontrollen från före D89: `k29-20261124T101733.log` gav `Test Files  26 passed (26)`, `Tests  307 passed (307)`, `No files with missing coverage.`, `7 files fully covered.`, Statements 100% (24/24), `Branches     : 100% ( 0/0 )`, Functions 100% (13/13), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=1`. Urvalet var helt täckt, men den gamla kontrollen fällde `0/0` på `Branches`, alltså kod utan grenar. Kontrollen ändrades i D89, och omgången ersattes. Provet av den nya kontrollen, `k29-kontroll-prov-20261124T110346.log` (HEAD b281b7a, från roten): `.scratch/1.5b/k29-20261124T101733.log N=7 K29-FILER EXIT=0 VÄNTAT=0`, `.scratch/1.11/k29-20261123T213230.log N=5 K29-FILER EXIT=0 VÄNTAT=0`, `.scratch/logo/r3/k29-neg-20261123T113937.log N=1 K29-FILER EXIT=1 VÄNTAT=1` och `EXIT=0`, alltså utfallet som 5.1 kräver på alla tre raderna. Ett tidigare prov, `k29-kontroll-prov-20261124T103931.log` (HEAD 5f85871), gav samma tre rader, men är ersatt, eftersom det inte har samma `HEAD` som de övriga loggarna. 1.5b gällande omgång, efter D89 (2026-11-24, HEAD b281b7a, kodcommit 09585fd, `.scratch/1.5b/`), samma urval och `N=7`, med `k29_filer` ur `.scratch/k29-filer.sh`: `k29-20261124T110508.log` gav `Test Files  26 passed (26)`, `Tests  307 passed (307)`, `No files with missing coverage.`, `7 files fully covered.`, Statements 100% (24/24), Branches 100% (0/0), Functions 100% (13/13), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.12 (2026-11-24, HEAD och kodcommit 3ebdf6f, `.scratch/1.12/`), urvalet i 5.1 och `N=7` (D90), med `k29_filer`: `k29-20261124T120055.log` gav `Test Files  33 passed (33)`, `Tests  370 passed (370)`, `No files with missing coverage.`, `7 files fully covered.`, Statements 100% (58/58), Branches 100% (20/20), Functions 100% (25/25), Lines 100% (54/54), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. |
 | K30 | K16 mot stoppad stack (5.1, D63) | Körd av byggaren 2026-11-22 efter D63, mot HEAD 62777bc enligt koordinatorn; `.scratch/compose/k30.log` har ingen rad med datum eller HEAD. Sista raden `K30 EXIT=28 SEKUNDER=38`. Loggen har 13 rader som börjar med `curl: (`, alla `curl: (28) Connection timed out after <n> milliseconds` med `<n>` mellan 2002 och 2014, och 0 rader `Terminated`. Den sista `curl: (`-raden har `(28)`, samma som EXIT. Kraven i 5.1 är uppfyllda. Utdatan står ordagrant i blocket "K30 efter D63" under tabellen. |
 | - | Typsnittspaketen | Kontrollerade av byggaren i en kopia i 1.7-förstudien 2026-11-20: `@fontsource-variable/fraunces` 5.3.0 och `@fontsource-variable/inter` 5.3.0, båda med licens `OFL-1.1` och `font-family` `'Fraunces Variable'` respektive `'Inter Variable'`. Alla `url()` i paketens CSS pekade på lokala `./files/*.woff2`; sökningen efter `http` gav 0 träffar. Kontrollerade av byggaren i 1.7 (2026-11-20, commit 1ac1aef): `npm view` gav version 5.3.0 och licens `OFL-1.1` för båda paketen; `./index.css` exporteras via mönstret `"./*.css"`; `prettier --check` på `tokens.css`, `index.css` och `main.tsx`, maskinellt utdragna ur 4.6, gav EXIT=0. `font-family` ingick inte i byggarens redovisning i 1.7; arkitekten läste 2026-11-20 de installerade `web/node_modules/@fontsource-variable/fraunces/index.css` och `.../inter/index.css`: första `@font-face` har `font-family: 'Fraunces Variable';` respektive `font-family: 'Inter Variable';`, och båda paketens `package.json` har `"version": "5.3.0"`, `"license": "OFL-1.1"` och exporten `"./*.css"`. |
 | - | Spärren mot externa typsnittsvärdar, M1–M3 (4.3) | Körda av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i kopian `.scratch/tc`, en i taget: M1, M2 och M3 gav alla EXIT=1 i K11, och varje gång var `fonts-local.test.ts` den enda fallerade testfilen. |
@@ -5447,6 +5879,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | - | UI-paketet 1.10 (5.1, "Beviset för UI-paketen", D79, D82-D84) | Kodcommit `<k>` cb73c11 och `<H>` cb73c11. Loggarna i `.scratch/1.10/` från 2026-11-23 kl. 19:25:27–19:28:26 har alla `HEAD: cb73c117b0bf304ba442a36a3c21019db5d2e586`, `ÄNDRADE: 0` och `EXIT=0` sist (i `k29` följd av `K29-FILER EXIT=0`). `kod-oforandrad-20261123T192527.log`: `git diff --quiet cb73c117b0bf304ba442a36a3c21019db5d2e586 cb73c117b0bf304ba442a36a3c21019db5d2e586 -- web`. `css-motion-20261123T192540.log`: raden `prefers-reduced-motion:no-preference){.motion-safe\:animate-pulse`, alltså finns animationen i den byggda CSS:en bara inom `no-preference`. K8–K11 och K29 står på sina rader ovan. `mutationer-20261123T192826.log`: `DIFFBAS: 8b733b4d234b72a5aedffde2eb1db45451ce0e7f`, diffen mot cb73c11 med `EXIT=0`, `REGEL UTAN ID: 0` och fyra rader `UNDANTAG` (dubblett V27, V29, V32 och V35) enligt "Undantag i 1.10". Alla 44 poster har `EXIT=1` (vitest) eller `EXIT=2` (tsc, V10, V17, V38, V40, V42 och V44, med `TS2322`, `TS2305` eller `TS2724` i felraden), `EGEN TESTFIL …: ja` och `FALL "<fallsträng>": ja`, och loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 44 AV 44` och `EXIT=0`. Granskaren godkände 1.10 enligt D83 och gav två fynd märkta `nästa uppgift` (LARDOMAR 2026-11-23, P5, 1.10): Tailwind läste testfilerna, och klasserna i EmptyState prövades inte. Båda tas i 1.11 (D85). |
 | - | UI-paketet 1.11 (5.1, "Beviset för UI-paketen", D79, D82, D83, D85, D86, D88) | **Gällande bevis, omgång 2, efter rättningen i D88.** Kodcommit `<k>` 1e1c414, `<H>` 718728c. Loggarna i `.scratch/1.11/` från 2026-11-23 kl. 21:32:04–21:32:46 har alla `HEAD: 718728cbdd804f32fbcd166babd2b08e49af68c9`, `ÄNDRADE: 0` och `EXIT=<kod>` sist (i `k29` följd av `K29-FILER EXIT=0`). `kod-oforandrad-20261123T213204.log`: `git diff --quiet 1e1c41409afa842f3269363f60359a9d30abbbed 718728cbdd804f32fbcd166babd2b08e49af68c9 -- web` och `EXIT=0`. `css-testklasser-fore-20261123T204433.log` (`HEAD: cb73c117b0bf304ba442a36a3c21019db5d2e586`, före ändringen av `index.css`, undantagen från kravet på samma `HEAD`; samma logg som i omgång 1, eftersom rättningen i D88 inte rörde `index.css`): K10 och därefter raden `}.animate-pulse{` och `EXIT=0`, alltså hittade mönstret den fristående regeln. `css-testklasser-20261123T213217.log`: ingen rad och `EXIT=1`, alltså var den borta efter `@source not`. `css-outline-20261123T213218.log`: `.outline-current{outline-color:currentColor}` och `EXIT=0`. `css-motion-20261123T213220.log`: `prefers-reduced-motion:no-preference){.motion-safe\:animate-pulse` och `EXIT=0`. K8–K11 och K29 står på sina rader ovan. `mutationer-20261123T213246.log`: `DIFFBAS: cb73c117b0bf304ba442a36a3c21019db5d2e586`, `K: 1e1c41409afa842f3269363f60359a9d30abbbed`, diffen mot 1e1c414 med `EXIT=0`, `REGEL UTAN ID: 0`, raden `REGEL 1 src/components/ui/Toast.tsx: if: durationMs > 2147483647 … -> W74` och sju rader `UNDANTAG` (dubblett W4, W6, W33, W10, W22, W25 och W49) enligt "Undantag i 1.11". Alla poster W1–W75 har `EXIT=1` (vitest) eller `EXIT=2` (tsc, W67 och W70), `EGEN TESTFIL …: ja` och `FALL "<fallsträng>": ja` (`EGEN TESTFIL.*: ja` och `FALL ".*": ja` gav 75 träffar var). W74 fällde `durationMs 2147483648 kastar` och W75 `durationMs 2147483647 stänger inte direkt`, båda med `Tests  1 failed | 276 passed (277)`. Loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 75 AV 75` och `EXIT=0`. **Ersatt omgång 1 (21:04:29–21:05:10).** Den var grön, men granskningen av 1.11 hittade en blockerande bugg (D83): `durationMs` över 2147483647 klarade kontrollen men stängde notisen direkt (LARDOMAR 2026-11-23, P5, 1.11). Rättningen i D88 (kodcommit 1e1c414) lade till den övre gränsen, testen och W74–W75, och beviset kördes om helt som omgång 2 ovan. Omgång 1: kodcommit `<k>` 7d242c3, `<H>` 8efd6e8. Loggarna i `.scratch/1.11/` från 2026-11-23 kl. 21:04:29–21:05:10 har alla `HEAD: 8efd6e8dc337c057092fec93f2d23fa0c04a4a3d`, `ÄNDRADE: 0` och `EXIT=<kod>` sist (i `k29` följd av `K29-FILER EXIT=0`). `kod-oforandrad-20261123T210429.log`: `git diff --quiet 7d242c3a38fd6018505bd916dccb0be7436733e5 8efd6e8dc337c057092fec93f2d23fa0c04a4a3d -- web` och `EXIT=0`. `css-testklasser-fore-20261123T204433.log` (`HEAD: cb73c117b0bf304ba442a36a3c21019db5d2e586`, före ändringen av `index.css`, undantagen från kravet på samma `HEAD`): K10 och därefter raden `}.animate-pulse{` och `EXIT=0`, alltså hittade mönstret den fristående regeln. `css-testklasser-20261123T210442.log`: ingen rad och `EXIT=1`, alltså var den borta efter `@source not`. `css-outline-20261123T210443.log`: `.outline-current{outline-color:currentColor}` och `EXIT=0`. `css-motion-20261123T210444.log`: `prefers-reduced-motion:no-preference){.motion-safe\:animate-pulse` och `EXIT=0`. K8–K11 och K29 står på sina rader ovan. `mutationer-20261123T210510.log`: `DIFFBAS: cb73c117b0bf304ba442a36a3c21019db5d2e586`, diffen mot 7d242c3 med `EXIT=0`, `REGEL UTAN ID: 0` och sju rader `UNDANTAG` (dubblett W4, W6, W33, W10, W22, W25 och W49) enligt "Undantag i 1.11". Alla 73 poster har `EXIT=`, `EGEN TESTFIL …: ja` och `FALL "<fallsträng>": ja` (219 sådana rader, 3 × 73), och loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 73 AV 73` och `EXIT=0`. Första försöket med testmetoden i D85 gav `10 failed | 265 passed` i `Toast.test.tsx` (timeout i `user.*`), och byggaren lämnade tillbaka 1.11; testerna skrevs om enligt D86 före beviset. |
 | - | UI-paketet 1.5b (5.1, "Beviset för UI-paketen", 5.7, D79, D82, D83, D85, D87, D89) | **Gällande bevis, efter D89.** Kodcommit `<k>` 09585fd, `<H>` b281b7a. Loggarna i `.scratch/1.5b/` från 2026-11-24 kl. 11:03:46–11:05:46 har alla `HEAD: b281b7a2a3e6a0684c17eb8ad6b76626ffdd7433`, `ÄNDRADE: 0` och `EXIT=<kod>` sist (i `k29` följd av `K29-FILER EXIT=0`). `k29-kontroll-prov-20261124T110346.log` (från roten): de tre raderna står på raden K29 ovan, alla med `K29-FILER EXIT=` lika med `VÄNTAT=`, och `EXIT=0`. `kod-oforandrad-20261124T110347.log`: `git diff --quiet 09585fdea59b9ff1f4aa0653840f9b08f94976f6 b281b7a2a3e6a0684c17eb8ad6b76626ffdd7433 -- web` och `EXIT=0`. K8–K11 och K29 står på sina rader ovan. `mutationer-20261124T110546.log`: `UNDANTAGSTABELL: 0 rader inklusive rubrik och avskiljare`, `DIFFBAS: 1e1c41409afa842f3269363f60359a9d30abbbed`, `K: 09585fdea59b9ff1f4aa0653840f9b08f94976f6`, diffen mot 09585fd med `EXIT=0`, `REGEL`-rader för regel 3 och 5, till R4–R12, R16, R19, R20 och R23, och `REGEL UTAN ID: 0`, utan undantag enligt "Undantag i 1.5b". Alla poster R1–R29 har `EXIT=1` (vitest), `EGEN TESTFIL …: ja` och `FALL "<fallsträng>": ja` (`^R[0-9]+ EXIT=1 FALLERADE` gav 29 träffar, och tillsammans med `EGEN TESTFIL .*: ja$` och `FALL ".*": ja$` 87, 3 × 29). Loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 29 AV 29` och `EXIT=0`. **Ersatt första omgång (10:17:10–10:20:16).** Kodcommit `<k>` och `<H>` 09585fd (`HEAD: 09585fdea59b9ff1f4aa0653840f9b08f94976f6` i alla loggar). `kod-oforandrad-20261124T101710.log`, `k8-20261124T101712.log`, `k9-20261124T101716.log`, `k10-20261124T101719.log`, `k11-20261124T101723.log`, `k8b-20261124T101744.log` och `k9b-20261124T101748.log` gav `EXIT=0`, och `mutationer-20261124T102016.log` gav `REGEL UTAN ID: 0`, `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 29 AV 29` och `EXIT=0`. Men `k29-20261124T101733.log` gav `K29-FILER EXIT=1` på ett helt täckt urval, eftersom den gamla kontrollen fällde `Branches     : 100% ( 0/0 )`. K29-kontrollen ändrades i D89 (villkor 3 i 5.1, "Antalet mätta filer"), och hela beviset kördes om med `k29_filer`, så att alla loggar har samma `HEAD`. Koden ändrades inte. Provet `k29-kontroll-prov-20261124T103931.log` (HEAD 5f85871) är ersatt av provet i den gällande omgången av samma skäl. |
+| - | Hero 1.12 (7.1, avsnitt 8, 5.1 "Beviset för UI-paketen" och "Bara i 1.12", D89-D91) | Kodcommit `<k>` 3ebdf6f, `<H>` 3ebdf6f. **Användarens godkännande av loopen:** `.scratch/1.12/loop-besked-20261124T140647.txt` har `DATUM: 2026-11-24 14:06:48 +0100`, `HEAD: 3ebdf6f4ab2e95bc6be64c1c4c5924c9a5f29954`, `PORT: 5199` och `SVAR: "De ser bra ut. bygg vidare."`. Före commit (2026-11-24 kl. 11:54:42–11:54:47, HEAD b56f6b8): `k18`, `k31-utan-kalla`, `k31-fel-fil` och `k31` (raden K31 ovan). Efter commit har loggarna i `.scratch/1.12/` från 2026-11-24 kl. 12:00:13–12:01:50 alla `HEAD: 3ebdf6f4ab2e95bc6be64c1c4c5924c9a5f29954`, `ÄNDRADE: 0` och `EXIT=<kod>` sist (i `k29` följd av `K29-FILER EXIT=0`). `kod-oforandrad-20261124T120013.log`: `git diff --quiet 3ebdf6f… 3ebdf6f… -- web` och `EXIT=0`. `css-gradient-20261124T120039.log`: en rad som börjar med `.from-overlay{--tw-gradient-from:var(--color-overlay);` och en med `.to-overlay-strong{--tw-gradient-to:var(--color-overlay-strong);`, och `EXIT=0`. K8–K11, K18, K21, K29 och K31 står på sina rader ovan. `media-sha-20261124T120125.log`: samma tre SHA256 som `k31`. `anvandarnamn-20261124T120130.log`: ingen utdata och `EXIT=0`. `mutationer-20261124T120150.log`: `DIFFBAS: 09585fdea59b9ff1f4aa0653840f9b08f94976f6`, `K: 3ebdf6f…`, diffen med `EXIT=0`, sex rader `REGEL 3 … -> INGEN KLASS (D91, …)` (`HERO_POSTER`, `REDUCED_MOTION_QUERY`, `HERO.title`, `HERO.lead`, `HERO.pauseLabel` och `HERO.playLabel`), H66 och H67 för leden i `??`, åtta rader `UNDANTAG` enligt "Undantag i 1.12" och `REGEL UTAN ID: 0`. Alla 67 poster har `EXIT=1`, `EGEN TESTFIL …: ja` och `FALL "<fallsträng>": ja` (67 träffar var), och loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 67 AV 67` och `EXIT=0`. Detektorn gav en regel 5-träff för `aria-hidden="true"` i `Hero.tsx` (-> H37), fast filen har två (video och gradient); H39 kördes ändå som post och fälldes. Ogiltiga loggar i samma katalog: de från 11:41–11:42 (`k18-20261124T114151.log` till `k31-20261124T114206.log`), som kördes före D91. |
 | - | Versionslåsningar | Kontrollerade av byggaren 2026-11-20 med `npm view` och provinstallation: ESLint 10 med `eslint-plugin-jsx-a11y` 6.10.2 gav ERESOLVE, EXIT=1 (D39); `typescript-eslint` 8.73.0 kräver TypeScript `>=4.8.4 <6.1.0` (D40). |
 | - | Docker | 2026-11-20 fanns Docker inte (koordinatorn). Användaren installerade Docker Desktop själv (A12). 2026-11-22 gav `docker --version` utdatan `Docker version 29.9.3, build 5457199` (byggarens körningar 17:02 och 17:20 +0100, blocket "K14-K17 efter D63"). |
 | - | `git remote -v` | Koordinatorn 2026-11-20: remote `origin` finns och pekar på ett tomt GitHub-repo (adressen står bara i `docs/decisions.md` F4). `gh` saknas. |
@@ -6700,8 +7133,11 @@ Kvar är förutsättningar som inte är öppna frågor:
     källa och licens, bara för de tre hero-filerna. `media-credits.md`
     får raderna i avsnitt 8, och `media-credits.test.ts` låser undantaget
     till just de raderna.
-  - Filtret och kvalitetsnivåerna är skrivna okörda. Ger ffmpeg fel, blir
-    videon kortare än 10 s, eller klarar ingen nivå gränsen, lämnas det
+  - Filtret och kvalitetsnivåerna skrevs okörda. I 1.12 (2026-11-24, med
+    `-pix_fmt yuv420p` för WebM enligt D91) gav K31 webm crf 44, mp4
+    crf 29 och postern q 8, alla inom gränserna, och K21 15,00 s (avsnitt
+    12). Regeln gäller fortfarande när K31 körs om: ger ffmpeg fel, blir
+    videon kortare än 10 s eller klarar ingen nivå gränsen, lämnas det
     tillbaka till arkitekten.
   - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-20 "användarnamn i dokument
     som ska checkas in" och 2026-11-22 "beviset … loggen visar inte vilket
@@ -7062,9 +7498,53 @@ Kvar är förutsättningar som inte är öppna frågor:
     `web/`, och filerna skapas i ordningen webm, mp4 och postern. Båda
     står nu i avsnitt 8.
   - **Bevis:** K31 och hela beviset i "Bara i 1.12" och "Beviset för
-    UI-paketen" körs efter D91. Inget av det har körts med D91:s
-    ändringar.
+    UI-paketen" kördes efter D91, 2026-11-24 (kodcommit 3ebdf6f), med
+    `KÖRDA: 67 AV 67` och WebM i `yuv420p` (avsnitt 12, "Hero 1.12").
   - (påverkat av lärdom: ja, LARDOMAR.md "Byggaren fattar inga egna
     beslut", "Skriv ingen tredje kopia" (ingen lista med undantag per
     text) och 2026-11-23 "högra ledet i `idProp || generatedId` prövas
     inte", tillämpat på leden i `??`.)
+- D92: 1.13 (Så fungerar det, lazy-laddad) specas fullt i förväg i 6.9,
+  7.2 och 5.1, som 1.12 i D90, och tar granskningens fynd från 1.5b märkta
+  `nästa uppgift` och användarens önskan om autoplay.
+  - **`LazySection`** ordagrant i 6.9. Skeleton med `minHeightClass` och
+    `aria-busy="true"` på omslaget tills den lata komponenten renderats
+    (`MarkLoaded`). Bortvalt mot den tidigare texten i 6.9:
+    `requestIdleCallback` (Safari saknar den, och en reservgren behövs
+    ändå; fast 200 ms efter `load` ger samma resultat), och att rulla om
+    till ankaret när sektionen laddat (`minHeightClass` håller ankarets
+    läge, och höjderna justeras i 1.22).
+  - **`content.ts`** får det 1.13 använder: `SectionId`, `Step`,
+    `HOW_IT_WORKS_TITLE` och `STEPS`. `SECTION_IDS` läggs till först när
+    någon kod använder den (bygg inte för framtiden); 3.1 är omskriven.
+  - **Ikonerna:** `LoginIcon` (person), `ChoosePremiseIcon` (dörr) och
+    `BookIcon` (kalender med bock), 28 px, ingen BankID-logotyp.
+  - **Autoplay i Hero** görs i 1.13, inte som en egen rättning: ändringen
+    är en effekt med två rader, den ligger på samma sida, och diffbasen
+    3ebdf6f gäller ändå. Effekten sätter attributet `muted` och anropar
+    `play()` när läget är `video`. Videon visas fortfarande inte vid
+    `prefers-reduced-motion: reduce` eller långsam anslutning (7.1, D90);
+    det är en fråga till användaren om det ska ändras.
+  - **Granskningens fynd från 1.5b:** testen och S48–S52 i "Mutationerna
+    i 1.13" (lat laddning av `/demo` och 404, `fallback={null}`,
+    `variant="primary"` och ingen `<nav>`). Koden i `App.tsx`,
+    `MessagePage.tsx` och `SiteHeader.tsx` ändras inte.
+  - **`k29_filer`:** `"$2 files? fully covered\."` med `-E`, och provet med
+    N = 1 i "Provet i 1.13" (talen 0, 1 och 2 enligt lärdomen).
+  - **Undantagstabellen läses** från raden `Undantag i <U>` till nästa rad
+    som börjar med `**` eller `#`. Saknas raden avbryts skriptet med
+    exitkod 2 (5.1). Båda mallarna läste fel (1.5b slutade vid första
+    textraden, 1.11 läste nästa tabell).
+  - **Dubbelklick på länkar som byter sida** (LARDOMAR 2026-11-24, P5,
+    1.5b): avfärdas i Fas 1. Ett dubbelklick på `Till startsidan` eller
+    logotypen ger två historikposter, som React Routers `Link` gör som
+    standard. Användaren förlorar inget mer än ett extra tryck på Bakåt,
+    och `replace` för mål man redan är på väg till kräver egen
+    navigationslogik i två komponenter. Ingen länk som byter sida läggs
+    till i 1.13. Tas upp igen om appen får formulär eller fler sidor.
+  - **K29:** `N=8`, diffbas 3ebdf6f, loggar i `.scratch/1.13/`.
+  - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-24 (P5, 1.5b, nästa
+    uppgift) om lata gränser, `fallback`, `variant` och `<nav>`, om
+    `k29_filer` och N = 1 och om dubbelklick (avfärdad med skäl ovan);
+    "En gren som ingen indata når tas bort" (`requestIdleCallback`);
+    "Bygg inte för framtiden" (`SECTION_IDS`).)
