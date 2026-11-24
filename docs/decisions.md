@@ -214,6 +214,25 @@ byggd kod, git-historik eller något som redan är publicerat.
 - **Svårt att ändra i efterhand:** Delvis. Filerna kan bytas utan
   kodändring, men det som en gång publicerats i git-historiken ligger kvar.
 
+### A17 – "Logga in" i stället för demo på landningssidan
+- **Datum:** 2026-11-24
+- **Beslut (användarens beslut):** "De ska inte finnas demo. de ska finnas
+  logga in bara."
+  - Sidan `/demo` och knappen "Testa demon" tas bort överallt på
+    landningssidan. `/demo` ger sidan "Sidan finns inte".
+  - Knappen "Logga in" ersätter dem, som huvudknapp i heron och i
+    sidhuvudet till höger om logotypen. Det ersätter beskedet 2026-11-23
+    att sidhuvudet bara har logotypen (D87).
+  - "Logga in" har ingen länk än (användarens val "Ingen länk än"): knappen
+    visas men är inaktiv tills inloggningen byggs i Fas 3.
+  - "Minska rörelse" och långsam anslutning ger fortfarande bara postern i
+    heron (användarens val att behålla det).
+  - **Genomförandet:** `docs/ARKITEKTUR.md` D93 (uppgift 1.12 andra
+    varvet).
+- **Skäl:** Användarens önskan. Specens "Testa demon" (landningssidan,
+  avsnitt 6) gäller inte längre.
+- **Svårt att ändra i efterhand:** Nej.
+
 ## Frågor
 
 ### F1 – Namnet i footern
@@ -335,3 +354,17 @@ byggd kod, git-historik eller något som redan är publicerat.
   finns, i den vikt som ligger närmast bilden. Inget nytt typsnittspaket.
   Hur vikten fastställs står i `docs/ARKITEKTUR.md` 5.1, "Ordmärket"
   (D72).
+
+### F10 – Gäller A17 också demo-inloggningen i Fas 3
+- **Datum:** 2026-11-24
+- **Fråga:** Specen (avsnitt 4.2 och Fas 3) kräver en demo-inloggning med
+  knapparna "Logga in som boende" och "Logga in som styrelse", eftersom
+  rekryterare inte har test-BankID. A17 tar bort demon på landningssidan.
+  Ska inloggningssidan i Fas 3 ändå ha de två demoknapparna?
+  - (a) Ja: A17 gäller bara landningssidan, och Fas 3 följer specen.
+  - (b) Nej: bara BankID i Fas 3.
+- **Standard tills frågan är besvarad:** (a). Fas 1 påverkas inte, men
+  svaret i Vanliga frågor (`logga-in`, 1.18) nämner inga demoknappar förrän
+  frågan är besvarad (`docs/ARKITEKTUR.md` 7.7, D93).
+- **Blockerade:** inget i Fas 1. Fas 3 och texten i 7.7 kan behöva ändras.
+- **Svårt att ändra i efterhand:** Nej.

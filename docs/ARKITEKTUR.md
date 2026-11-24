@@ -121,7 +121,8 @@ Faserna 2-6 får egna avsnitt först när de planeras.
 │     │  ├─ media/ResponsiveImage.tsx   <picture> med AVIF/WebP/JPEG och srcset
 │     │  └─ layout/
 │     │     ├─ SiteHeader.tsx  Logotyp + hoppa-till-innehåll-länk (1.5b, 5.7)
-│     │     ├─ MessagePage.tsx Delat skal för /demo och 404 (1.5b, 5.7, D87)
+│     │     ├─ MessagePage.tsx Skalet för 404 (1.5b, 5.7, D87; /demo togs bort i 1.12 andra varvet, D93)
+│     │     ├─ LoginButton.tsx Inaktiv "Logga in" för heron och sidhuvudet (1.12 andra varvet, 7.1, A17, D93)
 │     │     └─ SiteFooter.tsx  Footern (landningssidans sektion 8, används på alla sidor)
 │     └─ features/
 │        ├─ landing/
@@ -138,7 +139,6 @@ Faserna 2-6 får egna avsnitt först när de planeras.
 │        │     ├─ Pricing.tsx
 │        │     └─ Faq.tsx
 │        ├─ legal/PrivacyPage.tsx
-│        ├─ demo/DemoPlaceholderPage.tsx
 │        └─ errors/NotFoundPage.tsx
 ├─ mobile/
 │  └─ README.md                Bara README i Fas 1 (A7)
@@ -194,7 +194,7 @@ Regler för strukturen:
 | Node 24 (`web/.nvmrc` = `24`), npm 11, `package-lock.json` | Verifierat lokalt (v24.19.0, npm 11.17.0). Lockfilen låser alla exakta versioner; CI kör `npm ci`. | yarn, pnpm. |
 | React (≥ 19) + TypeScript **6.0.3** (D40) + Vite, `@vitejs/plugin-react`, `@types/node` exakt version inom **^24** (D41) | Specen. React 19 kan rendera `<title>` i komponenter, så ingen helmet-modul behövs. | Next.js, CRA. |
 | Tailwind CSS 4 via `@tailwindcss/vite`; tokens i ett `@theme`-block i `web/src/styles/tokens.css` | Specen kräver tokens "i Tailwind-konfigen". I Tailwind 4 *är* `@theme` konfigurationen; ingen `tailwind.config.js` behövs. | Tailwind 3 med `tailwind.config.ts` (äldre major). PostCSS-uppsättning. |
-| React Router (≥ 7), `createBrowserRouter` | Specen. Fas 1 behöver riktiga sidor för integritetspolicy, demo-platshållare och 404, eftersom footerns länkar ska gå till sidor som finns. | Egen routing, flersides-Vite. |
+| React Router (≥ 7), `createBrowserRouter` | Specen. Fas 1 behöver riktiga sidor för integritetspolicy och 404 (demo-platshållaren togs bort, A17), eftersom footerns länkar ska gå till sidor som finns. | Egen routing, flersides-Vite. |
 | TanStack Query: **installeras inte i Fas 1** | Landningssidan gör inga API-anrop. Installeras i den fas där första anropet görs. | Installera nu "för framtiden". |
 | Framer Motion: **installeras inte i Fas 1** | Animationerna i Fas 1 (skeleton-puls, accordionpilens rotation; toasten har ingen animation, D85) klaras med CSS och `motion-safe:`/`motion-reduce:`. När biblioteket behövs installeras paketet `motion` (det nya namnet på Framer Motion, import från `motion/react`). | Installera nu. |
 | ESLint (flat config) `eslint` och `@eslint/js` **9.39.5** (D39) med `typescript-eslint`, `eslint-plugin-react-hooks`, `eslint-plugin-react-refresh`, `eslint-plugin-jsx-a11y`, `globals`, `eslint-config-prettier` | Vites mall + jsx-a11y, som fångar saknad alt-text, felaktiga ARIA-attribut och fokusfel redan i lint. Specen kräver WCAG AA. | Ingen a11y-lint (fel hittas först i Lighthouse). |
@@ -1749,19 +1749,22 @@ mutationerna. Allt körs i Git Bash.
     `src/features/landing/LandingPage.tsx`,
     `src/components/icons/PauseIcon.tsx`, `src/components/icons/PlayIcon.tsx`
     och `src/test/stubMatchMedia.ts`, alltså `N=7` (D90). Diffbasen för
-    mutationerna är 1.5b:s sista kodcommit 09585fd. `App.tsx` och
+    mutationerna är 1.5b:s sista kodcommit 09585fd. I 1.12 andra varvet
+    (D93) tillkommer `src/components/layout/LoginButton.tsx`,
+    `src/components/layout/SiteHeader.tsx` och `src/App.tsx`, alltså
+    `N=10`, med samma diffbas. `DemoPlaceholderPage.tsx` tas bort och
+    ingår inte; `MessagePage.tsx` ändras inte. `App.tsx` och
     `index.html` ingår inte: `App.tsx` ändras inte, och `index.html` är
     ingen `.ts`/`.tsx`. `.mjs`-skriptet prövas av K31 (regeln ovan).
   - 1.13: `src/features/landing/LazySection.tsx`,
     `src/features/landing/sections/HowItWorks.tsx`,
     `src/features/landing/content.ts`, `src/features/landing/LandingPage.tsx`,
-    `src/features/landing/sections/Hero.tsx`,
     `src/components/icons/LoginIcon.tsx`,
     `src/components/icons/ChoosePremiseIcon.tsx` och
-    `src/components/icons/BookIcon.tsx`, alltså `N=8` (D92). Diffbasen för
-    mutationerna är 1.12:s kodcommit 3ebdf6f. `App.tsx`, `MessagePage.tsx`
-    och `SiteHeader.tsx` ändras inte; deras nya test hör till 1.5b:s fynd
-    och prövas med extra-poster.
+    `src/components/icons/BookIcon.tsx`, alltså `N=7` (D92, D93; `Hero.tsx`
+    ingår inte, eftersom autoplayen flyttades till 1.12 andra varvet).
+    Diffbasen för mutationerna är 1.12:s sista kodcommit, den
+    från 1.12 andra varvet (D93; 3ebdf6f var första varvets).
 - Mutationer: i en kopia av `web/` under `.scratch/<U>/`, en i taget mot en
   ren kopia, med skriptet `.scratch/<U>/mutate.mjs`. Alla punkter under
   "Krav på skriptet och loggen" i "Mutationerna i 1.8" gäller, med de här
@@ -2382,6 +2385,9 @@ för 1.12; `ui/index.ts` ändras inte. Testnamnen står i 7.1, "Testerna i
 1.12". Regel 3 pekar ut färgklasserna som bär kontrastparen (T18, N5):
 `from-overlay` i `HERO_GRADIENT` och `text-white` i `HERO_TITLE` och
 `HERO_LEAD` (D90). Övriga konstanter får sin första klass borttagen.
+I 1.12 andra varvet (D93) gäller listan med H68–H93, utan H17 och H18,
+och skriptet läser undantagstabellen enligt D92. Regel 3 pekar där
+också ut `justify-between` i `HEADER_BASE` (H85).
 
 | Id | Fil | Mutation (regel) | Körs med | Fall |
 |----|-----|------------------|----------|------|
@@ -2399,10 +2405,8 @@ för 1.12; `ui/index.ts` ändras inte. Testnamnen står i 7.1, "Testerna i
 | H12 | `heroMedia.ts` | `setReducedMotion(event.matches)` -> `setReducedMotion(false)` (extra) | vitest | `byter till poster när reduce slås på` |
 | H13 | `heroMedia.ts` | `return () => query.removeEventListener('change', onChange);` -> `return () => undefined;` (extra) | vitest | `tar bort lyssnaren vid avmontering` |
 | H14 | `heroMedia.ts` | `.connection;` i `readConnection` -> `.connection && undefined;` (extra) | vitest | `läser navigator.connection` |
-| H15 | `Hero.tsx` | första `{mode === 'video' ? (` -> `{false ? (` (1, villkor) | vitest | `läge video renderar video med källorna` |
+| H15 | `Hero.tsx` | `{mode === 'video' ? (` -> `{false ? (` (1, villkor) | vitest | `läge video renderar video med källorna` |
 | H16 | `Hero.tsx` | falska grenen `<img … />` -> `null` (1, falsk gren) | vitest | `läge poster renderar ingen video` |
-| H17 | `Hero.tsx` | andra `{mode === 'video' ? (` -> `{false ? (` (1, villkor) | vitest | `pausknappen finns i läge video` |
-| H18 | `Hero.tsx` | `) : null}` -> `) : <button type="button">x</button>}` (1, falsk gren) | vitest | `läge poster har ingen pausknapp` |
 | H19 | `Hero.tsx` | `paused ? <PlayIcon /> : <PauseIcon />` -> `false ? <PlayIcon /> : <PauseIcon />` (1, villkor) | vitest | `ikonen följer läget` |
 | H20 | `Hero.tsx` | `: <PauseIcon />` -> `: <PlayIcon />` (1, falsk gren) | vitest | `ikonen följer läget` |
 | H21 | `Hero.tsx` | `paused ? HERO.playLabel : HERO.pauseLabel` -> `false ? HERO.playLabel : HERO.pauseLabel` (1, villkor) | vitest | `visar Spela upp tills videon spelar` |
@@ -2434,9 +2438,9 @@ för 1.12; `ui/index.ts` ändras inte. Testnamnen står i 7.1, "Testerna i
 | H47 | `Hero.tsx` | `fetchPriority="high"` tas bort (extra) | vitest | `postern har sina attribut` |
 | H48 | `Hero.tsx` | `alt=""` tas bort (extra) | vitest | `postern har sina attribut` |
 | H49 | `Hero.tsx` | `variant="accent"` -> `variant="primary"` (extra) | vitest | `knapparna har sina klasser` |
-| H50 | `Hero.tsx` | första förekomsten av `variant="inverse"` (länken) -> `variant="secondary"` (extra) | vitest | `knapparna har sina klasser` |
+| H50 | `Hero.tsx` | andra förekomsten av `variant="inverse"` (länken `Se hur det fungerar`; den första är pausknappen i `HeroVideo`) -> `variant="secondary"` (extra) | vitest | `knapparna har sina klasser` |
 | H51 | `Hero.tsx` | `href={HERO.secondaryCta.href}` -> `href="#"` (extra) | vitest | `pekar på #sa-fungerar-det` |
-| H52 | `Hero.tsx` | `to={HERO.primaryCta.to}` -> `to="/"` (extra) | vitest | `Testa demon går till /demo` |
+| H52 | `Hero.tsx` | `info="visible"` -> `info="hidden"` (extra, D93) | vitest | `förklaringen under Logga in syns i heron` |
 | H53 | `Hero.tsx` | `size="sm"` -> `size="lg"` (extra) | vitest | `pausknappen har sina klasser` |
 | H54 | `Hero.tsx` | `onClick={togglePlayback}` tas bort (extra) | vitest | `Spela upp startar videon` |
 | H55 | `content.ts` | `title: 'Boka föreningens lokaler utan krångel'` -> `title: 'Boka lokaler'` (extra) | vitest | `HERO har texterna i 7.1` |
@@ -2452,8 +2456,44 @@ för 1.12; `ui/index.ts` ändras inte. Testnamnen står i 7.1, "Testerna i
 | H65 | `stubMatchMedia.ts` | `Reflect.deleteProperty(navigator, 'connection')` tas bort (extra) | vitest | `restoreConnection tar bort egenskapen` |
 | H66 | `heroMedia.ts` | `connection.effectiveType ?? ''` -> `undefined ?? ''` (1, vänster led i `??`, D91) | vitest | `effectiveType slow-2g ger true` |
 | H67 | `heroMedia.ts` | `connection.effectiveType ?? ''` -> `connection.effectiveType ?? '2g'` (1, höger led i `??`, D91) | vitest | `tomt objekt ger false` |
+| H68 | `heroMedia.ts` | `useState(() => window.matchMedia(REDUCED_MOTION_QUERY).matches)` -> `useState(() => false)`, och `setReducedMotion(query.matches);` läggs först i effekten (extra, D93) | vitest | `ger aldrig video när reduce gäller från start` |
+| H69 | `Hero.tsx` | `video.setAttribute('muted', '');` tas bort (extra, D93) | vitest | `videon får attributet muted` |
+| H70 | `Hero.tsx` | första `void video.play().catch(() => undefined);` (i effekten) tas bort (extra, D93) | vitest | `videon startas vid montering` |
+| H71 | `Hero.tsx` | första `void video.play().catch(() => undefined);` -> `void video.play();` (extra, D93) | vitest | `om play avvisas vid montering fångas felet` |
+| H72 | `Hero.tsx` | `useState(true)` i `HeroVideo` -> `useState(false)` (extra, D93) | vitest | `visar Spela upp tills videon spelar` |
+| H73 | `Hero.tsx` | `paused` och `setPaused` flyttas från `HeroVideo` till `Hero` och skickas till `HeroVideo` som props (extra, D93, första varvets bugg) | vitest | `visar Spela upp när videon monteras på nytt` |
+| H74 | `LoginButton.tsx` | `aria-disabled="true"` tas bort (5) | vitest | `knappen heter Logga in och är aria-disabled` |
+| H75 | `LoginButton.tsx` | `aria-describedby={infoId}` tas bort (5) | vitest | `Logga in beskrivs av förklaringen` |
+| H76 | `LoginButton.tsx` | `id={infoId}` tas bort (5) | vitest | `Logga in beskrivs av förklaringen` |
+| H77 | `LoginButton.tsx` | `flex ` tas bort ur `LOGIN_WRAPPER` (3) | vitest | `omslaget har sina klasser` |
+| H78 | `LoginButton.tsx` | `aria-disabled:pointer-events-none ` tas bort ur `LOGIN_INACTIVE` (3) | vitest | `Logga in har sina klasser` |
+| H79 | `LoginButton.tsx` | `visible: 'text-sm text-white'` -> `visible: 'sr-only'` (3) | vitest | `förklaringen syns med info visible` |
+| H80 | `LoginButton.tsx` | `hidden: 'sr-only'` -> `hidden: 'text-sm text-white'` (3) | vitest | `förklaringen är dold med info hidden` |
+| H81 | `LoginButton.tsx` | `aria-disabled="true"` -> `aria-disabled="true" disabled` (extra) | vitest | `Logga in kan få fokus` |
+| H82 | `LoginButton.tsx` | knapptexten `Logga in` -> `Logga` (extra) | vitest | `knappen heter Logga in` |
+| H83 | `LoginButton.tsx` | `Inloggningen öppnar snart.` -> `Snart.` (extra) | vitest | `Logga in beskrivs av förklaringen` |
+| H84 | `LoginButton.tsx` | `const infoId = useId();` -> `const infoId = 'logga-in-info';` (extra) | vitest | `två knappar får olika id` |
+| H85 | `SiteHeader.tsx` | ` justify-between` tas bort ur `HEADER_BASE` (3) | vitest | `Logga in till höger om logotypen` |
+| H86 | `SiteHeader.tsx` | `onLight: 'secondary'` -> `onLight: 'inverse'` (extra) | vitest | `Logga in i sidhuvudet följer tonen` |
+| H87 | `SiteHeader.tsx` | `onDark: 'inverse'` -> `onDark: 'secondary'` (extra) | vitest | `Logga in i sidhuvudet följer tonen` |
+| H88 | `SiteHeader.tsx` | raden `<LoginButton … />` tas bort (extra) | vitest | `Logga in till höger om logotypen` |
+| H89 | `SiteHeader.tsx` | `info="hidden"` -> `info="visible"` (extra) | vitest | `förklaringen i sidhuvudet är dold` |
+| H90 | `SiteHeader.tsx` | logotypens `<Link …>…</Link>` omsluts av `<nav>…</nav>` (extra, granskningen av 1.5b) | vitest | `headern har ingen nav` |
+| H91 | `App.tsx` | `NotFoundPage` importeras direkt i stället för med `lazy` (extra, granskningen av 1.5b) | vitest | `404-sidan laddas lat` |
+| H92 | `App.tsx` | `fallback={null}` -> `fallback={<p>Laddar</p>}` (extra, granskningen av 1.5b) | vitest | `ingen reservyta medan sidan laddas` |
+| H93 | `MessagePage.tsx` | `variant="primary"` -> `variant="secondary"` (extra, granskningen av 1.5b) | vitest | `Till startsidan har variant primary` |
 
-`m` för 1.12 är antalet rader i tabellen, alltså m = 67 (≤ 119, D82, D91).
+`m` för 1.12 är antalet rader i tabellen, alltså m = 91 i andra varvet
+(≤ 119, D82, D91, D93). Första varvet hade m = 67 med H17 och H18, som
+utgick när pausknappen flyttades in i `HeroVideo` och det andra
+`mode === 'video' ? …` försvann (D93). H68, H73, H81–H84 och H90–H93
+beskriver ändringen i ord; byggaren skriver ankaret och ersättningen i
+loggen. `MessagePage.tsx` finns inte i diffen, så H93 ger ingen
+`REGEL`-rad (som W71–W73 i 1.11). Överlever H91 (renderingen i testet är
+inte synkron) lämnas det tillbaka till arkitekten med loggen. Detektorn
+numrerar träffar med samma text (`aria-hidden="true" #1`, `#2`) enligt
+LARDOMAR 2026-11-24 (P5, 1.12): H37 är `#1` (videon) och H39 `#2`
+(gradienten).
 H66 och H67 är detektorns regel 1-träffar för de två leden i `??` (D91).
 Regel 9-träffen för samma `??` (`??` -> `||`) är fortfarande ett
 undantag (`likvärdig`). H11 och H55 är `(extra)`: från D91 ger
@@ -2477,8 +2517,7 @@ Undantag i 1.12 (D90). Detektorn skriver de här träffarna med
 | 9 | `heroMedia.ts` | `\|\|` i `connection.saveData === true \|\| …` (`\|\|` -> `??`) | `dubblett H3`: vänstra ledet är alltid booleskt, så `??` ger alltid vänstra ledet, som när högra ledet låses till `false` |
 | 9 | `heroMedia.ts` | `\|\|` i `env.reducedMotion \|\| isSlowConnection(…)` (`\|\|` -> `??`) | `dubblett H7`: samma skäl |
 | 1 | `heroMedia.ts` | sanna grenen `'poster'` i `getHeroMediaMode` | `dubblett H4`: grenen byts mot `'video'`, och då ger alla indata `'video'`, som när villkoret låses till `false` |
-| 1 | `Hero.tsx` | sanna grenen `<video …>` i första `mode === 'video' ? …` | `dubblett H15`: samma skäl |
-| 1 | `Hero.tsx` | sanna grenen `<Button …>` i andra `mode === 'video' ? …` | `dubblett H17`: samma skäl |
+| 1 | `Hero.tsx` | sanna grenen `<HeroVideo />` i `mode === 'video' ? …` (första varvet: `<video …>`) | `dubblett H15`: samma skäl |
 | 1 | `Hero.tsx` | sanna grenen `<PlayIcon />` i `paused ? … : …` | `dubblett H19`: samma skäl |
 | 1 | `Hero.tsx` | sanna grenen `HERO.playLabel` i `paused ? … : …` | `dubblett H21`: samma skäl |
 
@@ -2490,14 +2529,12 @@ täcker, lämnas den till arkitekten.
 
 **Mutationerna i 1.13 (D79, D82, D83, D85, D91, D92).** Skriptet är
 `.scratch/1.13/mutate.mjs`, en kopia av 1.12:s skript med listan nedan,
-diffbasen 3ebdf6f (1.12:s kodcommit) och läsningen av undantagstabellen
-enligt D92. Diffens filer är K29-urvalet för 1.13. Testnamnen står i 7.2,
-"Testerna i 1.13". Regel 3 pekar ut `text-primary-900` i `HOW_TITLE` och
-`HOW_STEP_TITLE` och `text-neutral-600` i `HOW_STEP_TEXT` (D92); övriga
-konstanter får sin första klass borttagen. S48–S52 gäller filer utanför
-diffen (granskningens fynd från 1.5b) och är `(extra)` utan `REGEL`-rad,
-som W71–W73 i 1.11. S48, S49 och S52 beskriver ändringen i ord; byggaren
-skriver ankaret och ersättningen i loggen.
+diffbasen 1.12:s sista kodcommit (den från 1.12 andra varvet, D93) och
+läsningen av undantagstabellen enligt D92. Diffens filer är K29-urvalet
+för 1.13. Testnamnen står i 7.2, "Testerna i 1.13". Regel 3 pekar ut
+`text-primary-900` i `HOW_TITLE` och `HOW_STEP_TITLE` och
+`text-neutral-600` i `HOW_STEP_TEXT` (D92); övriga konstanter får sin
+första klass borttagen.
 
 | Id | Fil | Mutation (regel) | Körs med | Fall |
 |----|-----|------------------|----------|------|
@@ -2543,22 +2580,12 @@ skriver ankaret och ersättningen i loggen.
 | S40 | `LandingPage.tsx` | raden med `<LazySection id="sa-fungerar-det" …/>` tas bort (extra) | vitest | `Så fungerar det laddas via LazySection` |
 | S41 | `LandingPage.tsx` | `id="sa-fungerar-det"` -> `id="lokalerna"` (5) | vitest | `pekar på ett element som finns` |
 | S42 | `LandingPage.tsx` | `minHeightClass="min-h-[40rem]"` -> `minHeightClass="min-h-0"` (extra) | vitest | `reservytan för Så fungerar det har min-h-[40rem]` |
-| S43 | `Hero.tsx` | `if (mode !== 'video') return;` -> `if (false) return;` (1) | vitest | `läge poster startar ingen video` |
-| S44 | `Hero.tsx` | `video.setAttribute('muted', '');` tas bort (extra) | vitest | `videon får attributet muted` |
-| S45 | `Hero.tsx` | första `void video.play().catch(() => undefined);` (i effekten) tas bort (extra) | vitest | `videon startas vid montering` |
-| S46 | `Hero.tsx` | första `void video.play().catch(() => undefined);` -> `void video.play();` (extra) | vitest | `om play avvisas vid montering fångas felet` |
-| S47 | `Hero.tsx` | `}, [mode]);` -> `}, []);` (extra) | vitest | `videon startas när reduce slås av` |
-| S48 | `App.tsx` | `NotFoundPage` importeras direkt i stället för med `lazy` (extra, 1.5b) | vitest | `404-sidan laddas lat` |
-| S49 | `App.tsx` | `DemoPlaceholderPage` importeras direkt i stället för med `lazy` (extra, 1.5b) | vitest | `demosidan laddas lat` |
-| S50 | `App.tsx` | `fallback={null}` -> `fallback={<p>Laddar</p>}` (extra, 1.5b) | vitest | `ingen reservyta medan sidan laddas` |
-| S51 | `MessagePage.tsx` | `variant="primary"` -> `variant="secondary"` (extra, 1.5b) | vitest | `Till startsidan har variant primary` |
-| S52 | `SiteHeader.tsx` | logotypens `<Link …>…</Link>` omsluts av `<nav>…</nav>` (extra, 1.5b) | vitest | `headern har ingen nav` |
 
-`m` för 1.13 är antalet rader i tabellen, alltså m = 52 (≤ 119, D82).
+`m` för 1.13 är antalet rader i tabellen, alltså m = 42 (≤ 119, D82, D93).
 `\|\|` i tabellen är tabellens escape för `||`. Ingen post har `tsc`.
-Överlever S48 eller S49 (renderingen i testet är inte synkron, så testet
-kan inte skilja lat från direkt import) lämnas det tillbaka till
-arkitekten med loggen.
+S43–S52 (autoplay i `Hero.tsx` och granskningens fynd från 1.5b) flyttades
+till 1.12 andra varvet som H69–H71 och H90–H93 (D93); S49 (`/demo`)
+utgick, eftersom sidan togs bort.
 
 Undantag i 1.13 (D92). Detektorn skriver de här träffarna med
 `-> UNDANTAG (<skäl>)`:
@@ -3182,10 +3209,11 @@ stället av K6 och regeln i 5.3 (D62). `ci.yml` ändras inte för det.
 |--------|-----------|----------|-----------|---------|
 | `/` | `LandingPage` | direkt | `Grannbo: boka tvättstuga, bastu och festlokal` | 1.5b |
 | `/integritet` | `PrivacyPage` | `lazy` | `Integritetspolicy \| Grannbo` | 1.19 |
-| `/demo` | `DemoPlaceholderPage` | `lazy` | `Demo \| Grannbo` | 1.5b |
 | `*` | `NotFoundPage` | `lazy` | `Sidan finns inte \| Grannbo` | 1.5b |
 
-Kolumnen "Uppgift" anger var routen läggs till. `/integritet` läggs till i 1.19,
+Kolumnen "Uppgift" anger var routen läggs till. `/demo` och
+`DemoPlaceholderPage` fanns från 1.5b och togs bort i 1.12 andra varvet
+(A17, D93); `/demo` ger sedan dess `NotFoundPage`. `/integritet` läggs till i 1.19,
 när sidan skapas; före dess ger sökvägen `NotFoundPage`.
 
 (`\|` ovan är tabellescape; titeln innehåller ett vanligt `|`.)
@@ -3193,7 +3221,8 @@ när sidan skapas; före dess ger sökvägen `NotFoundPage`.
 Varje sida: `SiteHeader`, `<main id="innehall">`, `SiteFooter` (`SiteFooter`
 från 1.19). `SiteHeader` börjar med länken `Hoppa till innehållet` till
 `#innehall`, synlig bara vid fokus, följd av `Logo` som länk till `/` med
-`aria-label="Grannbo, till startsidan"`.
+`aria-label="Grannbo, till startsidan"`. Från 1.12 andra varvet står den
+inaktiva `Logga in` till höger om logotypen (A17, D93).
 
 ```ts
 // web/src/components/layout/SiteHeader.tsx
@@ -3237,9 +3266,6 @@ import { lazy, Suspense, useState, type JSX } from 'react';
 import { createBrowserRouter, Outlet, RouterProvider, type RouteObject } from 'react-router';
 import { LandingPage } from './features/landing/LandingPage';
 
-const DemoPlaceholderPage = lazy(() =>
-  import('./features/demo/DemoPlaceholderPage').then((module) => ({ default: module.DemoPlaceholderPage })),
-);
 const NotFoundPage = lazy(() =>
   import('./features/errors/NotFoundPage').then((module) => ({ default: module.NotFoundPage })),
 );
@@ -3253,7 +3279,6 @@ const routes: RouteObject[] = [
     ),
     children: [
       { path: '/', element: <LandingPage /> },
-      { path: '/demo', element: <DemoPlaceholderPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },
@@ -3265,8 +3290,10 @@ export function App(): JSX.Element {
 }
 ```
 
-- Routerna i 1.5b är `/`, `/demo` och `*` (tabellen i 5.6). `/integritet`
-  ger `NotFoundPage` tills 1.19 lägger till routen.
+- Routerna är `/` och `*` (tabellen i 5.6; ovan efter 1.12 andra varvet,
+  där routen `/demo` och dess `lazy`-import togs bort, D93). I 1.5b fanns
+  också `/demo`. `/integritet` ger `NotFoundPage` tills 1.19 lägger till
+  routen.
 - Routern skapas i `useState`, inte på modulnivå, så att varje `render(<App />)`
   i testerna läser den aktuella `window.location`.
 - `fallback={null}`: sidorna är små, och en reservyta skulle bara blinka.
@@ -3281,7 +3308,7 @@ export interface SiteHeaderProps {
 }
 export function SiteHeader(props: SiteHeaderProps): JSX.Element;
 
-const HEADER_BASE = 'flex items-center px-4 py-4 md:px-8';
+const HEADER_BASE = 'flex items-center justify-between px-4 py-4 md:px-8';   // justify-between från 1.12 andra varvet (D93)
 const HEADER_TONE_CLASSES: Record<SiteHeaderTone, string> = {
   onLight: 'relative bg-neutral-50',
   onDark: 'absolute inset-x-0 top-0 z-10',
@@ -3293,6 +3320,10 @@ const LOGO_LINK_BASE =
 const LOGO_LINK_TONE_CLASSES: Record<SiteHeaderTone, string> = {
   onLight: 'outline-primary-900',
   onDark: 'outline-white',
+};
+const LOGIN_VARIANT: Record<SiteHeaderTone, ButtonVariant> = {   // från 1.12 andra varvet (D93)
+  onLight: 'secondary',
+  onDark: 'inverse',
 };
 
 <header className={cn(HEADER_BASE, HEADER_TONE_CLASSES[tone])}>
@@ -3306,8 +3337,15 @@ const LOGO_LINK_TONE_CLASSES: Record<SiteHeaderTone, string> = {
   >
     <Logo tone={tone} />
   </Link>
+  <LoginButton variant={LOGIN_VARIANT[tone]} size="sm" info="hidden" />
 </header>
 ```
+
+`ButtonVariant` importeras som typ från `../ui`, och `LoginButton` från
+`./LoginButton` (7.1). Hoppa-länken är `sr-only` (`position: absolute`)
+och räknas inte av `justify-between`, så logotypen står till vänster och
+`Logga in` till höger. Varianten följer botten: `secondary` på ljus botten
+(T1, T2, N3) och `inverse` på heron (T18, N5), som tabellen i 6.1 kräver.
 
 - `SiteHeaderTone` och konstanterna ligger i `SiteHeader.tsx`; typen
   exporteras (typer stör inte `react-refresh`), konstanterna inte.
@@ -3322,13 +3360,15 @@ const LOGO_LINK_TONE_CLASSES: Record<SiteHeaderTone, string> = {
   `onLight`, `outline-white` (N5) på `onDark`.
 - `onDark` lägger headern absolut över heron (1.12). `onLight` är
   `relative`, så att hoppa-länkens `focus:absolute` placeras i headern.
-- Ingen `<nav>` i headern: specen (5.6) har bara logotypen, och en
-  navigering med en enda länk vore ett onödigt landmärke (D87). Användaren
-  bekräftade 2026-11-23 att sidhuvudet bara har logotypen, ingen
-  navigering.
+- Ingen `<nav>` i headern: den har en länk (logotypen) och en knapp
+  (`Logga in`), och ett landmärke för en enda länk hjälper ingen (D87).
+  Användaren bekräftade 2026-11-23 att sidhuvudet inte har någon
+  navigering; 2026-11-24 lade användaren till `Logga in` till höger om
+  logotypen (A17, D93), vilket ersätter beskedet att sidhuvudet bara har
+  logotypen.
 
-**`web/src/components/layout/MessagePage.tsx`** (delad av `/demo` och 404,
-så att skalet inte skrivs tre gånger):
+**`web/src/components/layout/MessagePage.tsx`** (skalet för 404; i 1.5b
+delat med `/demo`, som togs bort i 1.12 andra varvet, D93):
 
 ```tsx
 export interface MessagePageProps {
@@ -3355,12 +3395,10 @@ export function MessagePage({ documentTitle, title, description }: MessagePagePr
 
 **Sidorna**
 
-```tsx
-// web/src/features/demo/DemoPlaceholderPage.tsx
-export function DemoPlaceholderPage(): JSX.Element;
-//   <MessagePage documentTitle="Demo | Grannbo" title="Demon är inte öppen än"
-//     description="Här kommer du att kunna logga in som boende eller styrelse i den fiktiva föreningen Brf Solgläntan." />
+`DemoPlaceholderPage` (`web/src/features/demo/`) fanns från 1.5b och togs
+bort med sin testfil i 1.12 andra varvet (A17, D93).
 
+```tsx
 // web/src/features/errors/NotFoundPage.tsx
 export function NotFoundPage(): JSX.Element;
 //   <MessagePage documentTitle="Sidan finns inte | Grannbo" title="Sidan finns inte"
@@ -3415,9 +3453,9 @@ export function LandingPage(): JSX.Element;
 `'Grannbo: boka tvättstuga, bastu och festlokal'`) och
 `headern har tone onLight`.
 
-`DemoPlaceholderPage.test.tsx`: `visar demosidans texter` (rubriken som
-h1 och beskrivningen) och `sätter titeln för demosidan`
-(`document.title === 'Demo | Grannbo'`). `NotFoundPage.test.tsx`:
+`DemoPlaceholderPage.test.tsx` (1.5b, borttagen i 1.12 andra varvet):
+`visar demosidans texter` och `sätter titeln för demosidan`.
+`NotFoundPage.test.tsx`:
 `visar 404-sidans texter` och `sätter titeln för 404-sidan`
 (`'Sidan finns inte | Grannbo'`).
 
@@ -3432,6 +3470,9 @@ väntas in med `findByRole`:
   testet);
 - `Till startsidan leder till startsidan`: från `/demo` ger klick på
   länken h1 `Grannbo`.
+
+Listan ovan gäller 1.5b. Ändringarna i 1.12 och 1.12 andra varvet står i
+7.1, "Testerna i 1.12".
 
 Ger `tsc -b` fel på `RouterProvider`, `createBrowserRouter` eller
 `RouteObject` från `react-router` 8.5.2, eller ger React Router en
@@ -3982,8 +4023,9 @@ const Heading = `h${headingLevel}` as const;
   - `description=""` renderar ingen `<p>`.
 - ARIA: ikonens `<span>` har `aria-hidden="true"`. Omslaget har ingen roll
   och ingen etikett. Rubriken räcker, och sidorna i 7.9 har den som `<h1>`.
-- Används av `DemoPlaceholderPage` och `NotFoundPage` med
-  `headingLevel={1}` (7.9).
+- Används av `NotFoundPage` med `headingLevel={1}` (7.9). I 1.5b
+  användes den också av `DemoPlaceholderPage`, som togs bort i 1.12
+  andra varvet (D93).
 - Tester i `EmptyState.test.tsx`:
   - `standardvärden ger rubriknivå 2`: rubriken är en `<h2>` med titeln;
   - `rubriknivå 1 ger h1` och `rubriknivå 3 ger h3`;
@@ -4651,7 +4693,10 @@ Alla texter nedan är bindande ordagrant och står i `content.ts`.
   `overlay-strong` (botten) över mediet, text och knappar ovanpå.
 - h1: `Boka föreningens lokaler utan krångel`
 - Undertext: `Grannbo låter boende i bostadsrättsföreningen boka tvättstuga, bastu och festlokal, med föreningens egna regler inbyggda.`
-- Knapp 1: `ButtonLink` `to="/demo"`, variant `accent`, size `lg`, text `Testa demon`.
+- Knapp 1 (från 1.12 andra varvet, A17, D93): `LoginButton` variant `accent`,
+  size `lg`, text `Logga in`, inaktiv med förklaringen
+  `Inloggningen öppnar snart.` synlig under knappen. "Testa demon" och
+  `/demo` finns inte längre.
 - Knapp 2: `ButtonLink` `href="#sa-fungerar-det"`, variant `inverse`, size `lg`,
   text `Se hur det fungerar`.
 - Media-val: `heroMedia.ts` nedan. Läge `poster` vid `prefers-reduced-motion: reduce`,
@@ -4686,14 +4731,14 @@ fallsträngarna i "Mutationerna i 1.12" (5.1). Komponenttester som
 renderar en `Link` renderar i `MemoryRouter`.
 
 **`web/src/features/landing/content.ts`** (skapas i 1.12, bara `HERO`;
-`SectionId` och `SECTION_IDS` läggs till i 1.13, när `LazySection`
-använder dem, D90):
+`SectionId` läggs till i 1.13, när `LazySection` använder den, D90, D92).
+I 1.12 andra varvet tas `primaryCta` bort (A17, D93); texten `Logga in`
+står i `LoginButton`, som också sidhuvudet använder:
 
 ```ts
 export const HERO = {
   title: 'Boka föreningens lokaler utan krångel',
   lead: 'Grannbo låter boende i bostadsrättsföreningen boka tvättstuga, bastu och festlokal, med föreningens egna regler inbyggda.',
-  primaryCta: { label: 'Testa demon', to: '/demo' },
   secondaryCta: { label: 'Se hur det fungerar', href: '#sa-fungerar-det' },
   pauseLabel: 'Pausa bakgrundsvideon',
   playLabel: 'Spela upp bakgrundsvideon',
@@ -4775,12 +4820,14 @@ export function restoreConnection(): void;
 //   Reflect.deleteProperty(navigator, 'connection'), så att egenskapen inte längre finns
 ```
 
-**`web/src/features/landing/sections/Hero.tsx`**:
+**`web/src/features/landing/sections/Hero.tsx`** (1.12 andra varvet,
+D93; ersätter första varvets version):
 
 ```tsx
-import { useRef, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import { PauseIcon } from '../../../components/icons/PauseIcon';
 import { PlayIcon } from '../../../components/icons/PlayIcon';
+import { LoginButton } from '../../../components/layout/LoginButton';
 import { Button, ButtonLink } from '../../../components/ui';
 import { HERO } from '../content';
 import { useHeroMediaMode } from '../heroMedia';
@@ -4795,10 +4842,15 @@ const HERO_LEAD = 'mt-6 max-w-2xl text-lg text-white md:text-xl';
 const HERO_ACTIONS = 'mt-10 flex flex-wrap gap-4';
 const HERO_PAUSE = 'absolute right-4 bottom-4 md:right-8 md:bottom-8';
 
-export function Hero(): JSX.Element {
-  const mode = useHeroMediaMode();
+function HeroVideo(): JSX.Element {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(true);
+
+  useEffect(() => {
+    const video = videoRef.current!;
+    video.setAttribute('muted', '');
+    void video.play().catch(() => undefined);
+  }, []);
 
   function togglePlayback(): void {
     const video = videoRef.current!;
@@ -4810,25 +4862,43 @@ export function Hero(): JSX.Element {
   }
 
   return (
+    <>
+      <video
+        ref={videoRef}
+        className={HERO_MEDIA}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        poster={HERO_POSTER}
+        aria-hidden="true"
+        tabIndex={-1}
+        onPlay={() => setPaused(false)}
+        onPause={() => setPaused(true)}
+      >
+        <source src="/media/hero-drone.webm" type="video/webm" />
+        <source src="/media/hero-drone.mp4" type="video/mp4" />
+      </video>
+      <Button
+        variant="inverse"
+        size="sm"
+        className={HERO_PAUSE}
+        icon={paused ? <PlayIcon /> : <PauseIcon />}
+        onClick={togglePlayback}
+      >
+        {paused ? HERO.playLabel : HERO.pauseLabel}
+      </Button>
+    </>
+  );
+}
+
+export function Hero(): JSX.Element {
+  const mode = useHeroMediaMode();
+  return (
     <section aria-labelledby="hero-rubrik" className={HERO_SECTION}>
       {mode === 'video' ? (
-        <video
-          ref={videoRef}
-          className={HERO_MEDIA}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          poster={HERO_POSTER}
-          aria-hidden="true"
-          tabIndex={-1}
-          onPlay={() => setPaused(false)}
-          onPause={() => setPaused(true)}
-        >
-          <source src="/media/hero-drone.webm" type="video/webm" />
-          <source src="/media/hero-drone.mp4" type="video/mp4" />
-        </video>
+        <HeroVideo />
       ) : (
         <img className={HERO_MEDIA} src={HERO_POSTER} alt="" width={1920} height={1080} fetchPriority="high" />
       )}
@@ -4839,29 +4909,32 @@ export function Hero(): JSX.Element {
         </h1>
         <p className={HERO_LEAD}>{HERO.lead}</p>
         <div className={HERO_ACTIONS}>
-          <ButtonLink to={HERO.primaryCta.to} variant="accent" size="lg">
-            {HERO.primaryCta.label}
-          </ButtonLink>
+          <LoginButton variant="accent" size="lg" info="visible" />
           <ButtonLink href={HERO.secondaryCta.href} variant="inverse" size="lg">
             {HERO.secondaryCta.label}
           </ButtonLink>
         </div>
       </div>
-      {mode === 'video' ? (
-        <Button
-          variant="inverse"
-          size="sm"
-          className={HERO_PAUSE}
-          icon={paused ? <PlayIcon /> : <PauseIcon />}
-          onClick={togglePlayback}
-        >
-          {paused ? HERO.playLabel : HERO.pauseLabel}
-        </Button>
-      ) : null}
     </section>
   );
 }
 ```
+
+- **Pausknappens tillstånd (D93, rättar den blockerande buggen i
+  granskningen av 1.12):** `<video>`, `paused` och pausknappen ligger i
+  `HeroVideo`, som monteras och avmonteras med videon. En ny video får
+  därför alltid ett nytt `paused = true`, och knappen visar
+  `Spela upp bakgrundsvideon` tills den nya videons `play`-händelse kommer.
+  Första varvet hade `paused` i `Hero`, där tillståndet överlevde att
+  videon togs bort i läge `poster` (LARDOMAR 2026-11-24, P5, 1.12,
+  blockerande). Pausknappen står nu före rubriken i DOM:en och nås därför
+  först med Tab i heron; den ligger fortfarande nere till höger. Det är
+  godtaget: en kontroll som stoppar rörelse får gärna komma tidigt (WCAG
+  2.2.2).
+- **Autoplay (D93, flyttad hit från 1.13):** effekten i `HeroVideo` sätter
+  attributet `muted` (React sätter bara egenskapen) och anropar `play()`
+  när videon monteras, också när läget byter från `poster` till `video`.
+  Ett avvisat `play()` fångas, och knappen står då kvar på `Spela upp`.
 
 - **Lagren:** `isolate` ger sektionen en egen staplingskontext, så att
   mediet och gradienten (`-z-10`) ligger under texten men inom sektionen.
@@ -4870,7 +4943,10 @@ export function Hero(): JSX.Element {
   Texten står längst ner (`items-end`), och `pt-32` håller den fri från
   headern, som ligger absolut ovanpå (`tone="onDark"`, 5.7).
 - **Kontrast:** rubrik, undertext och `inverse`-knapparna är vit text på
-  gradienten, värsta fall T18 och N5 (4.2). `accent` är T7.
+  gradienten, värsta fall T18 och N5 (4.2). `accent` är T7. Den inaktiva
+  `Logga in` har `opacity-60`; WCAG 1.4.3 undantar text i en inaktiv
+  kontroll, men förklaringen `Inloggningen öppnar snart.` är vit text på
+  gradienten (T18) och klarar kravet.
 - **Pausknappen** (WCAG 2.2.2) följer videons faktiska tillstånd:
   `paused` börjar som `true` och sätts av händelserna `play` och `pause`.
   Blockerar webbläsaren automatisk uppspelning står knappen då rätt på
@@ -4880,13 +4956,71 @@ export function Hero(): JSX.Element {
   `video`, när videon är monterad.
 - **Inget lazy-load (D90):** `Hero` importeras direkt i `LandingPage`,
   inget element har `loading`, `<img>` har `fetchPriority="high"` och
-  `index.html` förladdar postern.
+  `index.html` förladdar postern. Förladdningen gäller varje route,
+  eftersom appen har en enda `index.html`. På 404 och `/integritet`
+  hämtas postern (181 439 byte) i onödan, och Chrome varnar i konsolen
+  (granskningen av 1.12, LARDOMAR 2026-11-24). Det är en godtagen kostnad
+  (D93): sidorna besöks sällan, och startsidans LCP vinner på att postern
+  hittas innan JavaScript har laddats.
 - **Ankarmålet:** `#sa-fungerar-det` är `id` på `LazySection` för
   "Så fungerar det" (6.9, 7.2), som skapas i 1.13. I 1.12 finns målet
   inte, och länken flyttar inte sidan. Det godtas, eftersom 1.13 följer
   direkt och ingenting publiceras mellan dem. 1.13 lägger till testet
   `Se hur det fungerar pekar på ett element som finns` i
   `LandingPage.test.tsx` (D90).
+
+**`web/src/components/layout/LoginButton.tsx`** (1.12 andra varvet, A17,
+D93; egen testfil `LoginButton.test.tsx`). Delas av heron och
+sidhuvudet:
+
+```tsx
+import { useId, type JSX } from 'react';
+import { Button, type ButtonSize, type ButtonVariant } from '../ui';
+
+export type LoginInfo = 'visible' | 'hidden';
+export interface LoginButtonProps {
+  variant: ButtonVariant;
+  size: ButtonSize;
+  info: LoginInfo;     // 'visible' i heron, 'hidden' (sr-only) i sidhuvudet
+}
+
+const LOGIN_WRAPPER = 'flex flex-col items-start gap-2';
+const LOGIN_INACTIVE = 'aria-disabled:pointer-events-none aria-disabled:opacity-60';
+const LOGIN_INFO_CLASSES: Record<LoginInfo, string> = {
+  visible: 'text-sm text-white',
+  hidden: 'sr-only',
+};
+
+export function LoginButton({ variant, size, info }: LoginButtonProps): JSX.Element {
+  const infoId = useId();
+  return (
+    <div className={LOGIN_WRAPPER}>
+      <Button variant={variant} size={size} className={LOGIN_INACTIVE} aria-disabled="true" aria-describedby={infoId}>
+        Logga in
+      </Button>
+      <span id={infoId} className={LOGIN_INFO_CLASSES[info]}>
+        Inloggningen öppnar snart.
+      </span>
+    </div>
+  );
+}
+```
+
+- **Varför `aria-disabled` och inte `disabled` (D93):** en knapp med
+  `disabled` kan inte få fokus, så den som använder tangentbord eller
+  skärmläsare hittar den inte och får inte veta varför den inte går att
+  använda. `aria-disabled="true"` låter knappen få fokus, skärmläsaren
+  läser "Logga in, knapp, inaktiv" följt av beskrivningen
+  `Inloggningen öppnar snart.` (`aria-describedby`), och knappen har
+  ingen `onClick`, så den gör ingenting. `aria-disabled:pointer-events-none`
+  hindrar hovringsfärgen från `buttonClassName`, och `opacity-60` visar
+  att den är inaktiv. I heron står förklaringen synligt under knappen; i
+  sidhuvudet är den `sr-only`, eftersom platsen är knapp.
+- Typerna `ButtonSize` och `ButtonVariant` exporteras från `ui/index.ts`
+  sedan 1.9. `id` kommer från `useId()`, så heron och sidhuvudet på samma
+  sida får olika `id`.
+- Tas bort eller ersätts av en riktig länk i Fas 3, när inloggningen
+  byggs.
 
 **`web/src/components/icons/PauseIcon.tsx` och `PlayIcon.tsx`** (en fil
 och en testfil per ikon, som i 6.8):
@@ -4954,6 +5088,9 @@ jsdom inte spelar media.
 - `useHeroMediaMode läser prefers-reduced-motion: reduce` (`queries`
   innehåller `'(prefers-reduced-motion: reduce)'` som literal);
 - `useHeroMediaMode ger poster när reduce gäller från start`;
+- `useHeroMediaMode ger aldrig video när reduce gäller från start`
+  (tillagt i 1.12 andra varvet, D93: `renderHook` med en hook som sparar
+  varje värde i en lista; listan innehåller bara `'poster'`);
 - `useHeroMediaMode byter till poster när reduce slås på` och
   `useHeroMediaMode byter till video när reduce slås av` (`setMatches` i `act`);
 - `useHeroMediaMode tar bort lyssnaren vid avmontering` (`listenerCount()`
@@ -4967,10 +5104,14 @@ objektet som literal).
 `Hero.test.tsx` (`MemoryRouter`):
 - `rubriken är h1 med texten i 7.1` och `undertexten har texten i 7.1`;
 - `sektionen heter som rubriken` (`getByRole('region', { name: 'Boka föreningens lokaler utan krångel' })`);
-- `Testa demon går till /demo` (`href="/demo"`) och
+- `Logga in i heron är en inaktiv knapp` (`getByRole('button', { name: 'Logga in' })`
+  har `aria-disabled="true"`, och ingen länk heter `Testa demon`) och
   `Se hur det fungerar pekar på #sa-fungerar-det` (`href="#sa-fungerar-det"`);
-- `knapparna har sina klasser` (båda länkarnas klasslistor som literaler:
-  `buttonClassName` för `accent`/`lg` och `inverse`/`lg`, utskrivna);
+- `förklaringen under Logga in syns i heron` (texten
+  `Inloggningen öppnar snart.` har klasserna `text-sm` och `text-white`);
+- `knapparna har sina klasser` (klasslistorna som literaler: `Logga in`
+  med `buttonClassName` för `accent`/`lg` plus `LOGIN_INACTIVE`, och
+  länken med `inverse`/`lg`, utskrivna);
 - `läge video renderar video med källorna` (en `<video>`; två `<source>`,
   webm före mp4, med `src` och `type`);
 - `videon har sina attribut` (`autoplay`, `loop`, `playsinline`,
@@ -4995,6 +5136,19 @@ objektet som literal).
   `Spela upp bakgrundsvideon`);
 - `ikonen följer läget` (`d` i knappens `<path>` är `M7 5l12 7-12 7z` i
   pausat läge och `M8 5v14M16 5v14` efter `fireEvent.play`);
+- tillagda i 1.12 andra varvet (D93):
+  - `pausknappen visar Spela upp när videon monteras på nytt` (video ->
+    `fireEvent.play` -> `setMatches(true)` -> `setMatches(false)` utan ny
+    `play`-händelse: knappen heter `Spela upp bakgrundsvideon`);
+  - `videon får attributet muted` (`getAttribute('muted') === ''`);
+  - `videon startas vid montering` (`play` anropad en gång efter `render`);
+  - `läge poster startar ingen video` (`play` inte anropad);
+  - `om play avvisas vid montering fångas felet` (`play` returnerar ett
+    avvisat löfte vars `catch` är en spion; spionen anropas);
+  - `videon startas när reduce slås av` (`stubMatchMedia(true)`, sedan
+    `setMatches(false)`: `play` anropad).
+  Test som räknar anrop av `play` efter ett klick kör `mockClear()` efter
+  `render`, eftersom monteringen anropar `play` en gång.
 - klasserna, var och en mot sin konstant som literal:
   `sektionen har sina klasser`, `mediet har sina klasser` (`<video>` i
   läge video och `<img>` i läge poster), `gradienten har sina klasser`,
@@ -5016,7 +5170,38 @@ pausen`. `PlayIcon.test.tsx`: `aria-hidden och focusable är satta` och
 `App.test.tsx`: `/ renderar startsidan` och `Till startsidan leder till
 startsidan` väntar nu på h1 `Boka föreningens lokaler utan krångel` i
 stället för `Grannbo`. Filen får `stubMatchMedia(false)` i `beforeEach`
-och `vi.unstubAllGlobals()` i `afterEach`. `App.tsx` ändras inte.
+och `vi.unstubAllGlobals()` i `afterEach`.
+
+I 1.12 andra varvet (D93) ändras också:
+- jsdom implementerar inte `play`, så varje testfil som renderar `Hero` i
+  läge video, också `LandingPage.test.tsx` och `App.test.tsx`, stubbar
+  `vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)`
+  i `beforeEach`.
+- `LoginButton.test.tsx`: `knappen heter Logga in och är aria-disabled`,
+  `Logga in kan få fokus` (ingen `disabled`; `user.tab()` når den),
+  `klick gör ingenting` (inget fel, ingen navigering), `Logga in beskrivs
+  av förklaringen` (`toHaveAccessibleDescription('Inloggningen öppnar snart.')`),
+  `förklaringen syns med info visible` och `förklaringen är dold med info
+  hidden` (klasslistorna som literaler), `Logga in har sina klasser`
+  (`buttonClassName` för den givna varianten och storleken plus
+  `LOGIN_INACTIVE`, utskrivna), `omslaget har sina klasser` och `två
+  knappar får olika id`.
+- `SiteHeader.test.tsx`: `sidhuvudet har Logga in till höger om
+  logotypen` (knappen kommer efter logotypens länk i DOM:en och headern
+  har `justify-between`), `Logga in i sidhuvudet följer tonen`
+  (`secondary`/`sm` på `onLight`, `inverse`/`sm` på `onDark`, som
+  literaler), `förklaringen i sidhuvudet är dold` (`sr-only`) och
+  `headern har ingen nav` (`queryByRole('navigation')` är `null`).
+  `Tab når hoppa-länken först och sedan logotypen` utökas: därefter `Logga in`.
+- `App.test.tsx`: `/demo renderar demosidan` ersätts av `/demo ger Sidan
+  finns inte`; `Till startsidan leder till startsidan` startar på
+  `/finns-inte` i stället för `/demo`; nya `404-sidan laddas lat` (direkt
+  efter `render` finns ingen h1; `findByRole` hittar den) och `ingen
+  reservyta medan sidan laddas` (på `/finns-inte` är `container.innerHTML`
+  `''` direkt efter `render`).
+- `MessagePage.test.tsx`: `Till startsidan har variant primary`
+  (klasslistan för `primary`/`md` som literal).
+- `DemoPlaceholderPage.tsx` och `DemoPlaceholderPage.test.tsx` tas bort.
 
 `tests/media-files.test.ts` (node), se avsnitt 8.
 
@@ -5148,23 +5333,9 @@ export function LandingPage(): JSX.Element;
 //   </>
 ```
 
-**`Hero.tsx`, autoplay (D92).** Efter `const [paused, setPaused] = useState(true);`
-och före `togglePlayback` läggs:
-
-```tsx
-useEffect(() => {
-  if (mode !== 'video') return;
-  const video = videoRef.current!;
-  video.setAttribute('muted', '');
-  void video.play().catch(() => undefined);
-}, [mode]);
-```
-
-och `useEffect` läggs till i importen från `react`. Skäl: React sätter
-`muted` bara som egenskap, inte som attribut, och vissa webbläsare
-startar inte en video utan attributet. `play()` vid montering och när
-läget byter till `video` startar videon också där `autoPlay` inte räcker.
-Inget annat i `Hero.tsx` ändras.
+`Hero.tsx` ändras inte i 1.13: autoplayen (`muted` som attribut och
+`play()` vid montering) flyttades till 1.12 andra varvet och står i 7.1
+(D93).
 
 **Testerna i 1.13 (D92), namnen ordagrant**
 
@@ -5224,30 +5395,10 @@ utom i testet för reservytan, där löftet aldrig avgörs:
   är `#sa-fungerar-det`);
 - `sektionen ligger efter heron i main`.
 
-`Hero.test.tsx` (utökas): `videon får attributet muted`
-(`getAttribute('muted') === ''`), `videon startas vid montering` (`play`
-anropad en gång efter `render`), `läge poster startar ingen video`,
-`om play avvisas vid montering fångas felet` och
-`videon startas när reduce slås av` (`stubMatchMedia(true)`, sedan
-`setMatches(false)`: `play` anropad). jsdom implementerar inte `play`
-(den returnerar inget löfte), så varje testfil som renderar `Hero` i
-läge video, också `LandingPage.test.tsx` och `App.test.tsx`, stubbar
-`vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)`
-i `beforeEach` och kör `vi.restoreAllMocks()` i `afterEach`. Befintliga
-test i `Hero.test.tsx` som räknar anrop av `play` kör `mockClear()` efter
-`render`, eftersom monteringen nu anropar `play` en gång.
-
-Granskningens fynd från 1.5b (LARDOMAR 2026-11-24, P5, 1.5b, `nästa
-uppgift`), som tester i de befintliga testfilerna:
-- `App.test.tsx`: `demosidan laddas lat` och `404-sidan laddas lat`
-  (direkt efter `render` finns ingen h1; `findByRole` hittar den) och
-  `ingen reservyta medan sidan laddas` (på `/demo` är `container.innerHTML`
-  `''` direkt efter `render`);
-- `MessagePage.test.tsx`: `Till startsidan har variant primary`
-  (klasslistan för `primary`/`md` som literal);
-- `SiteHeader.test.tsx`: `headern har ingen nav` (`queryByRole('navigation')` är `null`).
-
-`App.tsx`, `MessagePage.tsx` och `SiteHeader.tsx` ändras inte.
+Testen för autoplay och för granskningens fynd från 1.5b flyttades till
+1.12 andra varvet (7.1, D93). `LandingPage.test.tsx` stubbar `play` och
+`matchMedia` som i 7.1. `App.tsx`, `MessagePage.tsx`, `SiteHeader.tsx`
+och `Hero.tsx` ändras inte i 1.13.
 
 ### 7.3 Lokalerna (1.14) - `id="lokalerna"`
 
@@ -5321,11 +5472,13 @@ uppgift`), som tester i de befintliga testfilerna:
 | `Fastighetsägare` | `Pris på förfrågan` | `Flera föreningar` / `Gemensam administration` |
 
 - Ingen `<form>`, ingen `<input>`, inga knappar eller länkar som påstår köp.
-  Varje nivå har en `ButtonLink to="/demo"` variant `secondary` med texten `Testa demon`.
+  Nivåerna har ingen knapp och ingen länk (A17, D93: `Testa demon` och
+  `/demo` finns inte, och `Logga in` står i heron och sidhuvudet).
 - `Pris på förfrågan` är ingen länk och ingen knapp.
 - Tester: exempeltexten och Badge; varje namn, pris och punkt i tabellen som
-  litteral och i tabellens ordning; frånvaro av `form`/`input`; att varje länk i
-  sektionen går till `/demo`.
+  litteral och i tabellens ordning; frånvaro av `form`/`input`; att
+  sektionen har ingen länk och ingen knapp (`queryAllByRole('link')` och
+  `queryAllByRole('button')` är tomma).
 
 ### 7.7 Vanliga frågor (1.18) - `id="vanliga-fragor"`
 
@@ -5334,7 +5487,7 @@ uppgift`), som tester i de befintliga testfilerna:
 | id | Fråga | Svar |
 |----|-------|------|
 | `vad-ar-grannbo` | `Vad är Grannbo?` | `Grannbo är ett bokningssystem där boende i en bostadsrättsförening bokar gemensamma lokaler: tvättstuga, bastu och festlokal. Det är ett portfolioprojekt, och demoföreningen Brf Solgläntan är fiktiv.` |
-| `logga-in` | `Hur loggar jag in?` | `Med BankID. I demon finns också knapparna Logga in som boende och Logga in som styrelse, så att du kan prova utan BankID.` |
+| `logga-in` | `Hur loggar jag in?` | `Med BankID. Inloggningen öppnar i en senare version av Grannbo.` |
 | `nasta-vecka` | `När kan jag boka nästa veckas pass i tvättstugan och bastun?` | `Tvättstuga och bastu bokas en vecka i taget, måndag till söndag. Bokningen för nästa vecka öppnar på söndagen innan veckan börjar, i demoföreningen söndag kl. 00:00. Styrelsen kan ändra veckodag och klockslag.` |
 | `samma-pass` | `Kan två boende boka samma pass?` | `Nej. Ett pass kan bara bokas en gång. Försöker två boka samma pass samtidigt lyckas bara den ena bokningen.` |
 | `per-lagenhet` | `Gäller kvoterna per person?` | `Nej, kvoter och regler gäller per lägenhet. I demoföreningen får varje lägenhet till exempel boka högst 2 tvättpass per vecka.` |
@@ -5344,7 +5497,8 @@ uppgift`), som tester i de befintliga testfilerna:
 | `appen` | `Finns det en app?` | `Ja, en mobilapp för boende med bokning, avbokning och push-notiser, till exempel en påminnelse 30 min innan passet.` |
 
 Varje svar bygger på specen (avsnitt 2, 3, 4, 5, 6). Tester: varje fråga och
-svar som litteral.
+svar som litteral. Svaret på `logga-in` nämner inga demoknappar (A17, D93);
+blir F10 besvarad med (a) skrivs svaret om innan 1.18 byggs.
 
 ### 7.8 Footer (1.19) - `SiteFooter`, `bg-primary-900`
 
@@ -5365,7 +5519,7 @@ svar som litteral.
   att footerns text inte innehåller `[` eller orden `mitt namn`
   (skiftlägesokänsligt).
 
-### 7.9 Integritetspolicy, demo och 404
+### 7.9 Integritetspolicy och 404
 
 `PrivacyPage` (`/integritet`), h1 `Integritetspolicy`, sedan
 `Senast uppdaterad: 2026-11-20` (datumet ändras i samma ändring som texten
@@ -5378,10 +5532,7 @@ under det ändras), och styckena:
 Texten granskas om i Fas 6 när värd och serverloggar är kända (det är inte en
 uppgift i Fas 1).
 
-`DemoPlaceholderPage` (`/demo`): `EmptyState headingLevel={1}`,
-title `Demon är inte öppen än`,
-description `Här kommer du att kunna logga in som boende eller styrelse i den fiktiva föreningen Brf Solgläntan.`,
-action `ButtonLink to="/"` variant `primary` `Till startsidan`.
+`DemoPlaceholderPage` (`/demo`) togs bort i 1.12 andra varvet (A17, D93).
 
 `NotFoundPage` (`*`): `EmptyState headingLevel={1}`, title `Sidan finns inte`,
 description `Adressen kan vara felstavad, eller så har sidan flyttats.`,
@@ -5682,7 +5833,7 @@ ett projekt per bredd: `w375` (375×812), `w768` (768×1024), `w1440` (1440×900
 |------|-----------------------------|
 | `/` | Rulla stegvis till botten tills varje `SectionId` och `sidfot` har monterats, dvs. tills inget element har `aria-busy="true"`. |
 | `/integritet` | Ingen (sidan har inga `LazySection`). Vänta på `<h1>`. |
-| `/demo` | Ingen (sidan har inga `LazySection`). Vänta på `<h1>`. |
+| `/finns-inte` (404) | Ingen (sidan har inga `LazySection`). Vänta på `<h1>`. (`/demo` togs bort i 1.12 andra varvet, D93.) |
 
 Därefter, för varje sida:
 1. Kräv `document.documentElement.scrollWidth <= window.innerWidth`.
@@ -5821,14 +5972,14 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.10 | Avsnitt 6 (inledningen och `ui/index.ts` efter 1.10), 6.3–6.6 (D84). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11" och "Mutationerna i 1.10" (D79, D82, D83, D84). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `Card.tsx`, `Badge.tsx`, `Skeleton.tsx` och `EmptyState.tsx` har typerna, standardvärdena, klasserna, strukturen, felen och ARIA i 6.3–6.6 ordagrant, och `ui/index.ts` har innehållet i avsnitt 6; (2) `Card.test.tsx`, `Badge.test.tsx`, `Skeleton.test.tsx`, `EmptyState.test.tsx` och det utökade `index.test.ts` innehåller testen i 6.3–6.6 och avsnitt 6 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `kod-oforandrad`, `k8`, `k9`, `k10`, `css-motion`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.10/` och uppfyller kraven i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist. Kodkravet gäller med `<k>` = 1.10:s sista commit under `web/`; (4) `k29` har en `--coverage.include` för var och en av `src/components/ui/Card.tsx`, `Badge.tsx`, `Skeleton.tsx` och `EmptyState.tsx`, och kontrollen med `N=4` gav `K29-FILER EXIT=0`; (5) `mutationer` har diffbasen 8b733b4, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.10", `ÖVERLEVDE: 0`, `KÖRDA: 44 AV 44`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar), och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.10 utom den här raden. Commit gjord. | `ui/Card.tsx`, `ui/Badge.tsx`, `ui/Skeleton.tsx`, `ui/EmptyState.tsx`, `ui/Card.test.tsx`, `ui/Badge.test.tsx`, `ui/Skeleton.test.tsx`, `ui/EmptyState.test.tsx` | `cn`, `ui/index.ts` och `ui/index.test.ts` (1.9, ändras här), `tokens.css` (1.7), skriptet `test:coverage` (1.8) |
 | 1.11 | Avsnitt 6.7 och 6.8 (Toast, `toastContext.ts`, Accordion, ikonerna, `ui/index.ts` efter 1.11 och "Tailwinds källor"), det tillagda testet i 6.6 (D85). 5.1, "Beviset för UI-paketen 1.9, 1.10 och 1.11", regel 3 enligt D85, "Mutationerna i 1.11" och "Undantag i 1.11" (D79, D82, D83, D85). Falska timers i `Toast.test.tsx` med raderna för `beforeEach` och `afterEach` i 6.7 (D86). Övre gränsen för `durationMs` (D88): `show` kastar `'Toast: durationMs får vara högst 2147483647.'` för `durationMs > 2147483647`, och `Toast.test.tsx` har testen `durationMs 2147483648 kastar` och `durationMs 2147483647 stänger inte direkt` (det senare med riktiga timers). Omgång 1 (kodcommit 7d242c3) underkändes för den buggen, så villkor (3)–(6) gällde en ny körning efter rättningen. Rättningen committades som 1e1c414, och omgång 2 kördes 2026-11-23 med `<k>` 1e1c414 och `<H>` 718728c; alla loggar var gröna med `KÖRDA: 75 AV 75` (avsnitt 12, "UI-paketet 1.11"). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `Toast.tsx`, `toastContext.ts`, `Accordion.tsx`, `ChevronDownIcon.tsx` och `CloseIcon.tsx` har typerna, standardvärdena, klasserna, strukturen, felen, ARIA och tangentbordsbeteendet i 6.7 och 6.8 ordagrant, `ui/index.ts` har innehållet "`ui/index.ts` efter 1.11" och `styles/index.css` innehållet i "Tailwinds källor" (6.8); `EmptyState.tsx` är oförändrad; (2) `Toast.test.tsx`, `toastContext.test.ts`, `Accordion.test.tsx`, `ChevronDownIcon.test.tsx`, `CloseIcon.test.tsx`, det utökade `index.test.ts` och testet `omslag, rubrik och beskrivning har sina klasser` i `EmptyState.test.tsx` innehåller testen i 6.6–6.8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `css-testklasser-fore` (på cb73c11, före ändringen av `index.css`), `kod-oforandrad`, `k8`, `k9`, `k10`, `css-testklasser`, `css-outline`, `css-motion`, `k11`, `k29`, `k8b`, `k9b` och `mutationer` finns i `.scratch/1.11/` och uppfyller kraven i tabellerna i "Beviset för UI-paketen", med `logrun`:s rubrikrader, `ÄNDRADE: 0` och `EXIT=<kod>` sist; alla utom `css-testklasser-fore` har samma `HEAD`, och Kodkravet gäller med `<k>` = 1.11:s sista commit under `web/` (`git diff --quiet <k> <H> -- web` ger EXIT=0); (4) `k29` har en `--coverage.include` för var och en av `src/components/ui/Toast.tsx`, `src/components/ui/toastContext.ts`, `src/components/ui/Accordion.tsx`, `src/components/icons/ChevronDownIcon.tsx` och `src/components/icons/CloseIcon.tsx`, kontrollen med `N=5` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen cb73c11, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.11", `ÖVERLEVDE: 0`, `KÖRDA: 75 AV 75` (W74 och W75 från D88 inräknade), och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "UI-paketet 1.11", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.11 utom den här raden. Commit gjord. | `ui/Toast.tsx`, `ui/Toast.test.tsx`, `ui/toastContext.ts`, `ui/toastContext.test.ts`, `ui/Accordion.tsx`, `ui/Accordion.test.tsx`, `icons/ChevronDownIcon.tsx`, `icons/ChevronDownIcon.test.tsx`, `icons/CloseIcon.tsx`, `icons/CloseIcon.test.tsx` | `cn`, `ui/index.ts` och `ui/index.test.ts` (1.9, ändras här), `ui/EmptyState.test.tsx` (1.10, ändras här), `styles/index.css` och `tokens.css` (1.7, `index.css` ändras här), skriptet `test:coverage` (1.8) |
 | 1.5b | **App-skal: router, SiteHeader, LandingPage, /demo-platshållare och 404.** Kördes i P5, efter att 1.11 var godkänd. Första körningen (kodcommit 09585fd, 2026-11-24, loggarna från 10:17–10:20) gav `K29-FILER EXIT=1` på ett helt täckt urval, eftersom koden saknar grenar (`Branches     : 100% ( 0/0 )`). Kontrollen ändrades i D89, och hela beviset kördes om 2026-11-24 med `.scratch/k29-filer.sh` och provet `k29-kontroll-prov` (5.1, "Täckning, K29"), med `<k>` 09585fd och `<H>` b281b7a; alla loggar var gröna med `K29-FILER EXIT=0` och `KÖRDA: 29 AV 29` (avsnitt 12, "UI-paketet 1.5b"). Koden ändrades inte. Avsnitt 5.6 och 5.7 (D87), texterna i 7.9. 5.1, "Beviset för UI-paketen" (gäller också 1.5b), "Mutationerna i 1.5b" och "Undantag i 1.5b" (D79, D82, D83, D85, D87). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `App.tsx`, `useDocumentTitle.ts`, `SiteHeader.tsx`, `MessagePage.tsx`, `LandingPage.tsx`, `DemoPlaceholderPage.tsx` och `NotFoundPage.tsx` har signaturerna, routerna, klasserna, strukturen, texterna och ARIA i 5.7 ordagrant; `/` använder `tone="onLight"` (D87), och `index.html` är oförändrad; (2) `App.test.tsx` (ersätter testet från 1.5), `useDocumentTitle.test.ts`, `SiteHeader.test.tsx`, `MessagePage.test.tsx`, `LandingPage.test.tsx`, `DemoPlaceholderPage.test.tsx` och `NotFoundPage.test.tsx` innehåller testen i 5.7 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `kod-oforandrad`, `k8`, `k9`, `k10`, `k11`, `k29`, `k8b`, `k9b`, `mutationer` och `k29-kontroll-prov` (D89) finns i `.scratch/1.5b/` och uppfyller kraven i tabellen i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gäller med `<k>` = 1.5b:s sista commit under `web/` (`git diff --quiet <k> <H> -- web` ger EXIT=0); (4) `k29` har en `--coverage.include` för var och en av `src/App.tsx`, `src/lib/useDocumentTitle.ts`, `src/components/layout/SiteHeader.tsx`, `src/components/layout/MessagePage.tsx`, `src/features/landing/LandingPage.tsx`, `src/features/demo/DemoPlaceholderPage.tsx` och `src/features/errors/NotFoundPage.tsx`, kontrollen med `N=7` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 1e1c414 (1.11:s sista kodcommit), `REGEL UTAN ID: 0` utan undantag, `ÖVERLEVDE: 0`, `KÖRDA: 29 AV 29`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "UI-paketet 1.5b", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.5b utom den här raden. Commit gjord. | `src/lib/useDocumentTitle.ts` (+ test), `src/components/layout/SiteHeader.tsx` (+ test), `src/components/layout/MessagePage.tsx` (+ test), `src/features/landing/LandingPage.tsx` (+ test), `src/features/demo/DemoPlaceholderPage.tsx` (+ test), `src/features/errors/NotFoundPage.tsx` (+ test) | `App.tsx` och `App.test.tsx` (1.5, ändras här), `index.html` (1.5), `Logo` (1.8), `cn`, `ButtonLink` och `react-router` (1.9), `EmptyState` (1.10), skriptet `test:coverage` (1.8) |
-| 1.12 | **Hero med användarens video.** Körs efter att 1.5b är godkänd. Avsnitt 7.1 med filerna och "Testerna i 1.12" (D90); avsnitt 8 bara för hero-filerna (`hero-drone.webm`, `hero-drone.mp4`, `hero-poster.jpg`), som konverteras från användarens video (A16, D81) med `make-hero.mjs` ("Hero-videon, skriptet" i avsnitt 8, med `-map_metadata -1` enligt D90), och `media-files.test.ts` och README:n för 1.12 (avsnitt 8, D90). K18, K21, K31. Originalet checkas inte in. `ffmpeg-static` installeras med `--save-exact` som devDependency, och skriptet `media:hero` läggs till. 5.1, "Beviset för UI-paketen" (gäller också 1.12), "Bara i 1.12", "Mutationerna i 1.12" och "Undantag i 1.12" (D79, D82, D83, D85, D89, D90). D91: blanktecken normaliseras i testet av preload-raden, regel 3 gäller bara strängar som används som klasser, H66 och H67 för leden i `??`, och `-pix_fmt yuv420p`, källans relativa sökväg och filordningen i `make-hero.mjs`. Byggaren lämnade tillbaka 1.12 före commit 2026-11-24, och K31 och hela beviset kördes efter D91: kodcommit 3ebdf6f, alla loggar gröna med `KÖRDA: 67 AV 67`, och användaren godkände loopen 2026-11-24 (avsnitt 12, "Hero 1.12"). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `content.ts` (bara `HERO`), `heroMedia.ts`, `sections/Hero.tsx`, `PauseIcon.tsx`, `PlayIcon.tsx`, `LandingPage.tsx`, `src/test/stubMatchMedia.ts` och preload-raden i `index.html` har innehållet i 7.1 ordagrant; `App.tsx` är oförändrad; (2) `content.test.ts`, `heroMedia.test.ts`, `Hero.test.tsx`, `PauseIcon.test.tsx`, `PlayIcon.test.tsx`, `stubMatchMedia.test.ts`, det omskrivna `LandingPage.test.tsx`, det ändrade `App.test.tsx` och `tests/media-files.test.ts` innehåller testen i 7.1 och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.12" finns i `.scratch/1.12/` och uppfyller kraven där, med `logrun`:s rubrikrader, `ÄNDRADE: 0` och `EXIT=<kod>` sist; alla utom `k31` har samma `HEAD`, och Kodkravet gäller med `<k>` = 1.12:s sista commit under `web/` (`git diff --quiet <k> <H> -- web` ger EXIT=0); (4) `k29` har en `--coverage.include` för var och en av `src/features/landing/sections/Hero.tsx`, `src/features/landing/heroMedia.ts`, `src/features/landing/content.ts`, `src/features/landing/LandingPage.tsx`, `src/components/icons/PauseIcon.tsx`, `src/components/icons/PlayIcon.tsx` och `src/test/stubMatchMedia.ts`, kontrollen `k29_filer` (D89) med `N=7` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 09585fd, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.12", `ÖVERLEVDE: 0`, `KÖRDA: 67 AV 67` (H66 och H67 från D91 inräknade), och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) användaren har sett loopen med K24 och godtagit övergången, och svaret finns i `.scratch/1.12/loop-besked-<tidsstämpel>.txt` (avsnitt 8, D90); (7) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "Hero 1.12", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.12 utom den här raden. Commit gjord. | `sections/Hero.tsx` (+ test), `heroMedia.ts` (+ test), `content.ts` (+ test; bara `HERO`), `icons/PauseIcon.tsx` och `icons/PlayIcon.tsx` (+ test), `src/test/stubMatchMedia.ts` (+ test), `scripts/media/make-hero.mjs`, skriptet `media:hero`, `scripts/media/README.md`, `tests/media-files.test.ts`, hero-filerna, paketet `ffmpeg-static` | `LandingPage` (1.5b), `/demo` (1.5b), `Button`/`ButtonLink` (1.9), `tokens.css` (1.7), användarens video (A16, utanför repot) |
-| 1.13 | **Så fungerar det, lazy-laddad.** Körs efter att 1.12 är godkänd. Avsnitt 6.9 (`LazySection` ordagrant) och 7.2 med filerna och "Testerna i 1.13" (D92): `content.ts` får `SectionId`, `Step`, `HOW_IT_WORKS_TITLE` och `STEPS` (inte `SECTION_IDS`), `HowItWorks.tsx`, stegikonerna, `LandingPage` med `LazySection` och autoplay i `Hero.tsx` (`muted` som attribut och `play()` vid montering). Granskningens fynd från 1.5b märkta `nästa uppgift` (LARDOMAR 2026-11-24): testen för lat laddning, `fallback`, `variant` och "ingen `<nav>`" (S48–S52), och `k29_filer` med `files?` och provet med N = 1 (5.1, "Provet i 1.13"). 5.1, "Beviset för UI-paketen", "Mutationerna i 1.13" och "Undantag i 1.13", och läsningen av undantagstabellen (D92). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `LazySection.tsx`, `HowItWorks.tsx`, `content.ts`, `LoginIcon.tsx`, `ChoosePremiseIcon.tsx`, `BookIcon.tsx`, `LandingPage.tsx` och effekten i `Hero.tsx` har innehållet i 6.9 och 7.2 ordagrant; `App.tsx`, `MessagePage.tsx` och `SiteHeader.tsx` är oförändrade; (2) testfilerna innehåller testen i 7.2, "Testerna i 1.13", med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" samt `k29-n1` och `k29-kontroll-prov` finns i `.scratch/1.13/` med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gäller med `<k>` = 1.13:s sista commit under `web/`; (4) `k29` har en `--coverage.include` för var och en av filerna i urvalet för 1.13 i 5.1, `k29_filer` med `N=8` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; `k29-kontroll-prov` uppfyller kraven i "Provet i 1.13"; (5) `mutationer` har diffbasen 3ebdf6f, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.13", `UNDANTAGSTABELL: 3 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 52 AV 52`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "Så fungerar det 1.13", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.13 utom den här raden. Commit gjord. | `LazySection.tsx` (+ test), `sections/HowItWorks.tsx` (+ test), `icons/LoginIcon.tsx`, `icons/ChoosePremiseIcon.tsx` och `icons/BookIcon.tsx` (+ test), `SectionId`, `Step`, `HOW_IT_WORKS_TITLE` och `STEPS` i `content.ts` | `LandingPage` (1.5b, 1.12), `Skeleton` (1.10), `content.ts` (1.12) |
+| 1.12 | **Hero med användarens video.** Körs efter att 1.5b är godkänd. Avsnitt 7.1 med filerna och "Testerna i 1.12" (D90); avsnitt 8 bara för hero-filerna (`hero-drone.webm`, `hero-drone.mp4`, `hero-poster.jpg`), som konverteras från användarens video (A16, D81) med `make-hero.mjs` ("Hero-videon, skriptet" i avsnitt 8, med `-map_metadata -1` enligt D90), och `media-files.test.ts` och README:n för 1.12 (avsnitt 8, D90). K18, K21, K31. Originalet checkas inte in. `ffmpeg-static` installeras med `--save-exact` som devDependency, och skriptet `media:hero` läggs till. 5.1, "Beviset för UI-paketen" (gäller också 1.12), "Bara i 1.12", "Mutationerna i 1.12" och "Undantag i 1.12" (D79, D82, D83, D85, D89, D90). D91: blanktecken normaliseras i testet av preload-raden, regel 3 gäller bara strängar som används som klasser, H66 och H67 för leden i `??`, och `-pix_fmt yuv420p`, källans relativa sökväg och filordningen i `make-hero.mjs`. Byggaren lämnade tillbaka 1.12 före commit 2026-11-24, och K31 och hela beviset kördes efter D91: kodcommit 3ebdf6f, alla loggar gröna med `KÖRDA: 67 AV 67`, och användaren godkände loopen 2026-11-24 (avsnitt 12, "Hero 1.12"). Granskningen av 3ebdf6f underkände 1.12 på en blockerande bugg: pausknappen fastnade på `Pausa bakgrundsvideon` när videon monterades om (LARDOMAR 2026-11-24, P5, 1.12). **Andra varvet (D93)** rättar den (`HeroVideo` äger `paused`), tar användarens beslut A17 (`Logga in` i heron och sidhuvudet i stället för `Testa demon`, `/demo` och `DemoPlaceholderPage` tas bort), granskningens fynd märkta `nästa uppgift` (testet för `matchMedia` i första tillståndet, H68; förladdningen godtas som kostnad) och de som flyttades hit från 1.13: autoplay (`muted` som attribut och `play()` vid montering) och fynden från 1.5b (lat 404, `fallback`, `variant`, ingen `<nav>`). Villkoren nedan gäller andra varvet. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `content.ts` (bara `HERO`, utan `primaryCta`), `heroMedia.ts`, `sections/Hero.tsx`, `PauseIcon.tsx`, `PlayIcon.tsx`, `LandingPage.tsx`, `src/test/stubMatchMedia.ts`, `components/layout/LoginButton.tsx`, `SiteHeader.tsx`, `App.tsx` (utan `/demo`) och preload-raden i `index.html` har innehållet i 5.7 och 7.1 ordagrant; `DemoPlaceholderPage.tsx` och dess testfil finns inte; `MessagePage.tsx` är oförändrad; (2) `content.test.ts`, `heroMedia.test.ts`, `Hero.test.tsx`, `PauseIcon.test.tsx`, `PlayIcon.test.tsx`, `stubMatchMedia.test.ts`, `LoginButton.test.tsx`, `SiteHeader.test.tsx`, `MessagePage.test.tsx`, `LandingPage.test.tsx`, `App.test.tsx` och `tests/media-files.test.ts` innehåller testen i 7.1, "Testerna i 1.12" (med tilläggen i andra varvet), och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `kod-oforandrad`, `k8`, `k9`, `k10`, `css-gradient`, `k11`, `k29`, `k8b`, `k9b`, `media-sha`, `anvandarnamn` och `mutationer` från andra varvet finns i `.scratch/1.12/` och uppfyller kraven i "Beviset för UI-paketen" och "Bara i 1.12", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gäller med `<k>` = andra varvets sista commit under `web/`; `media-sha` ger samma tre summor som `k31-20261124T115447.log`, så `k18`, `k31`, `k31-utan-kalla`, `k31-fel-fil` och `k21` från första varvet gäller och körs inte om (mediefilerna ändras inte); (4) `k29` har en `--coverage.include` för var och en av de tio filerna i urvalet för 1.12 andra varvet i 5.1, `k29_filer` (D89) med `N=10` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 09585fd, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.12", undantagstabellen läst enligt D92, `ÖVERLEVDE: 0`, `KÖRDA: 91 AV 91` (H1–H93 utan H17 och H18), och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) användaren har sett loopen med K24 och godtagit övergången, och svaret finns i `.scratch/1.12/loop-besked-<tidsstämpel>.txt` (avsnitt 8, D90; uppfyllt 2026-11-24, gäller också andra varvet, eftersom videon och filerna inte ändras); (7) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "Hero 1.12", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.12 utom den här raden. Commit gjord. | `sections/Hero.tsx` (+ test), `heroMedia.ts` (+ test), `content.ts` (+ test; bara `HERO`), `icons/PauseIcon.tsx` och `icons/PlayIcon.tsx` (+ test), `src/test/stubMatchMedia.ts` (+ test), `components/layout/LoginButton.tsx` (+ test, andra varvet), `scripts/media/make-hero.mjs`, skriptet `media:hero`, `scripts/media/README.md`, `tests/media-files.test.ts`, hero-filerna, paketet `ffmpeg-static`; tar bort `features/demo/DemoPlaceholderPage.tsx` (+ test) | `LandingPage`, `SiteHeader`, `MessagePage` och `App.tsx` (1.5b, `SiteHeader` och `App.tsx` ändras här), `Button`/`ButtonLink` (1.9), `tokens.css` (1.7), användarens video (A16, utanför repot) |
+| 1.13 | **Så fungerar det, lazy-laddad.** Körs efter att 1.12 är godkänd. Avsnitt 6.9 (`LazySection` ordagrant) och 7.2 med filerna och "Testerna i 1.13" (D92): `content.ts` får `SectionId`, `Step`, `HOW_IT_WORKS_TITLE` och `STEPS` (inte `SECTION_IDS`), `HowItWorks.tsx`, stegikonerna och `LandingPage` med `LazySection`. Granskningens fynd från 1.5b märkta `nästa uppgift` (LARDOMAR 2026-11-24): `k29_filer` med `files?` och provet med N = 1 (5.1, "Provet i 1.13"). Autoplayen och testen för lat laddning, `fallback`, `variant` och "ingen `<nav>`" flyttades till 1.12 andra varvet (D93). 5.1, "Beviset för UI-paketen", "Mutationerna i 1.13" och "Undantag i 1.13", och läsningen av undantagstabellen (D92). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `LazySection.tsx`, `HowItWorks.tsx`, `content.ts`, `LoginIcon.tsx`, `ChoosePremiseIcon.tsx`, `BookIcon.tsx` och `LandingPage.tsx` har innehållet i 6.9 och 7.2 ordagrant; `App.tsx`, `MessagePage.tsx`, `SiteHeader.tsx` och `Hero.tsx` är oförändrade; (2) testfilerna innehåller testen i 7.2, "Testerna i 1.13", med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" samt `k29-n1` och `k29-kontroll-prov` finns i `.scratch/1.13/` med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gäller med `<k>` = 1.13:s sista commit under `web/`; (4) `k29` har en `--coverage.include` för var och en av filerna i urvalet för 1.13 i 5.1, `k29_filer` med `N=7` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; `k29-kontroll-prov` uppfyller kraven i "Provet i 1.13"; (5) `mutationer` har diffbasen 1.12:s sista kodcommit (andra varvet, D93), `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.13", `UNDANTAGSTABELL: 3 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 42 AV 42`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "Så fungerar det 1.13", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.13 utom den här raden. Commit gjord. | `LazySection.tsx` (+ test), `sections/HowItWorks.tsx` (+ test), `icons/LoginIcon.tsx`, `icons/ChoosePremiseIcon.tsx` och `icons/BookIcon.tsx` (+ test), `SectionId`, `Step`, `HOW_IT_WORKS_TITLE` och `STEPS` i `content.ts` | `LandingPage` (1.5b, 1.12), `Skeleton` (1.10), `content.ts` och `Hero` (1.12 andra varvet) |
 | 1.14 | Avsnitt 7.3, 6.9 (ResponsiveImage), avsnitt 8 för lokalbilderna; `make-placeholders.mjs` skapas här med lokalbilderna, och `media-files.test.ts` utökas med dem (D81). K18, K22. | `sections/Premises.tsx` (+ test), `components/media/ResponsiveImage.tsx` (+ test), `media-src/premises/*.svg`, `public/media/premises/*`, `scripts/media/make-placeholders.mjs`, skriptet `media:placeholders` | `LazySection` (1.13), `Card` (1.10), `media-files.test.ts`, `scripts/media/README.md` och `ffmpeg-static` (1.12), Playwright (1.8) |
 | 1.15 | Avsnitt 7.4. | `sections/ForBoard.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
 | 1.16 | Avsnitt 7.5. | `sections/MobileApp.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
-| 1.17 | Avsnitt 7.6 (innehållet enligt F6). | `sections/Pricing.tsx` (+ test) | `LazySection` (1.13), `Card`, `Badge` (1.10), `ButtonLink` (1.9) |
-| 1.18 | Avsnitt 7.7. | `sections/Faq.tsx` (+ test) | `LazySection` (1.13), `Accordion` (1.11) |
-| 1.19 | Avsnitt 7.8, 7.9 (raden enligt F1, A6). Sidan `/integritet` och dess route skapas här. `SiteFooter` läggs till på alla sidor: på `/` i `<LazySection id="sidfot">`, på `/demo` och 404 i `MessagePage` (5.7, D87), på `/integritet` direkt. | `components/layout/SiteFooter.tsx`, `features/legal/PrivacyPage.tsx` (+ tester) | `App.tsx` (1.5), `LandingPage`, `MessagePage`, `DemoPlaceholderPage`, `NotFoundPage` (1.5b), `LazySection` (1.13), `Logo` (1.8) |
+| 1.17 | Avsnitt 7.6 (innehållet enligt F6). Nivåerna har ingen knapp och ingen länk (A17, D93). | `sections/Pricing.tsx` (+ test) | `LazySection` (1.13), `Card`, `Badge` (1.10) |
+| 1.18 | Avsnitt 7.7. Svaret på `logga-in` nämner inga demoknappar (A17, D93); besvaras F10 med (a) skriver arkitekten om svaret innan 1.18 byggs. | `sections/Faq.tsx` (+ test) | `LazySection` (1.13), `Accordion` (1.11) |
+| 1.19 | Avsnitt 7.8, 7.9 (raden enligt F1, A6). Sidan `/integritet` och dess route skapas här. `SiteFooter` läggs till på alla sidor: på `/` i `<LazySection id="sidfot">`, på 404 i `MessagePage` (5.7, D87), på `/integritet` direkt. `/demo` finns inte (A17, D93). | `components/layout/SiteFooter.tsx`, `features/legal/PrivacyPage.tsx` (+ tester) | `App.tsx` (1.5), `LandingPage`, `MessagePage`, `NotFoundPage` (1.5b), `SiteHeader` med `Logga in` (1.12 andra varvet), `LazySection` (1.13), `Logo` (1.8) |
 | 1.20 | Avsnitt 8 (`media-credits.md`: `## Media` och `## Typsnitt`), 4.3 (licensen). Klar när: varje mediafil under `web/public/media` har en rad under `## Media` och varje rad har en fil; varje `@fontsource-variable/*`-paket i `dependencies` i `web/package.json` har en rad under `## Typsnitt` med licensen `OFL-1.1` och varje rad har ett paket; båda kontrolleras av `media-credits.test.ts`. Commit gjord. | `docs/media-credits.md`, `tests/media-credits.test.ts` | mediefilerna (1.12, 1.14), typsnittspaketen i `web/package.json` (1.7) |
 | 1.21 | Avsnitt 7.10, 7.11, avsnitt 8 för `og-image.jpg`; skriptet och `media-files.test.ts` utökas med den, och `media-credits.md` får dess rad. K22. | `public/robots.txt`, `media-src/og-image.svg`, `public/media/og-image.jpg`, `tests/seo-meta.test.ts`, `tests/support/contentGuard.ts`, `tests/content-guard.test.ts` | `index.html` (1.5), `make-placeholders.mjs` (1.14), `media-files.test.ts` (1.12), `media-credits.md` (1.20), Playwright (1.8) |
 | 1.22 | Avsnitt 9.1, K12, K19. | `playwright.config.ts`, `e2e/responsive.spec.ts` | Playwright (1.8), alla sidor (1.5b-1.19) |
@@ -5879,7 +6030,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | - | UI-paketet 1.10 (5.1, "Beviset för UI-paketen", D79, D82-D84) | Kodcommit `<k>` cb73c11 och `<H>` cb73c11. Loggarna i `.scratch/1.10/` från 2026-11-23 kl. 19:25:27–19:28:26 har alla `HEAD: cb73c117b0bf304ba442a36a3c21019db5d2e586`, `ÄNDRADE: 0` och `EXIT=0` sist (i `k29` följd av `K29-FILER EXIT=0`). `kod-oforandrad-20261123T192527.log`: `git diff --quiet cb73c117b0bf304ba442a36a3c21019db5d2e586 cb73c117b0bf304ba442a36a3c21019db5d2e586 -- web`. `css-motion-20261123T192540.log`: raden `prefers-reduced-motion:no-preference){.motion-safe\:animate-pulse`, alltså finns animationen i den byggda CSS:en bara inom `no-preference`. K8–K11 och K29 står på sina rader ovan. `mutationer-20261123T192826.log`: `DIFFBAS: 8b733b4d234b72a5aedffde2eb1db45451ce0e7f`, diffen mot cb73c11 med `EXIT=0`, `REGEL UTAN ID: 0` och fyra rader `UNDANTAG` (dubblett V27, V29, V32 och V35) enligt "Undantag i 1.10". Alla 44 poster har `EXIT=1` (vitest) eller `EXIT=2` (tsc, V10, V17, V38, V40, V42 och V44, med `TS2322`, `TS2305` eller `TS2724` i felraden), `EGEN TESTFIL …: ja` och `FALL "<fallsträng>": ja`, och loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 44 AV 44` och `EXIT=0`. Granskaren godkände 1.10 enligt D83 och gav två fynd märkta `nästa uppgift` (LARDOMAR 2026-11-23, P5, 1.10): Tailwind läste testfilerna, och klasserna i EmptyState prövades inte. Båda tas i 1.11 (D85). |
 | - | UI-paketet 1.11 (5.1, "Beviset för UI-paketen", D79, D82, D83, D85, D86, D88) | **Gällande bevis, omgång 2, efter rättningen i D88.** Kodcommit `<k>` 1e1c414, `<H>` 718728c. Loggarna i `.scratch/1.11/` från 2026-11-23 kl. 21:32:04–21:32:46 har alla `HEAD: 718728cbdd804f32fbcd166babd2b08e49af68c9`, `ÄNDRADE: 0` och `EXIT=<kod>` sist (i `k29` följd av `K29-FILER EXIT=0`). `kod-oforandrad-20261123T213204.log`: `git diff --quiet 1e1c41409afa842f3269363f60359a9d30abbbed 718728cbdd804f32fbcd166babd2b08e49af68c9 -- web` och `EXIT=0`. `css-testklasser-fore-20261123T204433.log` (`HEAD: cb73c117b0bf304ba442a36a3c21019db5d2e586`, före ändringen av `index.css`, undantagen från kravet på samma `HEAD`; samma logg som i omgång 1, eftersom rättningen i D88 inte rörde `index.css`): K10 och därefter raden `}.animate-pulse{` och `EXIT=0`, alltså hittade mönstret den fristående regeln. `css-testklasser-20261123T213217.log`: ingen rad och `EXIT=1`, alltså var den borta efter `@source not`. `css-outline-20261123T213218.log`: `.outline-current{outline-color:currentColor}` och `EXIT=0`. `css-motion-20261123T213220.log`: `prefers-reduced-motion:no-preference){.motion-safe\:animate-pulse` och `EXIT=0`. K8–K11 och K29 står på sina rader ovan. `mutationer-20261123T213246.log`: `DIFFBAS: cb73c117b0bf304ba442a36a3c21019db5d2e586`, `K: 1e1c41409afa842f3269363f60359a9d30abbbed`, diffen mot 1e1c414 med `EXIT=0`, `REGEL UTAN ID: 0`, raden `REGEL 1 src/components/ui/Toast.tsx: if: durationMs > 2147483647 … -> W74` och sju rader `UNDANTAG` (dubblett W4, W6, W33, W10, W22, W25 och W49) enligt "Undantag i 1.11". Alla poster W1–W75 har `EXIT=1` (vitest) eller `EXIT=2` (tsc, W67 och W70), `EGEN TESTFIL …: ja` och `FALL "<fallsträng>": ja` (`EGEN TESTFIL.*: ja` och `FALL ".*": ja` gav 75 träffar var). W74 fällde `durationMs 2147483648 kastar` och W75 `durationMs 2147483647 stänger inte direkt`, båda med `Tests  1 failed | 276 passed (277)`. Loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 75 AV 75` och `EXIT=0`. **Ersatt omgång 1 (21:04:29–21:05:10).** Den var grön, men granskningen av 1.11 hittade en blockerande bugg (D83): `durationMs` över 2147483647 klarade kontrollen men stängde notisen direkt (LARDOMAR 2026-11-23, P5, 1.11). Rättningen i D88 (kodcommit 1e1c414) lade till den övre gränsen, testen och W74–W75, och beviset kördes om helt som omgång 2 ovan. Omgång 1: kodcommit `<k>` 7d242c3, `<H>` 8efd6e8. Loggarna i `.scratch/1.11/` från 2026-11-23 kl. 21:04:29–21:05:10 har alla `HEAD: 8efd6e8dc337c057092fec93f2d23fa0c04a4a3d`, `ÄNDRADE: 0` och `EXIT=<kod>` sist (i `k29` följd av `K29-FILER EXIT=0`). `kod-oforandrad-20261123T210429.log`: `git diff --quiet 7d242c3a38fd6018505bd916dccb0be7436733e5 8efd6e8dc337c057092fec93f2d23fa0c04a4a3d -- web` och `EXIT=0`. `css-testklasser-fore-20261123T204433.log` (`HEAD: cb73c117b0bf304ba442a36a3c21019db5d2e586`, före ändringen av `index.css`, undantagen från kravet på samma `HEAD`): K10 och därefter raden `}.animate-pulse{` och `EXIT=0`, alltså hittade mönstret den fristående regeln. `css-testklasser-20261123T210442.log`: ingen rad och `EXIT=1`, alltså var den borta efter `@source not`. `css-outline-20261123T210443.log`: `.outline-current{outline-color:currentColor}` och `EXIT=0`. `css-motion-20261123T210444.log`: `prefers-reduced-motion:no-preference){.motion-safe\:animate-pulse` och `EXIT=0`. K8–K11 och K29 står på sina rader ovan. `mutationer-20261123T210510.log`: `DIFFBAS: cb73c117b0bf304ba442a36a3c21019db5d2e586`, diffen mot 7d242c3 med `EXIT=0`, `REGEL UTAN ID: 0` och sju rader `UNDANTAG` (dubblett W4, W6, W33, W10, W22, W25 och W49) enligt "Undantag i 1.11". Alla 73 poster har `EXIT=`, `EGEN TESTFIL …: ja` och `FALL "<fallsträng>": ja` (219 sådana rader, 3 × 73), och loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 73 AV 73` och `EXIT=0`. Första försöket med testmetoden i D85 gav `10 failed | 265 passed` i `Toast.test.tsx` (timeout i `user.*`), och byggaren lämnade tillbaka 1.11; testerna skrevs om enligt D86 före beviset. |
 | - | UI-paketet 1.5b (5.1, "Beviset för UI-paketen", 5.7, D79, D82, D83, D85, D87, D89) | **Gällande bevis, efter D89.** Kodcommit `<k>` 09585fd, `<H>` b281b7a. Loggarna i `.scratch/1.5b/` från 2026-11-24 kl. 11:03:46–11:05:46 har alla `HEAD: b281b7a2a3e6a0684c17eb8ad6b76626ffdd7433`, `ÄNDRADE: 0` och `EXIT=<kod>` sist (i `k29` följd av `K29-FILER EXIT=0`). `k29-kontroll-prov-20261124T110346.log` (från roten): de tre raderna står på raden K29 ovan, alla med `K29-FILER EXIT=` lika med `VÄNTAT=`, och `EXIT=0`. `kod-oforandrad-20261124T110347.log`: `git diff --quiet 09585fdea59b9ff1f4aa0653840f9b08f94976f6 b281b7a2a3e6a0684c17eb8ad6b76626ffdd7433 -- web` och `EXIT=0`. K8–K11 och K29 står på sina rader ovan. `mutationer-20261124T110546.log`: `UNDANTAGSTABELL: 0 rader inklusive rubrik och avskiljare`, `DIFFBAS: 1e1c41409afa842f3269363f60359a9d30abbbed`, `K: 09585fdea59b9ff1f4aa0653840f9b08f94976f6`, diffen mot 09585fd med `EXIT=0`, `REGEL`-rader för regel 3 och 5, till R4–R12, R16, R19, R20 och R23, och `REGEL UTAN ID: 0`, utan undantag enligt "Undantag i 1.5b". Alla poster R1–R29 har `EXIT=1` (vitest), `EGEN TESTFIL …: ja` och `FALL "<fallsträng>": ja` (`^R[0-9]+ EXIT=1 FALLERADE` gav 29 träffar, och tillsammans med `EGEN TESTFIL .*: ja$` och `FALL ".*": ja$` 87, 3 × 29). Loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 29 AV 29` och `EXIT=0`. **Ersatt första omgång (10:17:10–10:20:16).** Kodcommit `<k>` och `<H>` 09585fd (`HEAD: 09585fdea59b9ff1f4aa0653840f9b08f94976f6` i alla loggar). `kod-oforandrad-20261124T101710.log`, `k8-20261124T101712.log`, `k9-20261124T101716.log`, `k10-20261124T101719.log`, `k11-20261124T101723.log`, `k8b-20261124T101744.log` och `k9b-20261124T101748.log` gav `EXIT=0`, och `mutationer-20261124T102016.log` gav `REGEL UTAN ID: 0`, `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 29 AV 29` och `EXIT=0`. Men `k29-20261124T101733.log` gav `K29-FILER EXIT=1` på ett helt täckt urval, eftersom den gamla kontrollen fällde `Branches     : 100% ( 0/0 )`. K29-kontrollen ändrades i D89 (villkor 3 i 5.1, "Antalet mätta filer"), och hela beviset kördes om med `k29_filer`, så att alla loggar har samma `HEAD`. Koden ändrades inte. Provet `k29-kontroll-prov-20261124T103931.log` (HEAD 5f85871) är ersatt av provet i den gällande omgången av samma skäl. |
-| - | Hero 1.12 (7.1, avsnitt 8, 5.1 "Beviset för UI-paketen" och "Bara i 1.12", D89-D91) | Kodcommit `<k>` 3ebdf6f, `<H>` 3ebdf6f. **Användarens godkännande av loopen:** `.scratch/1.12/loop-besked-20261124T140647.txt` har `DATUM: 2026-11-24 14:06:48 +0100`, `HEAD: 3ebdf6f4ab2e95bc6be64c1c4c5924c9a5f29954`, `PORT: 5199` och `SVAR: "De ser bra ut. bygg vidare."`. Före commit (2026-11-24 kl. 11:54:42–11:54:47, HEAD b56f6b8): `k18`, `k31-utan-kalla`, `k31-fel-fil` och `k31` (raden K31 ovan). Efter commit har loggarna i `.scratch/1.12/` från 2026-11-24 kl. 12:00:13–12:01:50 alla `HEAD: 3ebdf6f4ab2e95bc6be64c1c4c5924c9a5f29954`, `ÄNDRADE: 0` och `EXIT=<kod>` sist (i `k29` följd av `K29-FILER EXIT=0`). `kod-oforandrad-20261124T120013.log`: `git diff --quiet 3ebdf6f… 3ebdf6f… -- web` och `EXIT=0`. `css-gradient-20261124T120039.log`: en rad som börjar med `.from-overlay{--tw-gradient-from:var(--color-overlay);` och en med `.to-overlay-strong{--tw-gradient-to:var(--color-overlay-strong);`, och `EXIT=0`. K8–K11, K18, K21, K29 och K31 står på sina rader ovan. `media-sha-20261124T120125.log`: samma tre SHA256 som `k31`. `anvandarnamn-20261124T120130.log`: ingen utdata och `EXIT=0`. `mutationer-20261124T120150.log`: `DIFFBAS: 09585fdea59b9ff1f4aa0653840f9b08f94976f6`, `K: 3ebdf6f…`, diffen med `EXIT=0`, sex rader `REGEL 3 … -> INGEN KLASS (D91, …)` (`HERO_POSTER`, `REDUCED_MOTION_QUERY`, `HERO.title`, `HERO.lead`, `HERO.pauseLabel` och `HERO.playLabel`), H66 och H67 för leden i `??`, åtta rader `UNDANTAG` enligt "Undantag i 1.12" och `REGEL UTAN ID: 0`. Alla 67 poster har `EXIT=1`, `EGEN TESTFIL …: ja` och `FALL "<fallsträng>": ja` (67 träffar var), och loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 67 AV 67` och `EXIT=0`. Detektorn gav en regel 5-träff för `aria-hidden="true"` i `Hero.tsx` (-> H37), fast filen har två (video och gradient); H39 kördes ändå som post och fälldes. Ogiltiga loggar i samma katalog: de från 11:41–11:42 (`k18-20261124T114151.log` till `k31-20261124T114206.log`), som kördes före D91. |
+| - | Hero 1.12 (7.1, avsnitt 8, 5.1 "Beviset för UI-paketen" och "Bara i 1.12", D89-D91, D93) | **Första varvet, underkänt.** Granskningen av 3ebdf6f (2026-11-24) underkände 1.12 på den blockerande buggen med pausknappen (LARDOMAR 2026-11-24, P5, 1.12). Andra varvet (D93) har ännu inga loggar; utfallen förs in här när de finns. Utfallen från första varvet nedan gäller för mediefilerna (K18, K21, K31) och användarens godkännande av loopen. Kodcommit `<k>` 3ebdf6f, `<H>` 3ebdf6f. **Användarens godkännande av loopen:** `.scratch/1.12/loop-besked-20261124T140647.txt` har `DATUM: 2026-11-24 14:06:48 +0100`, `HEAD: 3ebdf6f4ab2e95bc6be64c1c4c5924c9a5f29954`, `PORT: 5199` och `SVAR: "De ser bra ut. bygg vidare."`. Före commit (2026-11-24 kl. 11:54:42–11:54:47, HEAD b56f6b8): `k18`, `k31-utan-kalla`, `k31-fel-fil` och `k31` (raden K31 ovan). Efter commit har loggarna i `.scratch/1.12/` från 2026-11-24 kl. 12:00:13–12:01:50 alla `HEAD: 3ebdf6f4ab2e95bc6be64c1c4c5924c9a5f29954`, `ÄNDRADE: 0` och `EXIT=<kod>` sist (i `k29` följd av `K29-FILER EXIT=0`). `kod-oforandrad-20261124T120013.log`: `git diff --quiet 3ebdf6f… 3ebdf6f… -- web` och `EXIT=0`. `css-gradient-20261124T120039.log`: en rad som börjar med `.from-overlay{--tw-gradient-from:var(--color-overlay);` och en med `.to-overlay-strong{--tw-gradient-to:var(--color-overlay-strong);`, och `EXIT=0`. K8–K11, K18, K21, K29 och K31 står på sina rader ovan. `media-sha-20261124T120125.log`: samma tre SHA256 som `k31`. `anvandarnamn-20261124T120130.log`: ingen utdata och `EXIT=0`. `mutationer-20261124T120150.log`: `DIFFBAS: 09585fdea59b9ff1f4aa0653840f9b08f94976f6`, `K: 3ebdf6f…`, diffen med `EXIT=0`, sex rader `REGEL 3 … -> INGEN KLASS (D91, …)` (`HERO_POSTER`, `REDUCED_MOTION_QUERY`, `HERO.title`, `HERO.lead`, `HERO.pauseLabel` och `HERO.playLabel`), H66 och H67 för leden i `??`, åtta rader `UNDANTAG` enligt "Undantag i 1.12" och `REGEL UTAN ID: 0`. Alla 67 poster har `EXIT=1`, `EGEN TESTFIL …: ja` och `FALL "<fallsträng>": ja` (67 träffar var), och loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 67 AV 67` och `EXIT=0`. Detektorn gav en regel 5-träff för `aria-hidden="true"` i `Hero.tsx` (-> H37), fast filen har två (video och gradient); H39 kördes ändå som post och fälldes. Ogiltiga loggar i samma katalog: de från 11:41–11:42 (`k18-20261124T114151.log` till `k31-20261124T114206.log`), som kördes före D91. |
 | - | Versionslåsningar | Kontrollerade av byggaren 2026-11-20 med `npm view` och provinstallation: ESLint 10 med `eslint-plugin-jsx-a11y` 6.10.2 gav ERESOLVE, EXIT=1 (D39); `typescript-eslint` 8.73.0 kräver TypeScript `>=4.8.4 <6.1.0` (D40). |
 | - | Docker | 2026-11-20 fanns Docker inte (koordinatorn). Användaren installerade Docker Desktop själv (A12). 2026-11-22 gav `docker --version` utdatan `Docker version 29.9.3, build 5457199` (byggarens körningar 17:02 och 17:20 +0100, blocket "K14-K17 efter D63"). |
 | - | `git remote -v` | Koordinatorn 2026-11-20: remote `origin` finns och pekar på ett tomt GitHub-repo (adressen står bara i `docs/decisions.md` F4). `gh` saknas. |
@@ -6087,9 +6238,10 @@ Kvar är förutsättningar som inte är öppna frågor:
 - D10: Input och Toast byggs (specen kräver dem) men har ingen anropare i Fas 1;
   det står i deras gränssnittsblock med skäl. (påverkat av lärdom: ja,
   LARDOMAR.md: "Sök efter anropare för varje publik medlem före överlämning.")
-- D11: "Testa demon" leder till `/demo`, en sida som ärligt säger att demon inte
-  är öppen än. Alla länkar ska gå till sidor som finns, och demon byggs i
-  Fas 3-4. (påverkat av lärdom: nej)
+- D11: Ersatt av D93 (A17, 2026-11-24). Ursprungligt beslut: "Testa demon"
+  leder till `/demo`, en sida som ärligt säger att demon inte är öppen än.
+  Alla länkar ska gå till sidor som finns, och demon byggs i Fas 3-4.
+  (påverkat av lärdom: nej)
 - D12: Lazy loading nedanför heron sker per sektion med `React.lazy`, men alla
   sektioner monteras senast när sidan laddat färdigt, så att tangentbord och
   skärmläsare når hela sidan. Bilder nedanför heron har `loading="lazy"`.
@@ -6983,6 +7135,9 @@ Kvar är förutsättningar som inte är öppna frågor:
     botten, `accent`/`inverse` bara i heron. Det stämmer med varje
     användning i avsnitt 7: hero 7.1 (`accent`, `inverse`, pausknappen
     `inverse`), prisplan 7.6 (`secondary`), demo och 404 7.9 (`primary`).
+    (Ändrat i D93: heron har `Logga in` i `accent`, sidhuvudet `Logga in` i
+    `secondary` eller `inverse`, prisplanen ingen knapp, och demosidan finns
+    inte.)
     Footern 7.8 har ingen Button. Bortvalt: en ny prop för bakgrunden. Den
     behövs inte för någon användning i Fas 1, och `cn()` kan inte slå ut
     en motstridig `outline-*` som anroparen skickar.
@@ -7315,7 +7470,7 @@ Kvar är förutsättningar som inte är öppna frågor:
     tillstånd … ska återställa korrekt", tillämpat på `vi.stubGlobal`.)
 - D87: 1.5b (router, `SiteHeader`, `LandingPage`, `/demo` och 404) specas
   fullt i förväg i 5.7, som 1.10 och 1.11 (D84, D85).
-  - **Routerna** `/`, `/demo` och `*`; `/demo` och `*` laddas med
+  - **Routerna** (`/demo` togs bort i D93) `/`, `/demo` och `*`; `/demo` och `*` laddas med
     `React.lazy` under en gemensam `Suspense` i en layoutroute. Routern
     skapas i `useState`, så att testerna kan välja sökväg med
     `history.pushState`. Bortvalt: route-egenskapen `lazy` i React Router,
@@ -7328,8 +7483,9 @@ Kvar är förutsättningar som inte är öppna frågor:
     `Link` till `/` med `aria-label="Grannbo, till startsidan"`. Ingen
     `<nav>`, eftersom specen (5.6) bara har logotypen och ett landmärke med
     en länk inte hjälper någon. Användaren bekräftade 2026-11-23 att
-    sidhuvudet bara har logotypen, ingen navigering. Tonerna är tabeller,
-    inte villkor.
+    sidhuvudet bara har logotypen, ingen navigering. (Ersatt 2026-11-24 av
+    A17 och D93: `Logga in` står till höger om logotypen; fortfarande
+    ingen navigering.) Tonerna är tabeller, inte villkor.
     Fokusringen följer botten (N3, N5).
   - **`/` använder `tone="onLight"` i 1.5b.** Med `onDark` skulle den vita
     logotypen ligga på `neutral-50` innan heron finns, alltså utan
@@ -7519,9 +7675,9 @@ Kvar är förutsättningar som inte är öppna frågor:
     någon kod använder den (bygg inte för framtiden); 3.1 är omskriven.
   - **Ikonerna:** `LoginIcon` (person), `ChoosePremiseIcon` (dörr) och
     `BookIcon` (kalender med bock), 28 px, ingen BankID-logotyp.
-  - **Autoplay i Hero** görs i 1.13, inte som en egen rättning: ändringen
-    är en effekt med två rader, den ligger på samma sida, och diffbasen
-    3ebdf6f gäller ändå. Effekten sätter attributet `muted` och anropar
+  - **Autoplay i Hero** gjordes först i 1.13 (ändrat i D93: flyttad till
+    1.12 andra varvet, liksom testen för fynden från 1.5b, och 1.13:s
+    diffbas blev andra varvets kodcommit). Effekten sätter attributet `muted` och anropar
     `play()` när läget är `video`. Videon visas fortfarande inte vid
     `prefers-reduced-motion: reduce` eller långsam anslutning (7.1, D90);
     det är en fråga till användaren om det ska ändras.
@@ -7542,9 +7698,72 @@ Kvar är förutsättningar som inte är öppna frågor:
     och `replace` för mål man redan är på väg till kräver egen
     navigationslogik i två komponenter. Ingen länk som byter sida läggs
     till i 1.13. Tas upp igen om appen får formulär eller fler sidor.
-  - **K29:** `N=8`, diffbas 3ebdf6f, loggar i `.scratch/1.13/`.
+  - **K29:** `N=8`, diffbas 3ebdf6f, loggar i `.scratch/1.13/` (ändrat i
+    D93: `N=7` utan `Hero.tsx`, diffbas andra varvets kodcommit, m = 42).
   - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-24 (P5, 1.5b, nästa
     uppgift) om lata gränser, `fallback`, `variant` och `<nav>`, om
     `k29_filer` och N = 1 och om dubbelklick (avfärdad med skäl ovan);
     "En gren som ingen indata når tas bort" (`requestIdleCallback`);
     "Bygg inte för framtiden" (`SECTION_IDS`).)
+- D93: 1.12 andra varvet. Användarens beslut A17 (2026-11-24), den
+  blockerande buggen i granskningen av 1.12 och granskningens fynd märkta
+  `nästa uppgift`. Ersätter D11.
+  - **Inaktiv `Logga in`:** `LoginButton` (7.1) är en `Button` med
+    `aria-disabled="true"`, `aria-describedby` till texten
+    `Inloggningen öppnar snart.` och ingen `onClick`. Bortvalt: `disabled`,
+    eftersom en sådan knapp inte kan få fokus, så tangentbords- och
+    skärmläsaranvändare får aldrig veta att den finns eller varför den inte
+    fungerar. Bortvalt: en toast vid klick (kräver `ToastProvider` i
+    `App.tsx` för en tillfällig knapp). Förklaringen syns under knappen i
+    heron och är `sr-only` i sidhuvudet. Samma komponent i båda, så att den
+    inte skrivs två gånger; i Fas 3 byts den mot en riktig länk.
+  - **Sidhuvudet:** logotypen till vänster och `Logga in` till höger
+    (`justify-between`), varianten följer tonen (`secondary` på ljus botten,
+    `inverse` på heron). Fortfarande ingen `<nav>` (D87).
+  - **`/demo` och `DemoPlaceholderPage`** tas bort med sin testfil och sin
+    `lazy`-import. `/demo` ger då `NotFoundPage` via `*`. `MessagePage`
+    blir kvar som skalet för 404; 1.19 lägger `SiteFooter` där.
+  - **Senare uppgifter:** 1.17 (prisplanen) får ingen knapp och ingen
+    länk; 1.18 (`logga-in` i Vanliga frågor) nämner inga demoknappar, och
+    om F10 besvaras med (a) skrivs svaret om innan 1.18; 1.19 lägger
+    footern på `/`, 404 och `/integritet`, inte `/demo`; 1.22 mäter 404 i
+    stället för `/demo`; 7.9 har bara integritetspolicyn och 404. Specens
+    demo-inloggning i Fas 3 (`PROMPT-grannbo.md` 4.2) ändras inte av A17
+    förrän F10 är besvarad; specfilen ändras inte av arkitekten (F8).
+  - **Pausknappen (blockerande):** `<video>`, `paused` och pausknappen
+    ligger i `HeroVideo`, som avmonteras med videon, så att tillståndet
+    alltid börjar om. Prövas med `pausknappen visar Spela upp när videon
+    monteras på nytt` och H73, som flyttar tillbaka tillståndet till
+    `Hero`. Bortvalt: att nollställa `paused` i en effekt när `mode`
+    byter (ett `setState` i en effekt, som `react-hooks` 7 varnar för).
+  - **Autoplay** flyttas hit från 1.13 (D92): effekten i `HeroVideo`
+    sätter attributet `muted` och anropar `play()` vid montering. Den
+    behöver inget villkor, eftersom `HeroVideo` bara monteras i läge
+    `video`. Granskaren visade att Chrome klarar sig utan, men användaren
+    vill att videon alltid rullar, och andra webbläsare kan kräva
+    attributet.
+  - **`matchMedia` i första tillståndet:** testet `useHeroMediaMode ger
+    aldrig video när reduce gäller från start` och H68.
+  - **Förladdningen** av postern i `index.html` blir kvar på alla routes,
+    en godtagen kostnad: 181 439 byte och en varning i konsolen på 404 och
+    `/integritet`, som besöks sällan, mot att startsidans LCP-bild hittas
+    innan JavaScript har laddats. Bortvalt: ett skript i `index.html` som
+    bara förladdar på `/` (en ny kodväg utanför React som inget test
+    kör).
+  - **Fynden från 1.5b** (lat 404, `fallback={null}`, `variant` på `Till
+    startsidan`, ingen `<nav>`) prövas här (H90–H93), eftersom `App.tsx`
+    och `SiteHeader.tsx` ändras här.
+  - **Paketering:** allt i 1.12 andra varvet, inte ett eget paket före
+    1.13. 1.12 är inte godkänd och måste ändå byggas om för buggen, och
+    A17 ändrar samma fil (`Hero.tsx`, knappraden) och samma tester. Två
+    paket hade gett två fulla bevis och två mutationslistor över samma
+    fil, med en diffbas mellan dem. Mediefilerna ändras inte, så K31 och
+    K21 körs inte om; `media-sha` visar att filerna är desamma.
+  - **Mutationer:** H1–H93 utan H17 och H18, m = 91, diffbas 09585fd,
+    `N=10`. Detektorn numrerar lika träffar (LARDOMAR 2026-11-24, P5,
+    1.12). 1.13 får m = 42, `N=7` och andra varvets kodcommit som diffbas.
+  - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-24 (P5, 1.12) om
+    pausknappen, `matchMedia` i första tillståndet, förladdningen och
+    detektorns numrering; 2026-11-24 (P5, 1.5b) om lata gränser, `fallback`,
+    `variant` och `<nav>`; 2026-11-20 "ersatta beslut ligger kvar",
+    tillämpat på D11, D87, 7.6, 7.7 och 7.9.)
