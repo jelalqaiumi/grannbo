@@ -5487,7 +5487,7 @@ och `Hero.tsx` ändras inte i 1.13.
 | id | Fråga | Svar |
 |----|-------|------|
 | `vad-ar-grannbo` | `Vad är Grannbo?` | `Grannbo är ett bokningssystem där boende i en bostadsrättsförening bokar gemensamma lokaler: tvättstuga, bastu och festlokal. Det är ett portfolioprojekt, och demoföreningen Brf Solgläntan är fiktiv.` |
-| `logga-in` | `Hur loggar jag in?` | `Med BankID. Inloggningen öppnar i en senare version av Grannbo.` |
+| `logga-in` | `Hur loggar jag in?` | `Med BankID. Inloggningen öppnar i en senare version av Grannbo, och då kan den som vill prova utan BankID logga in som boende eller som styrelse i demoföreningen.` |
 | `nasta-vecka` | `När kan jag boka nästa veckas pass i tvättstugan och bastun?` | `Tvättstuga och bastu bokas en vecka i taget, måndag till söndag. Bokningen för nästa vecka öppnar på söndagen innan veckan börjar, i demoföreningen söndag kl. 00:00. Styrelsen kan ändra veckodag och klockslag.` |
 | `samma-pass` | `Kan två boende boka samma pass?` | `Nej. Ett pass kan bara bokas en gång. Försöker två boka samma pass samtidigt lyckas bara den ena bokningen.` |
 | `per-lagenhet` | `Gäller kvoterna per person?` | `Nej, kvoter och regler gäller per lägenhet. I demoföreningen får varje lägenhet till exempel boka högst 2 tvättpass per vecka.` |
@@ -5497,8 +5497,14 @@ och `Hero.tsx` ändras inte i 1.13.
 | `appen` | `Finns det en app?` | `Ja, en mobilapp för boende med bokning, avbokning och push-notiser, till exempel en påminnelse 30 min innan passet.` |
 
 Varje svar bygger på specen (avsnitt 2, 3, 4, 5, 6). Tester: varje fråga och
-svar som litteral. Svaret på `logga-in` nämner inga demoknappar (A17, D93);
-blir F10 besvarad med (a) skrivs svaret om innan 1.18 byggs.
+svar som litteral. Svaret på `logga-in` (F10 besvarad med (a), 2026-11-24,
+D93) är ren text utan länk och utan knapp, eftersom landningssidan inte
+länkar till någon demo (A17).
+Inloggningen finns inte i Fas 1, så svaret säger att den öppnar senare och
+vad den då erbjuder; det är sant både nu och när 1.18 byggs. När
+inloggningen byggs i Fas 3 skrivs svaret om till nutid (BankID, och
+"Logga in som boende" eller "Logga in som styrelse" för den som vill prova)
+och testet ändras i samma uppgift.
 
 ### 7.8 Footer (1.19) - `SiteFooter`, `bg-primary-900`
 
@@ -5978,7 +5984,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.15 | Avsnitt 7.4. | `sections/ForBoard.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
 | 1.16 | Avsnitt 7.5. | `sections/MobileApp.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
 | 1.17 | Avsnitt 7.6 (innehållet enligt F6). Nivåerna har ingen knapp och ingen länk (A17, D93). | `sections/Pricing.tsx` (+ test) | `LazySection` (1.13), `Card`, `Badge` (1.10) |
-| 1.18 | Avsnitt 7.7. Svaret på `logga-in` nämner inga demoknappar (A17, D93); besvaras F10 med (a) skriver arkitekten om svaret innan 1.18 byggs. | `sections/Faq.tsx` (+ test) | `LazySection` (1.13), `Accordion` (1.11) |
+| 1.18 | Avsnitt 7.7. Svaret på `logga-in` nämner BankID och att demo-inloggningen (boende eller styrelse) kommer med inloggningen, utan länk (F10 besvarad med (a), A17, D93). | `sections/Faq.tsx` (+ test) | `LazySection` (1.13), `Accordion` (1.11) |
 | 1.19 | Avsnitt 7.8, 7.9 (raden enligt F1, A6). Sidan `/integritet` och dess route skapas här. `SiteFooter` läggs till på alla sidor: på `/` i `<LazySection id="sidfot">`, på 404 i `MessagePage` (5.7, D87), på `/integritet` direkt. `/demo` finns inte (A17, D93). | `components/layout/SiteFooter.tsx`, `features/legal/PrivacyPage.tsx` (+ tester) | `App.tsx` (1.5), `LandingPage`, `MessagePage`, `NotFoundPage` (1.5b), `SiteHeader` med `Logga in` (1.12 andra varvet), `LazySection` (1.13), `Logo` (1.8) |
 | 1.20 | Avsnitt 8 (`media-credits.md`: `## Media` och `## Typsnitt`), 4.3 (licensen). Klar när: varje mediafil under `web/public/media` har en rad under `## Media` och varje rad har en fil; varje `@fontsource-variable/*`-paket i `dependencies` i `web/package.json` har en rad under `## Typsnitt` med licensen `OFL-1.1` och varje rad har ett paket; båda kontrolleras av `media-credits.test.ts`. Commit gjord. | `docs/media-credits.md`, `tests/media-credits.test.ts` | mediefilerna (1.12, 1.14), typsnittspaketen i `web/package.json` (1.7) |
 | 1.21 | Avsnitt 7.10, 7.11, avsnitt 8 för `og-image.jpg`; skriptet och `media-files.test.ts` utökas med den, och `media-credits.md` får dess rad. K22. | `public/robots.txt`, `media-src/og-image.svg`, `public/media/og-image.jpg`, `tests/seo-meta.test.ts`, `tests/support/contentGuard.ts`, `tests/content-guard.test.ts` | `index.html` (1.5), `make-placeholders.mjs` (1.14), `media-files.test.ts` (1.12), `media-credits.md` (1.20), Playwright (1.8) |
@@ -7724,12 +7730,17 @@ Kvar är förutsättningar som inte är öppna frågor:
     `lazy`-import. `/demo` ger då `NotFoundPage` via `*`. `MessagePage`
     blir kvar som skalet för 404; 1.19 lägger `SiteFooter` där.
   - **Senare uppgifter:** 1.17 (prisplanen) får ingen knapp och ingen
-    länk; 1.18 (`logga-in` i Vanliga frågor) nämner inga demoknappar, och
-    om F10 besvaras med (a) skrivs svaret om innan 1.18; 1.19 lägger
+    länk; 1.18 (`logga-in` i Vanliga frågor) säger att inloggningen med
+    BankID öppnar senare och att den som vill prova utan BankID då kan
+    logga in som boende eller styrelse, som ren text utan länk (7.7);
+    1.19 lägger
     footern på `/`, 404 och `/integritet`, inte `/demo`; 1.22 mäter 404 i
     stället för `/demo`; 7.9 har bara integritetspolicyn och 404. Specens
-    demo-inloggning i Fas 3 (`PROMPT-grannbo.md` 4.2) ändras inte av A17
-    förrän F10 är besvarad; specfilen ändras inte av arkitekten (F8).
+    demo-inloggning i Fas 3 (`PROMPT-grannbo.md` 4.2) ändras inte av A17:
+    F10 besvarades 2026-11-24 med (a), "Behåll demoknapparna", så A17
+    gäller bara landningssidan. Specfilen ändras inte av arkitekten (F8).
+    (Ändrat 2026-11-24 efter F10. Tidigare: 1.18 nämnde inga
+    demoknappar förrän F10 var besvarad.)
   - **Pausknappen (blockerande):** `<video>`, `paused` och pausknappen
     ligger i `HeroVideo`, som avmonteras med videon, så att tillståndet
     alltid börjar om. Prövas med `pausknappen visar Spela upp när videon

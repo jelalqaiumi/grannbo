@@ -368,3 +368,9 @@ byggd kod, git-historik eller något som redan är publicerat.
   frågan är besvarad (`docs/ARKITEKTUR.md` 7.7, D93).
 - **Blockerade:** inget i Fas 1. Fas 3 och texten i 7.7 kan behöva ändras.
 - **Svårt att ändra i efterhand:** Nej.
+- **Besvarad 2026-11-24 (användarens beslut):** "Behåll demoknapparna",
+  alltså (a). A17 gäller bara landningssidan, som säger "Logga in" och inte
+  länkar till någon demo. Inloggningssidan i Fas 3 följer specen: BankID
+  plus "Logga in som boende" och "Logga in som styrelse". Svaret i Vanliga
+  frågor (`logga-in`, 1.18) nämner demo-inloggningen
+  (`docs/ARKITEKTUR.md` 7.7, D93).
