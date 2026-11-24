@@ -1,6 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { restoreConnection, stubMatchMedia } from '../../test/stubMatchMedia';
 import { LandingPage } from './LandingPage';
 
 function renderPage() {
@@ -11,21 +12,25 @@ function renderPage() {
   );
 }
 
-function classSet(element: Element): string[] {
-  return (element.getAttribute('class') ?? '').split(' ').sort();
-}
-
 describe('LandingPage', () => {
-  it('visar headern och en h1 Grannbo', () => {
-    renderPage();
-    expect(screen.getByRole('banner')).toBeInTheDocument();
-    expect(
-      screen.getByRole('heading', { level: 1, name: 'Grannbo' }),
-    ).toBeInTheDocument();
+  beforeEach(() => {
+    stubMatchMedia(false);
   });
 
-  it('har exakt en h1', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    restoreConnection();
+    vi.restoreAllMocks();
+  });
+
+  it('visar heron och exakt en h1', () => {
     renderPage();
+    expect(
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Boka föreningens lokaler utan krångel',
+      }),
+    ).toBeInTheDocument();
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
   });
 
@@ -34,18 +39,13 @@ describe('LandingPage', () => {
     expect(screen.getByRole('main').id).toBe('innehall');
   });
 
-  it('rubriken har sina klasser', () => {
+  it('heron ligger i main', () => {
     renderPage();
     expect(
-      classSet(screen.getByRole('heading', { level: 1, name: 'Grannbo' })),
-    ).toEqual([
-      'font-heading',
-      'font-semibold',
-      'px-4',
-      'py-16',
-      'text-4xl',
-      'text-center',
-    ]);
+      within(screen.getByRole('main')).getByRole('region', {
+        name: 'Boka föreningens lokaler utan krångel',
+      }),
+    ).toBeInTheDocument();
   });
 
   it('sätter sidans titel', () => {
@@ -56,8 +56,10 @@ describe('LandingPage', () => {
     );
   });
 
-  it('headern har tone onLight', () => {
+  it('headern har tone onDark', () => {
     renderPage();
-    expect(screen.getByRole('banner')).toHaveClass('bg-neutral-50');
+    const header = screen.getByRole('banner');
+    expect(header).toHaveClass('absolute');
+    expect(header).not.toHaveClass('bg-neutral-50');
   });
 });

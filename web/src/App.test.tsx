@@ -1,7 +1,8 @@
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
+import { stubMatchMedia } from './test/stubMatchMedia';
 
 function renderAt(path: string) {
   window.history.pushState({}, '', path);
@@ -9,14 +10,22 @@ function renderAt(path: string) {
 }
 
 describe('App', () => {
+  beforeEach(() => {
+    stubMatchMedia(false);
+  });
+
   afterEach(() => {
     window.history.pushState({}, '', '/');
+    vi.unstubAllGlobals();
   });
 
   it('/ renderar startsidan', async () => {
     renderAt('/');
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Grannbo' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Boka föreningens lokaler utan krångel',
+      }),
     ).toBeInTheDocument();
   });
 
@@ -57,7 +66,10 @@ describe('App', () => {
       await screen.findByRole('link', { name: 'Till startsidan' }),
     );
     expect(
-      await screen.findByRole('heading', { level: 1, name: 'Grannbo' }),
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Boka föreningens lokaler utan krångel',
+      }),
     ).toBeInTheDocument();
   });
 });
