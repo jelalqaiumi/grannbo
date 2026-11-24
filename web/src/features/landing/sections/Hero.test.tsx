@@ -172,6 +172,24 @@ describe('Hero', () => {
     );
   });
 
+  it('Logga in kommer före Se hur det fungerar', () => {
+    const order = () => {
+      const login = screen.getByRole('button', { name: 'Logga in' });
+      const link = screen.getByRole('link', { name: 'Se hur det fungerar' });
+      return (
+        login.compareDocumentPosition(link) & Node.DOCUMENT_POSITION_FOLLOWING
+      );
+    };
+    const video = renderHero();
+    expect(video.container.querySelector('video')).not.toBeNull();
+    expect(order()).toBeTruthy();
+    video.unmount();
+    stubMatchMedia(true);
+    const poster = renderHero();
+    expect(poster.container.querySelector('img')).not.toBeNull();
+    expect(order()).toBeTruthy();
+  });
+
   it('Se hur det fungerar pekar på #sa-fungerar-det', () => {
     renderHero();
     expect(
