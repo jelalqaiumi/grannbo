@@ -7,11 +7,6 @@ import {
 } from 'react-router';
 import { LandingPage } from './features/landing/LandingPage';
 
-const DemoPlaceholderPage = lazy(() =>
-  import('./features/demo/DemoPlaceholderPage').then((module) => ({
-    default: module.DemoPlaceholderPage,
-  })),
-);
 const NotFoundPage = lazy(() =>
   import('./features/errors/NotFoundPage').then((module) => ({
     default: module.NotFoundPage,
@@ -27,7 +22,6 @@ const routes: RouteObject[] = [
     ),
     children: [
       { path: '/', element: <LandingPage /> },
-      { path: '/demo', element: <DemoPlaceholderPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

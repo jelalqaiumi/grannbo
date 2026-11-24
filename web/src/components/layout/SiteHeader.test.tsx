@@ -4,7 +4,14 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { SiteHeader, type SiteHeaderTone } from './SiteHeader';
 
-const HEADER_BASE = ['flex', 'items-center', 'px-4', 'py-4', 'md:px-8'];
+const HEADER_BASE = [
+  'flex',
+  'items-center',
+  'justify-between',
+  'px-4',
+  'py-4',
+  'md:px-8',
+];
 const SKIP_LINK = [
   'sr-only',
   'focus:not-sr-only',
@@ -28,6 +35,40 @@ const LOGO_LINK_BASE = [
   'focus-visible:outline-offset-4',
 ];
 const LOGO_NAME = 'Grannbo, till startsidan';
+const BUTTON_BASE = [
+  'inline-flex',
+  'items-center',
+  'justify-center',
+  'gap-2',
+  'rounded-md',
+  'font-medium',
+  'focus-visible:outline-2',
+  'focus-visible:outline-offset-2',
+  'disabled:cursor-not-allowed',
+  'disabled:opacity-60',
+];
+const SM = ['h-9', 'px-3', 'text-sm'];
+const LOGIN_INACTIVE = [
+  'aria-disabled:pointer-events-none',
+  'aria-disabled:opacity-60',
+];
+const SECONDARY = [
+  'border-2',
+  'border-primary-900',
+  'bg-transparent',
+  'text-primary-900',
+  'outline-primary-900',
+  'not-disabled:hover:bg-primary-100',
+];
+const INVERSE = [
+  'border-2',
+  'border-white',
+  'bg-transparent',
+  'text-white',
+  'outline-white',
+  'not-disabled:hover:bg-white',
+  'not-disabled:hover:text-primary-900',
+];
 
 function renderHeader(tone: SiteHeaderTone) {
   return render(
@@ -109,5 +150,43 @@ describe('SiteHeader', () => {
     expect(document.activeElement).toBe(
       screen.getByRole('link', { name: LOGO_NAME }),
     );
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Logga in' }),
+    );
+  });
+
+  it('sidhuvudet har Logga in till höger om logotypen', () => {
+    renderHeader('onLight');
+    const logo = screen.getByRole('link', { name: LOGO_NAME });
+    const login = screen.getByRole('button', { name: 'Logga in' });
+    expect(
+      logo.compareDocumentPosition(login) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+    expect(screen.getByRole('banner')).toHaveClass('justify-between');
+  });
+
+  it('Logga in i sidhuvudet följer tonen', () => {
+    const { unmount } = renderHeader('onLight');
+    expect(classSet(screen.getByRole('button', { name: 'Logga in' }))).toEqual(
+      sorted([...BUTTON_BASE, ...SECONDARY, ...SM, ...LOGIN_INACTIVE]),
+    );
+    unmount();
+    renderHeader('onDark');
+    expect(classSet(screen.getByRole('button', { name: 'Logga in' }))).toEqual(
+      sorted([...BUTTON_BASE, ...INVERSE, ...SM, ...LOGIN_INACTIVE]),
+    );
+  });
+
+  it('förklaringen i sidhuvudet är dold', () => {
+    renderHeader('onDark');
+    expect(classSet(screen.getByText('Inloggningen öppnar snart.'))).toEqual([
+      'sr-only',
+    ]);
+  });
+
+  it('headern har ingen nav', () => {
+    renderHeader('onLight');
+    expect(screen.queryByRole('navigation')).toBeNull();
   });
 });

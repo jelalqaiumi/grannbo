@@ -47,6 +47,33 @@ describe('MessagePage', () => {
     ).toBe('/');
   });
 
+  it('Till startsidan har variant primary', () => {
+    renderPage();
+    expect(
+      classSet(screen.getByRole('link', { name: 'Till startsidan' })),
+    ).toEqual(
+      [
+        'inline-flex',
+        'items-center',
+        'justify-center',
+        'gap-2',
+        'rounded-md',
+        'font-medium',
+        'focus-visible:outline-2',
+        'focus-visible:outline-offset-2',
+        'disabled:cursor-not-allowed',
+        'disabled:opacity-60',
+        'bg-primary-900',
+        'text-white',
+        'outline-primary-900',
+        'not-disabled:hover:bg-primary-800',
+        'h-11',
+        'px-5',
+        'text-base',
+      ].sort(),
+    );
+  });
+
   it('main har id innehall', () => {
     renderPage();
     expect(screen.getByRole('main').id).toBe('innehall');

@@ -95,6 +95,18 @@ describe('useHeroMediaMode', () => {
     expect(result.current).toBe('poster');
   });
 
+  it('useHeroMediaMode ger aldrig video när reduce gäller från start', () => {
+    stubMatchMedia(true);
+    const seen: string[] = [];
+    renderHook(() => {
+      const mode = useHeroMediaMode();
+      seen.push(mode);
+      return mode;
+    });
+    expect(seen.length).toBeGreaterThan(0);
+    expect(seen.every((mode) => mode === 'poster')).toBe(true);
+  });
+
   it('useHeroMediaMode byter till poster när reduce slås på', () => {
     const stub = stubMatchMedia(false);
     const { result } = renderHook(() => useHeroMediaMode());

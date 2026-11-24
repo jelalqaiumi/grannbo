@@ -2,6 +2,8 @@ import type { JSX } from 'react';
 import { Link } from 'react-router';
 import { cn } from '../../lib/cn';
 import { Logo } from '../brand/Logo';
+import type { ButtonVariant } from '../ui';
+import { LoginButton } from './LoginButton';
 
 export type SiteHeaderTone = 'onLight' | 'onDark';
 
@@ -9,7 +11,7 @@ export interface SiteHeaderProps {
   tone: SiteHeaderTone;
 }
 
-const HEADER_BASE = 'flex items-center px-4 py-4 md:px-8';
+const HEADER_BASE = 'flex items-center justify-between px-4 py-4 md:px-8';
 const HEADER_TONE_CLASSES: Record<SiteHeaderTone, string> = {
   onLight: 'relative bg-neutral-50',
   onDark: 'absolute inset-x-0 top-0 z-10',
@@ -21,6 +23,10 @@ const LOGO_LINK_BASE =
 const LOGO_LINK_TONE_CLASSES: Record<SiteHeaderTone, string> = {
   onLight: 'outline-primary-900',
   onDark: 'outline-white',
+};
+const LOGIN_VARIANT: Record<SiteHeaderTone, ButtonVariant> = {
+  onLight: 'secondary',
+  onDark: 'inverse',
 };
 
 export function SiteHeader({ tone }: SiteHeaderProps): JSX.Element {
@@ -36,6 +42,7 @@ export function SiteHeader({ tone }: SiteHeaderProps): JSX.Element {
       >
         <Logo tone={tone} />
       </Link>
+      <LoginButton variant={LOGIN_VARIANT[tone]} size="sm" info="hidden" />
     </header>
   );
 }

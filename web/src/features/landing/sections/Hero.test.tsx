@@ -1,6 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 import {
   restoreConnection,
   stubConnection,
@@ -32,6 +40,10 @@ const ACCENT_LG = [
   'h-12',
   'px-6',
   'text-lg',
+];
+const LOGIN_INACTIVE = [
+  'aria-disabled:pointer-events-none',
+  'aria-disabled:opacity-60',
 ];
 const INVERSE = [
   'border-2',
@@ -92,15 +104,27 @@ function imgOf(container: HTMLElement): HTMLImageElement {
   return img;
 }
 
+const PAUSE_NAME = /^(Pausa bakgrundsvideon|Spela upp bakgrundsvideon)$/;
+
 function pauseButton(): HTMLElement {
-  return screen.getByRole('button', {
-    name: /^(Pausa bakgrundsvideon|Spela upp bakgrundsvideon)$/,
-  });
+  return screen.getByRole('button', { name: PAUSE_NAME });
+}
+
+function gradientOf(): Element {
+  const content = screen.getByRole('heading', { level: 1 }).parentElement;
+  const gradient = content?.previousElementSibling ?? null;
+  if (gradient === null) throw new Error('Ingen gradient renderades.');
+  return gradient;
 }
 
 describe('Hero', () => {
+  let play: MockInstance<HTMLMediaElement['play']>;
+
   beforeEach(() => {
     stubMatchMedia(false);
+    play = vi
+      .spyOn(HTMLMediaElement.prototype, 'play')
+      .mockResolvedValue(undefined);
   });
 
   afterEach(() => {
@@ -130,11 +154,20 @@ describe('Hero', () => {
     ).toBe('SECTION');
   });
 
-  it('Testa demon går till /demo', () => {
+  it('Logga in i heron är en inaktiv knapp', () => {
     renderHero();
-    expect(screen.getByRole('link', { name: 'Testa demon' })).toHaveAttribute(
-      'href',
-      '/demo',
+    expect(screen.getByRole('button', { name: 'Logga in' })).toHaveAttribute(
+      'aria-disabled',
+      'true',
+    );
+    expect(screen.queryByRole('link', { name: 'Testa demon' })).toBeNull();
+  });
+
+  it('förklaringen under Logga in syns i heron', () => {
+    renderHero();
+    expect(screen.getByText('Inloggningen öppnar snart.')).toHaveClass(
+      'text-sm',
+      'text-white',
     );
   });
 
@@ -147,8 +180,8 @@ describe('Hero', () => {
 
   it('knapparna har sina klasser', () => {
     renderHero();
-    expect(classSet(screen.getByRole('link', { name: 'Testa demon' }))).toEqual(
-      sorted(ACCENT_LG),
+    expect(classSet(screen.getByRole('button', { name: 'Logga in' }))).toEqual(
+      sorted([...ACCENT_LG, ...LOGIN_INACTIVE]),
     );
     expect(
       classSet(screen.getByRole('link', { name: 'Se hur det fungerar' })),
@@ -233,7 +266,7 @@ describe('Hero', () => {
   it('läge poster har ingen pausknapp', () => {
     stubMatchMedia(true);
     renderHero();
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: PAUSE_NAME })).toBeNull();
   });
 
   it('pausknappen visar Spela upp tills videon spelar', () => {
@@ -256,24 +289,24 @@ describe('Hero', () => {
   });
 
   it('Spela upp startar videon', () => {
-    const play = vi
-      .spyOn(HTMLMediaElement.prototype, 'play')
-      .mockResolvedValue(undefined);
     const pause = vi
       .spyOn(HTMLMediaElement.prototype, 'pause')
       .mockImplementation(() => undefined);
     renderHero();
+    play.mockClear();
     fireEvent.click(pauseButton());
     expect(play).toHaveBeenCalledTimes(1);
     expect(pause).not.toHaveBeenCalled();
   });
 
   it('om play avvisas fångas felet', () => {
+    renderHero();
     const rejected = Promise.reject(new Error('NotAllowedError'));
     const caught = vi.spyOn(rejected, 'catch');
-    vi.spyOn(HTMLMediaElement.prototype, 'play').mockReturnValue(rejected);
-    renderHero();
+    play.mockClear();
+    play.mockReturnValueOnce(rejected);
     fireEvent.click(pauseButton());
+    expect(play).toHaveBeenCalledTimes(1);
     expect(caught).toHaveBeenCalledTimes(1);
     expect(pauseButton()).toHaveAccessibleName('Spela upp bakgrundsvideon');
   });
@@ -289,6 +322,52 @@ describe('Hero', () => {
       'd',
       'M8 5v14M16 5v14',
     );
+  });
+
+  it('pausknappen visar Spela upp när videon monteras på nytt', () => {
+    const media = stubMatchMedia(false);
+    const { container } = renderHero();
+    fireEvent.play(videoOf(container));
+    expect(pauseButton()).toHaveAccessibleName('Pausa bakgrundsvideon');
+    act(() => media.setMatches(true));
+    expect(container.querySelector('video')).toBeNull();
+    act(() => media.setMatches(false));
+    expect(container.querySelector('video')).not.toBeNull();
+    expect(pauseButton()).toHaveAccessibleName('Spela upp bakgrundsvideon');
+  });
+
+  it('videon får attributet muted', () => {
+    const { container } = renderHero();
+    expect(videoOf(container).getAttribute('muted')).toBe('');
+  });
+
+  it('videon startas vid montering', () => {
+    renderHero();
+    expect(play).toHaveBeenCalledTimes(1);
+  });
+
+  it('läge poster startar ingen video', () => {
+    stubMatchMedia(true);
+    renderHero();
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  it('om play avvisas vid montering fångas felet', () => {
+    const rejected = Promise.reject(new Error('NotAllowedError'));
+    const caught = vi.spyOn(rejected, 'catch');
+    play.mockReturnValue(rejected);
+    renderHero();
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(caught).toHaveBeenCalledTimes(1);
+    expect(pauseButton()).toHaveAccessibleName('Spela upp bakgrundsvideon');
+  });
+
+  it('videon startas när reduce slås av', () => {
+    const media = stubMatchMedia(true);
+    renderHero();
+    expect(play).not.toHaveBeenCalled();
+    act(() => media.setMatches(false));
+    expect(play).toHaveBeenCalledTimes(1);
   });
 
   it('sektionen har sina klasser', () => {
@@ -314,10 +393,8 @@ describe('Hero', () => {
   });
 
   it('gradienten har sina klasser', () => {
-    const { container } = renderHero();
-    const gradient = videoOf(container).nextElementSibling;
-    if (gradient === null) throw new Error('Ingen gradient renderades.');
-    expect(classSet(gradient)).toEqual([
+    renderHero();
+    expect(classSet(gradientOf())).toEqual([
       '-z-10',
       'absolute',
       'bg-linear-to-b',
@@ -328,11 +405,8 @@ describe('Hero', () => {
   });
 
   it('gradienten har aria-hidden', () => {
-    const { container } = renderHero();
-    expect(videoOf(container).nextElementSibling).toHaveAttribute(
-      'aria-hidden',
-      'true',
-    );
+    renderHero();
+    expect(gradientOf()).toHaveAttribute('aria-hidden', 'true');
   });
 
   it('innehållet har sina klasser', () => {
@@ -375,10 +449,13 @@ describe('Hero', () => {
 
   it('knappraden har sina klasser', () => {
     renderHero();
-    const row = screen.getByRole('link', { name: 'Testa demon' }).parentElement;
+    const row = screen.getByRole('link', {
+      name: 'Se hur det fungerar',
+    }).parentElement;
     if (row === null) throw new Error('Länken saknar förälder.');
     expect(
-      screen.getByRole('link', { name: 'Se hur det fungerar' }).parentElement,
+      screen.getByRole('button', { name: 'Logga in' }).parentElement
+        ?.parentElement,
     ).toBe(row);
     expect(classSet(row)).toEqual(['flex', 'flex-wrap', 'gap-4', 'mt-10']);
   });

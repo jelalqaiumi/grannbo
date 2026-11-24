@@ -15,6 +15,7 @@ function renderPage() {
 describe('LandingPage', () => {
   beforeEach(() => {
     stubMatchMedia(false);
+    vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined);
   });
 
   afterEach(() => {

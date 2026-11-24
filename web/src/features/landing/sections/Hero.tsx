@@ -1,6 +1,7 @@
-import { useRef, useState, type JSX } from 'react';
+import { useEffect, useRef, useState, type JSX } from 'react';
 import { PauseIcon } from '../../../components/icons/PauseIcon';
 import { PlayIcon } from '../../../components/icons/PlayIcon';
+import { LoginButton } from '../../../components/layout/LoginButton';
 import { Button, ButtonLink } from '../../../components/ui';
 import { HERO } from '../content';
 import { useHeroMediaMode } from '../heroMedia';
@@ -18,10 +19,15 @@ const HERO_LEAD = 'mt-6 max-w-2xl text-lg text-white md:text-xl';
 const HERO_ACTIONS = 'mt-10 flex flex-wrap gap-4';
 const HERO_PAUSE = 'absolute right-4 bottom-4 md:right-8 md:bottom-8';
 
-export function Hero(): JSX.Element {
-  const mode = useHeroMediaMode();
+function HeroVideo(): JSX.Element {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [paused, setPaused] = useState(true);
+
+  useEffect(() => {
+    const video = videoRef.current!;
+    video.setAttribute('muted', '');
+    void video.play().catch(() => undefined);
+  }, []);
 
   function togglePlayback(): void {
     const video = videoRef.current!;
@@ -33,25 +39,43 @@ export function Hero(): JSX.Element {
   }
 
   return (
+    <>
+      <video
+        ref={videoRef}
+        className={HERO_MEDIA}
+        autoPlay
+        muted
+        loop
+        playsInline
+        preload="auto"
+        poster={HERO_POSTER}
+        aria-hidden="true"
+        tabIndex={-1}
+        onPlay={() => setPaused(false)}
+        onPause={() => setPaused(true)}
+      >
+        <source src="/media/hero-drone.webm" type="video/webm" />
+        <source src="/media/hero-drone.mp4" type="video/mp4" />
+      </video>
+      <Button
+        variant="inverse"
+        size="sm"
+        className={HERO_PAUSE}
+        icon={paused ? <PlayIcon /> : <PauseIcon />}
+        onClick={togglePlayback}
+      >
+        {paused ? HERO.playLabel : HERO.pauseLabel}
+      </Button>
+    </>
+  );
+}
+
+export function Hero(): JSX.Element {
+  const mode = useHeroMediaMode();
+  return (
     <section aria-labelledby="hero-rubrik" className={HERO_SECTION}>
       {mode === 'video' ? (
-        <video
-          ref={videoRef}
-          className={HERO_MEDIA}
-          autoPlay
-          muted
-          loop
-          playsInline
-          preload="auto"
-          poster={HERO_POSTER}
-          aria-hidden="true"
-          tabIndex={-1}
-          onPlay={() => setPaused(false)}
-          onPause={() => setPaused(true)}
-        >
-          <source src="/media/hero-drone.webm" type="video/webm" />
-          <source src="/media/hero-drone.mp4" type="video/mp4" />
-        </video>
+        <HeroVideo />
       ) : (
         <img
           className={HERO_MEDIA}
@@ -69,25 +93,12 @@ export function Hero(): JSX.Element {
         </h1>
         <p className={HERO_LEAD}>{HERO.lead}</p>
         <div className={HERO_ACTIONS}>
-          <ButtonLink to={HERO.primaryCta.to} variant="accent" size="lg">
-            {HERO.primaryCta.label}
-          </ButtonLink>
+          <LoginButton variant="accent" size="lg" info="visible" />
           <ButtonLink href={HERO.secondaryCta.href} variant="inverse" size="lg">
             {HERO.secondaryCta.label}
           </ButtonLink>
         </div>
       </div>
-      {mode === 'video' ? (
-        <Button
-          variant="inverse"
-          size="sm"
-          className={HERO_PAUSE}
-          icon={paused ? <PlayIcon /> : <PauseIcon />}
-          onClick={togglePlayback}
-        >
-          {paused ? HERO.playLabel : HERO.pauseLabel}
-        </Button>
-      ) : null}
     </section>
   );
 }
