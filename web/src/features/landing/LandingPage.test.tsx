@@ -13,6 +13,18 @@ function renderPage() {
   );
 }
 
+// React.lazy sparar den laddade sektionen i LandingPage-modulen. Testen som kräver
+// att Så fungerar det inte har laddats än importerar därför en ny LandingPage-modul.
+async function renderFreshPage() {
+  vi.resetModules();
+  const { LandingPage: FreshLandingPage } = await import('./LandingPage');
+  return render(
+    <MemoryRouter initialEntries={['/']}>
+      <FreshLandingPage />
+    </MemoryRouter>,
+  );
+}
+
 describe('LandingPage', () => {
   beforeEach(() => {
     stubMatchMedia(false);
@@ -86,5 +98,47 @@ describe('LandingPage', () => {
     const header = screen.getByRole('banner');
     expect(header).toHaveClass('absolute');
     expect(header).not.toHaveClass('bg-neutral-50');
+  });
+
+  it('Så fungerar det laddas via LazySection', async () => {
+    await renderFreshPage();
+    expect(
+      screen.queryByRole('heading', { level: 2, name: 'Så fungerar det' }),
+    ).toBeNull();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Så fungerar det' }),
+    ).toBeInTheDocument();
+  });
+
+  it('reservytan för Så fungerar det har min-h-[40rem]', async () => {
+    await renderFreshPage();
+    const skeleton =
+      document.getElementById('sa-fungerar-det')?.firstElementChild;
+    expect(skeleton).toHaveClass('min-h-[40rem]');
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Så fungerar det' }),
+    ).toBeInTheDocument();
+  });
+
+  it('Se hur det fungerar pekar på ett element som finns', () => {
+    renderPage();
+    expect(document.getElementById('sa-fungerar-det')).not.toBeNull();
+    expect(
+      screen.getByRole('link', { name: 'Se hur det fungerar' }),
+    ).toHaveAttribute('href', '#sa-fungerar-det');
+  });
+
+  it('sektionen ligger efter heron i main', async () => {
+    renderPage();
+    const main = screen.getByRole('main');
+    const hero = within(main).getByRole('region', {
+      name: 'Boka föreningens lokaler utan krångel',
+    });
+    const section = await within(main).findByRole('region', {
+      name: 'Så fungerar det',
+    });
+    expect(
+      hero.compareDocumentPosition(section) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
   });
 });

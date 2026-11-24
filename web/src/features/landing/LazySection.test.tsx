@@ -1,0 +1,221 @@
+import { act, render, screen } from '@testing-library/react';
+import { lazy, type JSX } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { LazySection } from './LazySection';
+
+class StubIntersectionObserver {
+  readonly callback: IntersectionObserverCallback;
+  readonly options: IntersectionObserverInit | undefined;
+  readonly observed: Element[] = [];
+  readonly observe = vi.fn((element: Element) => {
+    this.observed.push(element);
+  });
+  readonly disconnect = vi.fn();
+
+  constructor(
+    callback: IntersectionObserverCallback,
+    options?: IntersectionObserverInit,
+  ) {
+    this.callback = callback;
+    this.options = options;
+    observers.push(this);
+  }
+}
+
+let observers: StubIntersectionObserver[] = [];
+
+const SKELETON_CLASSES = [
+  'bg-primary-100',
+  'motion-safe:animate-pulse',
+  'rounded-lg',
+  'mx-auto',
+  'w-full',
+  'max-w-content',
+  'min-h-[40rem]',
+].sort();
+
+function testSection() {
+  return lazy(() =>
+    Promise.resolve({ default: (): JSX.Element => <h2>Testsektion</h2> }),
+  );
+}
+
+function neverLoadingSection() {
+  return lazy(
+    () => new Promise<{ default: () => JSX.Element }>(() => undefined),
+  );
+}
+
+function renderSection(component = testSection()) {
+  const result = render(
+    <LazySection
+      id="sa-fungerar-det"
+      component={component}
+      minHeightClass="min-h-[40rem]"
+    />,
+  );
+  const wrapper = result.container.firstElementChild;
+  if (wrapper === null) throw new Error('Inget omslag renderades.');
+  return { ...result, wrapper };
+}
+
+function classSet(element: Element): string[] {
+  return (element.getAttribute('class') ?? '').split(' ').sort();
+}
+
+async function advance(ms: number): Promise<void> {
+  await act(async () => {
+    await vi.advanceTimersByTimeAsync(ms);
+  });
+}
+
+function mounted(): boolean {
+  return screen.queryByRole('heading', { name: 'Testsektion' }) !== null;
+}
+
+function intersect(isIntersecting: boolean): void {
+  const observer = observers[0];
+  act(() => {
+    observer.callback(
+      [{ isIntersecting } as IntersectionObserverEntry],
+      observer as unknown as IntersectionObserver,
+    );
+  });
+}
+
+describe('LazySection', () => {
+  beforeEach(() => {
+    observers = [];
+    vi.useFakeTimers();
+    vi.stubGlobal('IntersectionObserver', StubIntersectionObserver);
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    Reflect.deleteProperty(document, 'readyState');
+    window.history.pushState({}, '', '/');
+  });
+
+  it('omslaget har id och scroll-mt-4 från början', () => {
+    const { wrapper } = renderSection();
+    expect(wrapper.id).toBe('sa-fungerar-det');
+    expect(classSet(wrapper)).toEqual(['scroll-mt-4']);
+  });
+
+  it('visar Skeleton och aria-busy innan sektionen syns', () => {
+    const { wrapper } = renderSection();
+    expect(wrapper).toHaveAttribute('aria-busy', 'true');
+    const skeleton = wrapper.firstElementChild;
+    if (skeleton === null) throw new Error('Ingen Skeleton renderades.');
+    expect(classSet(skeleton)).toEqual(SKELETON_CLASSES);
+    expect(mounted()).toBe(false);
+  });
+
+  it('Skeleton har sina klasser', () => {
+    const { wrapper } = renderSection();
+    const skeleton = wrapper.firstElementChild;
+    if (skeleton === null) throw new Error('Ingen Skeleton renderades.');
+    expect(classSet(skeleton)).toEqual(SKELETON_CLASSES);
+  });
+
+  it('observerar omslaget med rootMargin 400px 0px', () => {
+    const { wrapper } = renderSection();
+    expect(observers).toHaveLength(1);
+    expect(observers[0].options).toEqual({ rootMargin: '400px 0px' });
+    expect(observers[0].observe).toHaveBeenCalledTimes(1);
+    expect(observers[0].observed).toEqual([wrapper]);
+  });
+
+  it('monteras när IntersectionObserver ser omslaget', async () => {
+    renderSection();
+    intersect(true);
+    await advance(0);
+    expect(mounted()).toBe(true);
+  });
+
+  it('monteras inte när omslaget inte syns', async () => {
+    renderSection();
+    intersect(false);
+    await advance(0);
+    expect(mounted()).toBe(false);
+  });
+
+  it('monteras 200 ms efter load', async () => {
+    expect(document.readyState).toBe('complete');
+    renderSection();
+    await advance(199);
+    expect(mounted()).toBe(false);
+    await advance(1);
+    expect(mounted()).toBe(true);
+  });
+
+  it('väntar på load när sidan laddar', async () => {
+    Object.defineProperty(document, 'readyState', {
+      value: 'loading',
+      configurable: true,
+    });
+    renderSection();
+    await advance(1000);
+    expect(mounted()).toBe(false);
+    act(() => {
+      window.dispatchEvent(new Event('load'));
+    });
+    await advance(199);
+    expect(mounted()).toBe(false);
+    await advance(1);
+    expect(mounted()).toBe(true);
+  });
+
+  it('monteras direkt när adressen har ett ankare', async () => {
+    window.history.pushState({}, '', '/#x');
+    renderSection();
+    await advance(0);
+    expect(mounted()).toBe(true);
+    expect(observers).toHaveLength(0);
+  });
+
+  it('monteras direkt utan IntersectionObserver', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    renderSection();
+    await advance(0);
+    expect(mounted()).toBe(true);
+  });
+
+  it('visar Skeleton medan komponenten laddas', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    const { wrapper } = renderSection(neverLoadingSection());
+    await advance(0);
+    const skeleton = wrapper.firstElementChild;
+    if (skeleton === null) throw new Error('Ingen Skeleton renderades.');
+    expect(classSet(skeleton)).toEqual(SKELETON_CLASSES);
+    expect(wrapper).toHaveAttribute('aria-busy', 'true');
+  });
+
+  it('aria-busy försvinner när sektionen laddat', async () => {
+    vi.stubGlobal('IntersectionObserver', undefined);
+    const { wrapper } = renderSection();
+    expect(wrapper).toHaveAttribute('aria-busy', 'true');
+    await advance(0);
+    expect(mounted()).toBe(true);
+    expect(wrapper).not.toHaveAttribute('aria-busy');
+  });
+
+  it('städar vid avmontering', () => {
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+    const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+    const removeListenerSpy = vi.spyOn(window, 'removeEventListener');
+    const { unmount } = renderSection();
+    const call = setTimeoutSpy.mock.calls.findIndex(([, ms]) => ms === 200);
+    expect(call).toBeGreaterThanOrEqual(0);
+    const timer = setTimeoutSpy.mock.results[call].value as unknown;
+    unmount();
+    expect(observers[0].disconnect).toHaveBeenCalledTimes(1);
+    expect(removeListenerSpy).toHaveBeenCalledWith(
+      'load',
+      expect.any(Function),
+    );
+    expect(clearTimeoutSpy).toHaveBeenCalledWith(timer);
+  });
+});

@@ -5,3 +5,37 @@ export const HERO = {
   pauseLabel: 'Pausa bakgrundsvideon',
   playLabel: 'Spela upp bakgrundsvideon',
 } as const;
+
+export type SectionId =
+  | 'sa-fungerar-det'
+  | 'lokalerna'
+  | 'for-styrelsen'
+  | 'mobilappen'
+  | 'prisplan'
+  | 'vanliga-fragor';
+
+export interface Step {
+  title: string;
+  text: string;
+  icon: 'bankid-login' | 'choose-premise' | 'book';
+}
+
+export const HOW_IT_WORKS_TITLE = 'Så fungerar det';
+
+export const STEPS: readonly Step[] = [
+  {
+    title: 'Logga in med BankID',
+    text: 'Du identifierar dig med BankID och kopplas till din lägenhet.',
+    icon: 'bankid-login',
+  },
+  {
+    title: 'Välj lokal',
+    text: 'Tvättstuga, bastu eller festlokal. Du ser direkt vilka pass som är lediga.',
+    icon: 'choose-premise',
+  },
+  {
+    title: 'Boka',
+    text: 'Välj ett pass och bekräfta. Bryter bokningen mot en regel får du veta varför.',
+    icon: 'book',
+  },
+];
