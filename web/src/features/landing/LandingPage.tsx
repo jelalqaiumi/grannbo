@@ -1,4 +1,4 @@
-import { lazy, type JSX } from 'react';
+import { lazy, useEffect, type JSX } from 'react';
 import { SiteHeader } from '../../components/layout/SiteHeader';
 import { useDocumentTitle } from '../../lib/useDocumentTitle';
 import { LazySection } from './LazySection';
@@ -12,6 +12,9 @@ const HowItWorks = lazy(() =>
 
 export function LandingPage(): JSX.Element {
   useDocumentTitle('Grannbo: boka tvättstuga, bastu och festlokal');
+  useEffect(() => {
+    document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
+  }, []);
   return (
     <>
       <SiteHeader tone="onDark" />
