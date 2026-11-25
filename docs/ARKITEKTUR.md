@@ -79,6 +79,7 @@ Faserna 2-6 får egna avsnitt först när de planeras.
 │  │     ├─ og-image.jpg
 │  │     └─ premises/            laundry|sauna|party-room - 480|800|1200 . avif|webp|jpg
 │  ├─ media-src/               Källor för egenproducerade platshållare (SVG). Serveras inte
+│  │  └─ premises/             laundry.svg, sauna.svg, party-room.svg (1.14, avsnitt 8, D101)
 │  ├─ scripts/
 │  │  ├─ lighthouse.mjs        Kör Lighthouse mot produktionsbygget (1.23)
 │  │  └─ media/
@@ -118,7 +119,8 @@ Faserna 2-6 får egna avsnitt först när de planeras.
 │     │  ├─ brand/Logo.tsx     Logotypen som SVG (1.8)
 │     │  ├─ brand/Logo.test.tsx  Renderingstest för Logo (1.8, jsdom)
 │     │  ├─ icons/             Egenritade ikoner som TSX (steg, chevron, stäng, paus, spela), en fil och en *.test.tsx per ikon; ChevronDownIcon.tsx och CloseIcon.tsx i 1.11 (6.8, D85), PauseIcon.tsx och PlayIcon.tsx i 1.12 (7.1, D90)
-│     │  ├─ media/ResponsiveImage.tsx   <picture> med AVIF/WebP/JPEG och srcset
+│     │  ├─ media/ResponsiveImage.tsx   <picture> med AVIF/WebP/JPEG och srcset (1.14, 6.9, D101)
+│     │  ├─ media/ResponsiveImage.test.tsx  (1.14)
 │     │  └─ layout/
 │     │     ├─ SiteHeader.tsx  Logotyp + hoppa-till-innehåll-länk (1.5b, 5.7)
 │     │     ├─ MessagePage.tsx Skalet för 404 (1.5b, 5.7, D87; /demo togs bort i 1.12 andra varvet, D93)
@@ -279,10 +281,11 @@ export interface NotificationExample { // alla fält obligatoriska
 ```
 
 `content.ts` exporterar konstanterna `HERO`, `HOW_IT_WORKS_TITLE`, `STEPS`,
-`PREMISES`, `FOR_BOARD`, `MOBILE_APP`, `PRICING`, `FAQ`, `FOOTER` och
+`PREMISES_TITLE`, `PREMISES`, `FOR_BOARD`, `MOBILE_APP`, `PRICING`, `FAQ`, `FOOTER` och
 `PRIVACY`. Varje konstant läggs till av den uppgift som först använder den,
 och formen står i uppgiftens avsnitt i 7 (`HERO` i 7.1, `HOW_IT_WORKS_TITLE`
-och `STEPS` i 7.2, D90, D92). `SECTION_IDS` läggs till först när någon kod
+och `STEPS` i 7.2, `PREMISES_TITLE` och `PREMISES` i 7.3, D90, D92,
+D101). `SECTION_IDS` läggs till först när någon kod
 använder den (D92). Sektionskomponenterna hämtar all synlig text härifrån. Texterna står
 ordagrant i avsnitt 7. Testerna skriver de förväntade texterna som litteraler i
 testfilen och importerar dem **inte** från `content.ts` (annars testar testet
@@ -1697,8 +1700,9 @@ och färgjämförelsen och SHA256 i 4.5 ("Utfall i 1.8"), och resten i avsnitt
 
 **Beviset för UI-paketen 1.9, 1.10 och 1.11 (D79).** Gäller varje uppgift
 som skapar komponenter i avsnitt 6, och dessutom 1.5b (5.7, D87), 1.12
-(7.1, D90) och 1.13 (6.9, 7.2, D92). `<U>` är uppgiftens nummer (`1.9`,
-`1.10`, `1.11`, `1.5b`, `1.12`, `1.13`). Inga mätningar i webbläsare och inga negativa prov utöver
+(7.1, D90), 1.13 (6.9, 7.2, D92) och 1.14 (6.9, 7.3, avsnitt 8, D101).
+`<U>` är uppgiftens nummer (`1.9`, `1.10`, `1.11`, `1.5b`, `1.12`, `1.13`,
+`1.14`). Inga mätningar i webbläsare och inga negativa prov utöver
 mutationerna. Allt körs i Git Bash.
 
 - Loggar: `logrun` från "Beviset för 1.8, tredje varvet" med samma
@@ -1769,6 +1773,14 @@ mutationerna. Allt körs i Git Bash.
     Diffbasen för mutationerna är 1.12:s sista kodcommit, den
     från 1.12 tredje varvet (D95; 3ebdf6f var första varvets och 0595c9e
     andra varvets).
+  - 1.14: `src/components/media/ResponsiveImage.tsx`,
+    `src/features/landing/sections/Premises.tsx`,
+    `src/features/landing/content.ts` och
+    `src/features/landing/LandingPage.tsx`, alltså `N=4` (D101).
+    `make-placeholders.mjs` prövas av K22, `k22-utan-kalla` och
+    `media-files.test.ts` (regeln ovan om `.mjs`), och SVG-källorna av
+    `media-files.test.ts`. Diffbasen för mutationerna är 1.13:s sista
+    kodcommit 36dc8cb1f50994a2fe051e4b56306aad3878e00a (andra varvet, D99).
 - Mutationer: i en kopia av `web/` under `.scratch/<U>/`, en i taget mot en
   ren kopia, med skriptet `.scratch/<U>/mutate.mjs`. Alla punkter under
   "Krav på skriptet och loggen" i "Mutationerna i 1.8" gäller, med de här
@@ -2083,6 +2095,51 @@ mutationerna. Allt körs i Git Bash.
   `ankare`, `k11`, `k29`, `k29-n1`, `k29-kontroll-prov`, `k8b`, `k9b`,
   `detektor-prov`, `d-id`, `d-id-fore` och `mutationer` med samma
   `HEAD`, och `ankare-fore` i kopian.
+
+  Bara i 1.14 (D101). `U=1.14`:
+
+  | Id | Katalog | Kommando | Krav |
+  |----|---------|----------|------|
+  | `k18` | `web/` | K18 (avsnitt 12) | utdatan har en rad med `libaom-av1`, en med `libwebp ` och en med ` mjpeg `; EXIT=0 |
+  | `k18-muxer` | `web/` | `timeout 60 node -e "require('child_process').spawnSync(require('ffmpeg-static'),['-hide_banner','-muxers'],{stdio:'inherit'})"` | en rad som börjar med ` E avif`; EXIT=0 |
+  | `k22` | `web/` | K22 följt av `&& sha256sum public/media/premises/*` | de 27 raderna i avsnitt 8 ("Platshållarna i 1.14") i den ordningen, varje `<byte>` ≤ 153600, och 27 rader från `sha256sum`; EXIT=0 |
+  | `k22-utan-kalla` | `.scratch/1.14/neg/web/` | `rm media-src/premises/sauna.svg && timeout 120 npm run media:placeholders; e=$?; git status --porcelain -- public/media; exit $e` | raden `Hittar ingen källa: media-src/premises/sauna.svg.`, ingen rad från `git status`, och EXIT=1 |
+  | `media-sha` | `web/` | `sha256sum public/media/premises/*` | samma 27 summor som i `k22`; EXIT=0 |
+  | `oforandrade` | roten | `git diff --quiet 36dc8cb1f50994a2fe051e4b56306aad3878e00a <k> -- web/src/App.tsx web/src/components/layout web/src/components/ui web/src/features/landing/sections/Hero.tsx web/src/features/landing/sections/HowItWorks.tsx web/src/features/landing/LazySection.tsx web/src/features/landing/heroMedia.ts web/index.html web/scripts/media/make-hero.mjs web/src/styles web/public/media/hero-drone.webm web/public/media/hero-drone.mp4 web/public/media/hero-poster.jpg` | EXIT=0 |
+  | `ankare` | `web/` | `timeout 180 node ../.scratch/1.14/ankare.mjs`, efter `k10` | en rad `FALL <namn> … ok` för de fem fallen i 1.13 och för `ny-flik-lokalerna`; sista raden `FEL: 0`; EXIT=0 |
+  | `anvandarnamn` | roten | samma kommando som i "Bara i 1.12" | EXIT=0 |
+  | `detektor-prov` | roten | `PROBE=1 timeout 120 node .scratch/1.14/mutate.mjs --regel` | en rad som slutar med `-> SAKNAR ID` och raden `REGEL UTAN ID: 1`; EXIT=0 |
+  | `d-id` | roten | `node .scratch/d-id-jamforelse.mjs 1.14` | `BARA I PLAN: -` och `BARA I ARKITEKTUR: -`; EXIT=0 |
+
+  `.scratch/1.14/ankare.mjs` är en kopia av `.scratch/1.13/ankare.mjs`
+  med ett fall till, sist: `ny-flik-lokalerna`, adressen `/#lokalerna`.
+  Skriptet väntar i varje fall dessutom på rubriken `Lokalerna` (h2),
+  och i det nya fallet mäts `<top>` och `<m>` på `#lokalerna` i stället
+  för `#sa-fungerar-det`; kraven är desamma som för `ny-flik`. Fallet
+  prövar att `#lokalerna` står kvar vid ankaret när `Så fungerar det`
+  ovanför har bytt `Skeleton` (`min-h-[40rem]`) mot den riktiga
+  sektionen. Ger det `fel`, lämnas 1.14 tillbaka till arkitekten med
+  loggen; ingen höjd och ingen tolerans ändras på egen hand.
+  `ankare-fore` körs inte i 1.14, eftersom 1.13 visade att skriptet
+  hittar felet.
+
+  `k22-utan-kalla` är det medvetet trasiga provet av skriptet (LARDOMAR,
+  "Ett test som startar en process … körs en gång medvetet trasigt"):
+  kopian skapas från roten med
+  `git worktree add --detach .scratch/1.14/neg <k>`, följt av `npm ci` i
+  `.scratch/1.14/neg/web`, och tas bort med
+  `git worktree remove --force .scratch/1.14/neg` när loggen är skriven.
+  Loggen har `HEAD: <k>` och `ÄNDRADE: 0`, eftersom rubrikraderna skrivs
+  innan kommandot tar bort SVG:n. Att `git status` inte ger någon rad
+  visar att ingen bild skrevs innan felet.
+
+  Ordningen: `k18`, `k18-muxer` och `k22` körs före commit, eftersom
+  `k22` skapar bilderna. De tre är undantagna från kravet på samma `HEAD`
+  och `ÄNDRADE: 0`, som `k31` i 1.12. Efter commit körs `kod-oforandrad`,
+  `oforandrade`, `k8`, `k9`, `k10`, `ankare`, `k11`, `k29`, `k8b`, `k9b`,
+  `media-sha`, `anvandarnamn`, `detektor-prov`, `d-id` och `mutationer`
+  med samma `HEAD`, och `k22-utan-kalla` i kopian. Datorn hålls vaken under
+  `mutationer` (D100).
 
   Bara i 1.12 (D90). Utfallen från båda varven 2026-11-24 står i avsnitt
   12, "Hero 1.12".
@@ -2825,6 +2882,83 @@ Regel 2, 4, 6, 7 och 8 ger inga träffar i 1.13. `STEP_ICONS[step.icon]`
 eftersom namnet inte står i `className` eller `cn` (D91). D99 lägger inte
 till något undantag; `UNDANTAGSTABELL: 3 undantag` gäller också andra
 varvet.
+
+**Mutationerna i 1.14 (D79, D82, D83, D85, D91, D98, D101).** Skriptet är
+`.scratch/1.14/mutate.mjs`, en kopia av 1.13:s skript med listan nedan
+och diffbasen 1.13:s sista kodcommit
+36dc8cb1f50994a2fe051e4b56306aad3878e00a. Reglerna från D98 gäller
+(alla namn definierade, post utan nummer gäller `#1`, självtestet
+`PROBE=1`). Diffens filer är K29-urvalet för 1.14. Testnamnen står i 6.9
+och 7.3, "Testerna i 1.14". Regel 3 pekar ut klasserna i 7.3 (D101);
+övriga konstanter får sin första klass borttagen. Står ankaret på flera
+rader efter Prettier, matchar skriptets ankare filens text, och
+beskrivningen nedan avgör vilken förekomst som avses.
+
+| Id | Fil | Mutation (regel) | Körs med | Fall |
+|----|-----|------------------|----------|------|
+| P1 | `ResponsiveImage.tsx` | `type="image/avif"` -> `type="image/webp"` (extra) | vitest | `första source är avif med srcset för varje bredd` |
+| P2 | `ResponsiveImage.tsx` | `type="image/webp"` -> `type="image/avif"` (extra) | vitest | `andra source är webp med srcset för varje bredd` |
+| P3 | `ResponsiveImage.tsx` | `srcSet(basePath, widths, 'avif')` -> `srcSet(basePath, widths, 'webp')` (extra) | vitest | `första source är avif med srcset för varje bredd` |
+| P4 | `ResponsiveImage.tsx` | `srcSet(basePath, widths, 'jpg')` -> `srcSet(basePath, widths, 'webp')` (extra) | vitest | `img har jpg som src och srcset` |
+| P5 | `ResponsiveImage.tsx` | `` ${w}w` `` -> `` ` `` i `srcSet` (bredden tas bort ur varje post, extra) | vitest | `första source är avif med srcset för varje bredd` |
+| P6 | `ResponsiveImage.tsx` | `.join(', ')` -> `.join(',')` (extra) | vitest | `första source är avif med srcset för varje bredd` |
+| P7 | `ResponsiveImage.tsx` | `-800.jpg` -> `-480.jpg` (extra) | vitest | `img har jpg som src och srcset` |
+| P8 | `ResponsiveImage.tsx` | `loading="lazy"` tas bort (extra) | vitest | `img laddas lat och avkodas asynkront` |
+| P9 | `ResponsiveImage.tsx` | `decoding="async"` tas bort (extra) | vitest | `img laddas lat och avkodas asynkront` |
+| P10 | `ResponsiveImage.tsx` | `sizes={sizes}` på avif-`<source>` tas bort (extra) | vitest | `första source är avif med srcset för varje bredd` |
+| P11 | `ResponsiveImage.tsx` | `sizes={sizes}` på webp-`<source>` tas bort (extra) | vitest | `andra source är webp med srcset för varje bredd` |
+| P12 | `ResponsiveImage.tsx` | `sizes={sizes}` på `<img>` tas bort (extra) | vitest | `img har alt, sizes, width och height` |
+| P13 | `ResponsiveImage.tsx` | `width={width}` tas bort (extra) | vitest | `img har alt, sizes, width och height` |
+| P14 | `ResponsiveImage.tsx` | `height={height}` tas bort (extra) | vitest | `img har alt, sizes, width och height` |
+| P15 | `ResponsiveImage.tsx` | `alt={alt}` -> `alt=""` (extra) | vitest | `img har alt, sizes, width och height` |
+| P16 | `ResponsiveImage.tsx` | `className={className}` tas bort (extra) | vitest | `className hamnar på img` |
+| P17 | `ResponsiveImage.tsx` | avif- och webp-`<source>` byter plats (extra) | vitest | `första source är avif med srcset för varje bredd` |
+| P18 | `ResponsiveImage.tsx` | `<img …/>` flyttas före de två `<source>` (extra) | vitest | `två källor och en img i picture i den ordningen` |
+| P19 | `ResponsiveImage.tsx` | `className={className}` -> `className={className ?? ''}` (extra) | vitest | `utan className har img ingen class` |
+| P20 | `Premises.tsx` | `mx-auto ` tas bort ur `LOCAL_SECTION` (3) | vitest | `sektionen har sina klasser` |
+| P21 | `Premises.tsx` | ` text-primary-900` tas bort ur `LOCAL_TITLE` (3, D101) | vitest | `rubriken har sina klasser` |
+| P22 | `Premises.tsx` | `mt-10 ` tas bort ur `LOCAL_LIST` (3) | vitest | `listan har sina klasser` |
+| P23 | `Premises.tsx` | ` overflow-hidden` tas bort ur `LOCAL_CARD` (3, D101) | vitest | `korten har sina klasser` |
+| P24 | `Premises.tsx` | `aspect-[3/2] ` tas bort ur `LOCAL_IMAGE` (3) | vitest | `bilderna har sina klasser` |
+| P25 | `Premises.tsx` | `'flex flex-col gap-4 p-5'` -> `'flex-col gap-4 p-5'` (3) | vitest | `kortens innehåll har sina klasser` |
+| P26 | `Premises.tsx` | ` text-primary-900` tas bort ur `LOCAL_NAME` (3, D101) | vitest | `kortnamnen har sina klasser` |
+| P27 | `Premises.tsx` | `'flex flex-col gap-3'` -> `'flex-col gap-3'` (3) | vitest | `regellistorna har sina klasser` |
+| P28 | `Premises.tsx` | ` text-primary-900` tas bort ur `LOCAL_LABEL` (3, D101) | vitest | `regelnamnen har sina klasser` |
+| P29 | `Premises.tsx` | `'text-neutral-600'` -> `''` i `LOCAL_VALUE` (3, D101) | vitest | `regelvärdena har sina klasser` |
+| P30 | `Premises.tsx` | `aria-labelledby="lokalerna-rubrik"` tas bort (5) | vitest | `sektionen heter som rubriken` |
+| P31 | `Premises.tsx` | `id="lokalerna-rubrik"` tas bort (5) | vitest | `sektionen heter som rubriken` |
+| P32 | `Premises.tsx` | `as="li"` -> `as="div"` (extra) | vitest | `tre kort i en lista i rätt ordning` |
+| P33 | `Premises.tsx` | `padding="none"` -> `padding="md"` (extra) | vitest | `korten har sina klasser` |
+| P34 | `Premises.tsx` | `<ul` -> `<ol` och `</ul>` -> `</ol>` (extra) | vitest | `tre kort i en lista i rätt ordning` |
+| P35 | `Premises.tsx` | `<dt className={LOCAL_LABEL}>` -> `<p className={LOCAL_LABEL}>` och `</dt>` -> `</p>` (extra) | vitest | `reglerna för Tvättstuga` |
+| P36 | `Premises.tsx` | `[480, 800, 1200] as const` -> `[480, 800] as const` (extra) | vitest | `bildernas srcset har 480, 800 och 1200 för varje format` |
+| P37 | `Premises.tsx` | `LOCAL_SIZES`:s sträng -> `'100vw'` (extra) | vitest | `bilden har sizes, width och height` |
+| P38 | `Premises.tsx` | `width={1200}` -> `width={800}` (extra) | vitest | `bilden har sizes, width och height` |
+| P39 | `Premises.tsx` | `height={800}` -> `height={534}` (extra) | vitest | `bilden har sizes, width och height` |
+| P40 | `Premises.tsx` | `alt={premise.imageAlt}` -> `alt={premise.name}` (extra) | vitest | `varje kort har sin bild` |
+| P41 | `Premises.tsx` | `basePath={premise.imageBasePath}` -> `basePath="/media/premises/laundry"` (extra) | vitest | `varje kort har sin bild` |
+| P42 | `Premises.tsx` | `<h3` -> `<h4` och `</h3>` -> `</h4>` (extra) | vitest | `tre kort i en lista i rätt ordning` |
+| P43 | `Premises.tsx` | `{rule.value}` -> `{rule.label}` (extra) | vitest | `reglerna för Tvättstuga` |
+| P44 | `content.ts` | `'Lokalerna'` -> `'Lokaler'` (extra) | vitest | `PREMISES_TITLE är Lokalerna` |
+| P45 | `content.ts` | `'Senast 2 h innan'` -> `'Senast 1 h innan'` (extra) | vitest | `PREMISES har värdena i 7.3` |
+| P46 | `LandingPage.tsx` | raden med `<LazySection id="lokalerna" …/>` tas bort (extra) | vitest | `Lokalerna laddas via LazySection` |
+| P47 | `LandingPage.tsx` | `id="lokalerna"` -> `id="prisplan"` (5) | vitest | `reservytan för Lokalerna har min-h-[60rem]` |
+| P48 | `LandingPage.tsx` | `minHeightClass="min-h-[60rem]"` -> `minHeightClass="min-h-0"` (extra) | vitest | `reservytan för Lokalerna har min-h-[60rem]` |
+| P49 | `LandingPage.tsx` | raderna med `<LazySection id="sa-fungerar-det" … />` och `<LazySection id="lokalerna" … />` byter plats (extra) | vitest | `Lokalerna ligger efter Så fungerar det i main` |
+| P50 | `LandingPage.tsx` | konstanten `Premises` med `lazy(…)` ersätts med `import { Premises } from './sections/Premises';` (extra) | vitest | `Lokalerna laddas via LazySection` |
+
+`m` för 1.14 är antalet rader i tabellen, alltså m = 50 (≤ 119, D82).
+Ingen post har `tsc`. P50 ger ett typfel (`Premises` är ingen
+`LazyExoticComponent`), men körs med vitest, som inte typkontrollerar,
+så att testet och inte typen fäller den.
+
+Undantag i 1.14 (D101): inga. Regel 1, 2, 4, 6, 7, 8 och 9 ger inga
+träffar: ingen av filerna har villkor, standardvärden,
+`buttonClassName`, `{...rest}`, `ui/index.ts` eller `??`. `LOCAL_WIDTHS`,
+`LOCAL_SIZES`, `PREMISES_TITLE` och fälten i `PREMISES` ger
+`INGEN KLASS (D91)`. `className={className}` i `ResponsiveImage.tsx` är en
+prop och ingen klasssträng. Ger detektorn ändå en träff som listan inte
+täcker, lämnas den till arkitekten.
 
 **Kontrollen av skripten i 1.5** (arbetskatalog `web/`, Git Bash):
 - K26 `format` körs, och därefter ger K9 `format:check` EXIT=0.
@@ -4821,6 +4955,77 @@ Renderar `<picture>` med `<source type="image/avif" srcSet=…>`,
 `<source type="image/webp" srcSet=…>` och `<img src="<basePath>-800.jpg" srcSet=… sizes width height alt loading="lazy" decoding="async">`.
 Används bara nedanför heron.
 
+**`web/src/components/media/ResponsiveImage.tsx`** (1.14, D101), ordagrant
+utom radbrytningar och indrag (gränssnittet ovan står ordagrant direkt
+efter importen):
+
+```tsx
+import type { JSX } from 'react';
+
+// gränssnittet ResponsiveImageProps ovan
+
+function srcSet(basePath: string, widths: readonly number[], ext: string): string {
+  return widths.map((w) => `${basePath}-${w}.${ext} ${w}w`).join(', ');
+}
+
+export function ResponsiveImage({
+  basePath,
+  widths,
+  alt,
+  sizes,
+  width,
+  height,
+  className,
+}: ResponsiveImageProps): JSX.Element {
+  return (
+    <picture>
+      <source type="image/avif" srcSet={srcSet(basePath, widths, 'avif')} sizes={sizes} />
+      <source type="image/webp" srcSet={srcSet(basePath, widths, 'webp')} sizes={sizes} />
+      <img
+        src={`${basePath}-800.jpg`}
+        srcSet={srcSet(basePath, widths, 'jpg')}
+        sizes={sizes}
+        width={width}
+        height={height}
+        alt={alt}
+        loading="lazy"
+        decoding="async"
+        className={className}
+      />
+    </picture>
+  );
+}
+```
+
+- `sizes` står på båda `<source>` och på `<img>`, eftersom webbläsaren
+  läser `sizes` från den `<source>` den väljer, inte från `<img>`.
+- `className` hamnar på `<img>`; `<picture>` har inga klasser. Utan
+  `className` har `<img>` inget `class`-attribut.
+- `src` är alltid `<basePath>-800.jpg`. Alla anropare i Fas 1 skickar
+  `widths` `[480, 800, 1200]`; ingen kontroll av `widths` (ingen
+  anropare kan nå en sådan gren).
+- `srcSet` exporteras inte och har inget villkor.
+- Tester i `ResponsiveImage.test.tsx` (1.14), namnen ordagrant. Alla
+  renderar `<ResponsiveImage basePath="/media/premises/laundry" widths={[480, 800, 1200]} alt="Testbild" sizes="50vw" width={1200} height={800} className="w-full" />`
+  om inget annat sägs, och jämför med literaler:
+  - `första source är avif med srcset för varje bredd`: `type`
+    `image/avif`, `srcset`
+    `/media/premises/laundry-480.avif 480w, /media/premises/laundry-800.avif 800w, /media/premises/laundry-1200.avif 1200w`
+    och `sizes` `50vw`;
+  - `andra source är webp med srcset för varje bredd`: samma för `webp`;
+  - `img har jpg som src och srcset`: `src`
+    `/media/premises/laundry-800.jpg` och `srcset` med `jpg` som ovan;
+  - `img har alt, sizes, width och height`: `getByRole('img', { name: 'Testbild' })`,
+    `sizes` `50vw`, `width` `1200` och `height` `800`;
+  - `img laddas lat och avkodas asynkront`: `loading` `lazy` och
+    `decoding` `async`;
+  - `className hamnar på img`: `img` har klassmängden `['w-full']`, och
+    `<picture>` har inget `class`-attribut;
+  - `utan className har img ingen class`: utan `className`-prop har `img`
+    inget `class`-attribut;
+  - `två källor och en img i picture i den ordningen`: barnens
+    `tagName` är `['SOURCE', 'SOURCE', 'IMG']`.
+
 **`web/src/features/landing/LazySection.tsx`** (1.13, D92), ordagrant
 utom radbrytningar och indrag:
 
@@ -5787,8 +5992,208 @@ och `Hero.tsx` ändras inte i 1.13.
 - `imageAlt` för platshållarna (se avsnitt 8): `Illustration av tvättstugan`,
   `Illustration av bastun`, `Illustration av festlokalen`. Byts när riktiga
   foton finns.
-- Tester: varje värde ovan som litteral med escapes; varje `<img>` har icke-tomt
-  `alt`, `srcset` och `loading="lazy"`; båda `<source>`-typerna finns.
+- Tester: se "Testerna i 1.14" nedan (D101).
+
+Från D101 är filerna nedan facit för 1.14, ordagrant utom radbrytningar
+och indrag. Gemensamt som i 7.1 och 7.2: klasserna ordagrant, klasslistor
+som mängder (`split(' ').sort()`) mot literaler i testfilen, och
+testnamnen innehåller fallsträngarna i "Mutationerna i 1.14" (5.1).
+`ResponsiveImage.tsx` står i 6.9.
+
+**`content.ts`** får, efter `STEPS`, typerna `PremiseId`, `PremiseRule` och
+`Premise` ordagrant från 3.1 (utan kommentarerna) och:
+
+```ts
+export const PREMISES_TITLE = 'Lokalerna';
+
+export const PREMISES: readonly Premise[] = [
+  {
+    id: 'laundry',
+    name: 'Tvättstuga',
+    imageBasePath: '/media/premises/laundry',
+    imageAlt: 'Illustration av tvättstugan',
+    rules: [
+      { label: 'Pass', value: 'Fasta: 07–10, 10–13, 13–16, 16–19, 19–22' },
+      { label: 'Kvot', value: 'Max 2 pass/vecka per lägenhet' },
+      { label: 'Bokningsfönster', value: 'Veckovis. Bokningen för nästa vecka öppnar på söndagen.' },
+      { label: 'Avbokning', value: 'Senast 1 h innan' },
+      { label: 'Special', value: 'Bokat pass gäller hela passet, inget släpps automatiskt' },
+    ],
+  },
+  {
+    id: 'sauna',
+    name: 'Bastu',
+    imageBasePath: '/media/premises/sauna',
+    imageAlt: 'Illustration av bastun',
+    rules: [
+      { label: 'Pass', value: '1 h, 16–22' },
+      { label: 'Kvot', value: 'Max 1/dag, 3/vecka' },
+      { label: 'Bokningsfönster', value: 'Veckovis. Bokningen för nästa vecka öppnar på söndagen.' },
+      { label: 'Avbokning', value: 'Senast 2 h innan' },
+      { label: 'Special', value: 'Pass märkta Dam / Herr / Gemensamt' },
+    ],
+  },
+  {
+    id: 'party-room',
+    name: 'Festlokal',
+    imageBasePath: '/media/premises/party-room',
+    imageAlt: 'Illustration av festlokalen',
+    rules: [
+      { label: 'Pass', value: 'Heldag eller kväll (till 01:00)' },
+      { label: 'Kvot', value: 'Max 1 per månad' },
+      { label: 'Bokningsfönster', value: 'Högst 3 mån fram, minst 7 dagar innan' },
+      { label: 'Avbokning', value: 'Senast 14 dagar innan' },
+      { label: 'Special', value: 'Kräver godkännande av styrelsen; städkontroll efteråt' },
+    ],
+  },
+];
+```
+
+`–` står som escape i källan och i testet (LARDOMAR, "Osynliga
+tecken"; tankstrecket syns, men samma regel ger en stavning att söka på).
+
+**`web/src/features/landing/sections/Premises.tsx`**:
+
+```tsx
+import type { JSX } from 'react';
+import { ResponsiveImage } from '../../../components/media/ResponsiveImage';
+import { Card } from '../../../components/ui';
+import { PREMISES, PREMISES_TITLE } from '../content';
+
+const LOCAL_WIDTHS = [480, 800, 1200] as const;
+const LOCAL_SIZES = '(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw';
+const LOCAL_SECTION = 'mx-auto max-w-content px-4 py-16 md:px-8 md:py-24';
+const LOCAL_TITLE = 'font-heading text-3xl font-semibold text-primary-900 md:text-4xl';
+const LOCAL_LIST = 'mt-10 grid gap-8 md:grid-cols-2 lg:grid-cols-3';
+const LOCAL_CARD = 'flex flex-col overflow-hidden';
+const LOCAL_IMAGE = 'aspect-[3/2] w-full object-cover';
+const LOCAL_BODY = 'flex flex-col gap-4 p-5';
+const LOCAL_NAME = 'font-heading text-xl font-semibold text-primary-900';
+const LOCAL_RULES = 'flex flex-col gap-3';
+const LOCAL_LABEL = 'text-sm font-medium text-primary-900';
+const LOCAL_VALUE = 'text-neutral-600';
+
+export function Premises(): JSX.Element {
+  return (
+    <section aria-labelledby="lokalerna-rubrik" className={LOCAL_SECTION}>
+      <h2 id="lokalerna-rubrik" className={LOCAL_TITLE}>
+        {PREMISES_TITLE}
+      </h2>
+      <ul className={LOCAL_LIST}>
+        {PREMISES.map((premise) => (
+          <Card key={premise.id} as="li" padding="none" className={LOCAL_CARD}>
+            <ResponsiveImage
+              basePath={premise.imageBasePath}
+              widths={LOCAL_WIDTHS}
+              alt={premise.imageAlt}
+              sizes={LOCAL_SIZES}
+              width={1200}
+              height={800}
+              className={LOCAL_IMAGE}
+            />
+            <div className={LOCAL_BODY}>
+              <h3 className={LOCAL_NAME}>{premise.name}</h3>
+              <dl className={LOCAL_RULES}>
+                {premise.rules.map((rule) => (
+                  <div key={rule.label}>
+                    <dt className={LOCAL_LABEL}>{rule.label}</dt>
+                    <dd className={LOCAL_VALUE}>{rule.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </div>
+          </Card>
+        ))}
+      </ul>
+    </section>
+  );
+}
+```
+
+- Kontrast: rubriken T1 (`primary-900` på `neutral-50`), kortnamnen och
+  regelnamnen T2 (`primary-900` på `white`), regelvärdena T4
+  (`neutral-600` på `white`). Bilderna är illustrationer med `alt` och
+  bär ingen text.
+- `overflow-hidden` på kortet håller bilden inom kortets rundade hörn.
+  `sizes` följer rutnätet: en kolumn under `md`, två under `lg`, tre från
+  `lg`.
+- `<div>` runt varje `<dt>`/`<dd>`-par är tillåtet i HTML och ger ett par
+  per rad.
+- Regel 3 pekar ut `text-primary-900` i `LOCAL_TITLE`, `LOCAL_NAME` och
+  `LOCAL_LABEL`, `text-neutral-600` i `LOCAL_VALUE` och `overflow-hidden`
+  i `LOCAL_CARD` (D101). `LOCAL_WIDTHS` och `LOCAL_SIZES` används inte som
+  klasser och ger ingen regel 3-träff (D91).
+
+**`LandingPage.tsx`** efter 1.14: som i 7.2 (efter D99), med två
+ändringar och i övrigt oförändrad:
+
+```tsx
+const Premises = lazy(() =>
+  import('./sections/Premises').then((module) => ({ default: module.Premises })),
+);
+//   står direkt efter konstanten HowItWorks
+//   i <main>, direkt efter <LazySection id="sa-fungerar-det" … />:
+<LazySection id="lokalerna" component={Premises} minHeightClass="min-h-[60rem]" />
+```
+
+`min-h-[60rem]` är en uppskattning av tre kort på en smal skärm och
+justeras i 1.22, som `min-h-[40rem]` i 7.2.
+
+**Filer som 1.14 inte ändrar:** `App.tsx`, `SiteHeader.tsx`,
+`MessagePage.tsx`, `LoginButton.tsx`, `Hero.tsx`, `HowItWorks.tsx`,
+`LazySection.tsx`, `heroMedia.ts`, `components/ui/*` (också `Card.tsx`
+och `ui/index.ts`), `index.html`, `make-hero.mjs`, `tokens.css`,
+`index.css` och hero-filerna under `public/media/`. Kontrolleras med
+`git diff --quiet 36dc8cb <k> -- <filerna>` (loggen `oforandrade` i
+5.1, "Bara i 1.14").
+
+**Testerna i 1.14 (D101), namnen ordagrant**
+
+`content.test.ts` (utökas): `PREMISES har värdena i 7.3` (`toEqual` mot
+hela listan som literal, med `–`) och `PREMISES_TITLE är Lokalerna`.
+
+`ResponsiveImage.test.tsx`: testen i 6.9.
+
+`Premises.test.tsx` (renderar `<Premises />` utan router):
+- `rubriken är h2 Lokalerna`;
+- `sektionen heter som rubriken` (`getByRole('region', { name: 'Lokalerna' })`);
+- `tre kort i en lista i rätt ordning` (listan är `UL`, tre `listitem`
+  med `tagName` `LI`, och h3-texterna `Tvättstuga`, `Bastu`, `Festlokal`
+  i ordning med `getAllByRole('heading', { level: 3 })`);
+- `reglerna för Tvättstuga`, `reglerna för Bastu` och `reglerna för
+  Festlokal` (kortets `dl` finns, och paren
+  `[dt.textContent, dd.textContent]` ur `dl > div` är hela listan som
+  literal, med etiketterna i ordningen Pass, Kvot, Bokningsfönster,
+  Avbokning, Special);
+- `varje kort har sin bild` (i kortens ordning: `alt` är
+  `Illustration av tvättstugan`, `Illustration av bastun`,
+  `Illustration av festlokalen`, och `src` är
+  `/media/premises/<id>-800.jpg` för `laundry`, `sauna`, `party-room`);
+- `bildernas srcset har 480, 800 och 1200 för varje format` (för första
+  kortet: `srcset` på avif-, webp- och jpg-källan som literaler, som i 6.9);
+- `bilden har sizes, width och height` (varje `img`: `sizes`
+  `(min-width: 1024px) 33vw, (min-width: 768px) 50vw, 100vw`, `width`
+  `1200`, `height` `800`);
+- `sektionen har sina klasser`, `rubriken har sina klasser`, `listan har
+  sina klasser`, `korten har sina klasser` (mängden
+  `rounded-lg border border-neutral-300 bg-white flex flex-col overflow-hidden`),
+  `bilderna har sina klasser`, `kortens innehåll har sina klasser`,
+  `kortnamnen har sina klasser`, `regellistorna har sina klasser`,
+  `regelnamnen har sina klasser` och `regelvärdena har sina klasser`
+  (varje gång för alla tre korten).
+
+`LandingPage.test.tsx` (utökas):
+- `Lokalerna laddas via LazySection` (med `renderFreshPage`: direkt efter
+  `render` finns ingen h2 `Lokalerna`; `findByRole` hittar den);
+- `reservytan för Lokalerna har min-h-[60rem]` (med `renderFreshPage`,
+  direkt efter `render`: `document.getElementById('lokalerna')?.firstElementChild`
+  har klassen);
+- `Lokalerna ligger efter Så fungerar det i main` (`compareDocumentPosition`
+  mellan regionerna `Så fungerar det` och `Lokalerna`, båda hittade med
+  `findByRole` inom `main`).
+
+`tests/media-files.test.ts` (utökas): testen i avsnitt 8, "Lokalbilderna i
+`media-files.test.ts`".
 
 ### 7.4 För styrelsen (1.15) - `id="for-styrelsen"`
 
@@ -6016,7 +6421,7 @@ tre hero-filerna ovan. Ett nytt undantag kräver ett nytt beslut av användaren.
 | `hero-drone.webm` | Användarens video, konverterad enligt "Hero-videon" nedan | VP9, 1920×1080, 30 fps, 10-20 s, inget ljudspår, ≤ 5 242 880 byte |
 | `hero-drone.mp4` | Samma | H.264, `yuv420p`, `+faststart`, 1920×1080, 30 fps, 10-20 s, inget ljudspår, ≤ 5 242 880 byte |
 | `hero-poster.jpg` | Första bildrutan i den färdiga `hero-drone.mp4` | JPEG, 1920×1080, ≤ 204 800 byte |
-| `premises/<id>-<w>.<ext>` för id `laundry`, `sauna`, `party-room`, w `480`, `800`, `1200`, ext `avif`, `webp`, `jpg` | Enkel illustration av lokalen (tvättmaskin, bastulave, festbord) i tokenfärger, förhållande 3:2 | ≤ 153 600 byte per fil |
+| `premises/<id>-<w>.<ext>` för id `laundry`, `sauna`, `party-room`, w `480`, `800`, `1200`, ext `avif`, `webp`, `jpg` | Enkel illustration av lokalen (tvättmaskin, bastulave, festbord) i tokenfärger, förhållande 3:2, från `web/media-src/premises/<id>.svg` | Måtten 480×320, 800×534 och 1200×800 px (534 i stället för 533,3, så att alla mått är jämna, D101); AVIF, WebP respektive JPEG; ≤ 153 600 byte per fil |
 | `og-image.jpg` | Logotyp och h1-texten på `neutral-50` | JPEG, 1200×630, ≤ 307 200 byte |
 
 **Hero-videon, skriptet** `web/scripts/media/make-hero.mjs`, körs med
@@ -6116,6 +6521,136 @@ med `npm run media:placeholders` (K22). Skapas i 1.14. Kontrakt:
 - Saknar ffmpeg-binären från `ffmpeg-static` en kodare som något av
   skripten använder (`libx264`, `libvpx-vp9`, AV1, kontrolleras i K18),
   lämnas det tillbaka till arkitekten. Byggaren byter inte format själv.
+
+**Platshållarna i 1.14 (D101)**, utöver kontraktet ovan:
+- `npm run media:placeholders` = `node scripts/media/make-placeholders.mjs`
+  läggs till i `package.json`, efter `media:hero` (K22 i 5.1).
+- Sökvägar byggs från `import.meta.url`: `<web/>` = `../../`, `<rot>` =
+  `../../../`. Källorna är `<web/>media-src/premises/<id>.svg` för `laundry`,
+  `sauna` och `party-room`, i den ordningen.
+- **Först kontrolleras indatan, innan något skrivs:** finns inte alla tre
+  SVG-filerna, avslutas skriptet med felet för den första som saknas, och
+  ingen fil under `public/media/` ändras.
+- **Rastreringen:** `chromium.launch({ channel: 'chrome' })` från
+  `@playwright/test` (K19), en sida med `viewport: { width: 1200, height: 800 }`
+  och `deviceScaleFactor: 1`. För varje källa:
+  `page.setContent('<!doctype html><html><body style="margin:0">' + <svg-texten> + '</body></html>')`
+  och `page.screenshot({ path: <png>, type: 'png', clip: { x: 0, y: 0, width: 1200, height: 800 } })`.
+  PNG-filerna skrivs i en katalog från
+  `mkdtempSync(<rot>.scratch/media/placeholders-)` (`<rot>.scratch/media/`
+  skapas med `mkdirSync(…, { recursive: true })`), och katalogen tas bort
+  med `rmSync(…, { recursive: true, force: true })` i `finally`, liksom
+  `browser.close()`. Alla tre rastreras innan någon kodning börjar.
+- **Kodningen:** ffmpeg från `ffmpeg-static` med `spawnSync` utan
+  skalsträng, `cwd` `<web/>`, och argumenten
+  `-hide_banner -loglevel error -nostdin -y -i <png relativt web/> -vf scale=<w>:<h>:flags=lanczos -map_metadata -1 -frames:v 1 <kodarens argument> <utfil relativt web/>`.
+  Måtten (`<w>:<h>`): `480:320`, `800:534`, `1200:800`. Kodarens argument,
+  med nivåerna i ordning tills filen klarar 153 600 byte:
+  - `.avif`: `-c:v libaom-av1 -pix_fmt yuv420p -b:v 0 -cpu-used 6 -crf <c>`, c = 30, 38, 46;
+  - `.webp`: `-c:v libwebp -compression_level 6 -quality <q>`, q = 80, 70, 60;
+  - `.jpg`: `-c:v mjpeg -pix_fmt yuvj420p -q:v <q>`, q = 3, 5, 8.
+  Ordningen: id (`laundry`, `sauna`, `party-room`), sedan bredd (480, 800,
+  1200), sedan format (avif, webp, jpg). Efter varje fil skrivs
+  `media/premises/<id>-<w>.<ext> <byte> crf=<c>` för avif och
+  `media/premises/<id>-<w>.<ext> <byte> q=<q>` för webp och jpg, alltså
+  27 rader. `public/media/premises/` skapas med `mkdirSync(…, { recursive: true })`.
+- Fel, exitkod 1, texten på stderr ordagrant:
+
+  | Villkor | Text |
+  |---------|------|
+  | en källa saknas | `Hittar ingen källa: media-src/premises/${id}.svg.` |
+  | Playwright kastar (start, `setContent` eller `screenshot`) | `Playwright kunde inte rastrera bilderna: ${fel.message}` |
+  | ffmpeg ger exitkod ≠ 0 | `ffmpeg gav ${kod} för ${fil}.`, följt av ffmpegs stderr |
+  | ingen nivå ger en tillräckligt liten fil | `${fil} blev större än 153600 byte på alla nivåer.` |
+
+  `${fil}` är sökvägen relativt `web/public` (`media/premises/…`).
+  Exitkod 0 bara när alla 27 filerna finns och klarar gränsen.
+- Ger ffmpeg fel på argumenten (till exempel att AVIF-muxern saknas),
+  lämnas det tillbaka till arkitekten. Kodare, nivåer och mått ändras inte
+  på egen hand. I 1.12 visade `k18-20261124T120119.log` kodarna
+  `libaom-av1`, `libwebp` och `mjpeg`; ffmpeg-binären är version 6.1.1
+  enligt `ffmpeg-static/package.json` (`"binary-release-tag": "b6.1.1"`,
+  läst av arkitekten 2026-11-25). Muxern `avif` prövas i loggen
+  `k18-muxer` (5.1, "Bara i 1.14").
+
+**SVG-källorna** (`web/media-src/premises/`, 1.14, D101), ordagrant utom
+radbrytningar och indrag. Bara färgtokens (`primary-100` `#e2e7ef`,
+`neutral-300` `#c9d2de`, `white` `#ffffff`, `primary-900` `#1b2a41`,
+`accent-500` `#e38b5c`, den sista bara som dekorativ yta, A11), ingen
+`<text>` (inga typsnitt behövs) och inga externa referenser.
+
+`laundry.svg` (tvättmaskin):
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <rect width="1200" height="800" fill="#e2e7ef"/>
+  <rect y="620" width="1200" height="180" fill="#c9d2de"/>
+  <rect x="420" y="200" width="360" height="440" rx="24" fill="#ffffff" stroke="#1b2a41" stroke-width="12"/>
+  <line x1="420" y1="290" x2="780" y2="290" stroke="#1b2a41" stroke-width="12"/>
+  <circle cx="480" cy="245" r="16" fill="#e38b5c"/>
+  <rect x="640" y="233" width="100" height="24" rx="12" fill="#c9d2de"/>
+  <circle cx="600" cy="460" r="120" fill="#e2e7ef" stroke="#1b2a41" stroke-width="12"/>
+  <circle cx="600" cy="460" r="72" fill="#ffffff" stroke="#c9d2de" stroke-width="12"/>
+</svg>
+```
+
+`sauna.svg` (bastulave med hink):
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <rect width="1200" height="800" fill="#e2e7ef"/>
+  <rect y="620" width="1200" height="180" fill="#c9d2de"/>
+  <rect x="240" y="340" width="30" height="280" fill="#1b2a41"/>
+  <rect x="930" y="340" width="30" height="280" fill="#1b2a41"/>
+  <rect x="200" y="300" width="800" height="40" rx="8" fill="#e38b5c" stroke="#1b2a41" stroke-width="10"/>
+  <rect x="200" y="460" width="800" height="40" rx="8" fill="#e38b5c" stroke="#1b2a41" stroke-width="10"/>
+  <path d="M1010 540 L1150 540 L1130 620 L1030 620 Z" fill="#ffffff" stroke="#1b2a41" stroke-width="10"/>
+  <path d="M1050 500 q20 -30 0 -60 M1110 500 q20 -30 0 -60" fill="none" stroke="#ffffff" stroke-width="10" stroke-linecap="round"/>
+</svg>
+```
+
+`party-room.svg` (festbord med tårta, glas och vimplar):
+
+```svg
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="800" viewBox="0 0 1200 800">
+  <rect width="1200" height="800" fill="#e2e7ef"/>
+  <rect y="620" width="1200" height="180" fill="#c9d2de"/>
+  <path d="M100 120 Q600 240 1100 120" fill="none" stroke="#1b2a41" stroke-width="6"/>
+  <path d="M250 154 l40 0 l-20 50 Z M450 176 l40 0 l-20 50 Z M690 177 l40 0 l-20 50 Z M910 154 l40 0 l-20 50 Z" fill="#e38b5c"/>
+  <rect x="300" y="476" width="30" height="144" fill="#1b2a41"/>
+  <rect x="870" y="476" width="30" height="144" fill="#1b2a41"/>
+  <rect x="250" y="440" width="700" height="36" rx="8" fill="#ffffff" stroke="#1b2a41" stroke-width="10"/>
+  <rect x="520" y="340" width="160" height="100" rx="12" fill="#e38b5c" stroke="#1b2a41" stroke-width="10"/>
+  <path d="M380 360 h40 l-6 80 h-28 Z M780 360 h40 l-6 80 h-28 Z" fill="#ffffff" stroke="#1b2a41" stroke-width="8"/>
+</svg>
+```
+
+Illustrationerna bedöms inte med mätning. Ser en bild trasig ut när
+koordinatorn visar sidan med K24, lämnas det till arkitekten; byggaren
+ritar inte om på egen hand.
+
+**Lokalbilderna i `media-files.test.ts`** (1.14, D101). Listorna står som
+literaler i testfilen: id `['laundry', 'sauna', 'party-room']`, mått
+`[[480, 320], [800, 534], [1200, 800]]` och format `['avif', 'webp', 'jpg']`.
+Testen, namnen ordagrant (mallarna i `it.each`):
+- `media/premises/%s finns, är högst 153600 byte och har sin filsignatur`
+  (27 fall, `<id>-<w>.<ext>`; avif: `ftypavif` på byte 4–11, webp: `RIFF`
+  på byte 0–3 och `WEBP` på byte 8–11, jpg: `FF D8 FF` först);
+- `media/premises/%s är %ix%i enligt SOF` (9 fall, jpg-filerna, med
+  `readJpegSize`);
+- `public/media/premises har bara de 27 lokalbilderna` (`readdirSync`,
+  sorterad, lika med den sorterade listan av de 27 namnen);
+- `media-src/premises/%s.svg är 1200x800 och använder bara färgtokens`
+  (3 fall: texten innehåller `width="1200" height="800" viewBox="0 0 1200 800"`,
+  ingen `<text` och ingen `href`, minst en träff på `/#[0-9a-f]{3,8}\b/gi`,
+  och varje träff finns bland hex-värdena från
+  `readColorTokens(<tokens.css>)` i `tests/support/contrast.ts`, jämförda
+  som `parseHex`-värden som i `logo-colors.test.ts`).
+
+**README för 1.14:** `web/scripts/media/README.md` får avsnittet
+`## make-placeholders.mjs` efter `## make-hero.mjs`, med K22 ordagrant i
+ett `bash`-block och de 27 raderna ur loggen `k22` i ett `text`-block, och
+formateras med K26 före commit.
 
 Skripten körs bara när media ska skapas om, inte i `build` eller i CI. De
 genererade filerna checkas in. `web/scripts/media/README.md` (skapas i 1.12)
@@ -6358,7 +6893,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.5b | **App-skal: router, SiteHeader, LandingPage, /demo-platshållare och 404.** Kördes i P5, efter att 1.11 var godkänd. Första körningen (kodcommit 09585fd, 2026-11-24, loggarna från 10:17–10:20) gav `K29-FILER EXIT=1` på ett helt täckt urval, eftersom koden saknar grenar (`Branches     : 100% ( 0/0 )`). Kontrollen ändrades i D89, och hela beviset kördes om 2026-11-24 med `.scratch/k29-filer.sh` och provet `k29-kontroll-prov` (5.1, "Täckning, K29"), med `<k>` 09585fd och `<H>` b281b7a; alla loggar var gröna med `K29-FILER EXIT=0` och `KÖRDA: 29 AV 29` (avsnitt 12, "UI-paketet 1.5b"). Koden ändrades inte. Avsnitt 5.6 och 5.7 (D87), texterna i 7.9. 5.1, "Beviset för UI-paketen" (gäller också 1.5b), "Mutationerna i 1.5b" och "Undantag i 1.5b" (D79, D82, D83, D85, D87). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `App.tsx`, `useDocumentTitle.ts`, `SiteHeader.tsx`, `MessagePage.tsx`, `LandingPage.tsx`, `DemoPlaceholderPage.tsx` och `NotFoundPage.tsx` har signaturerna, routerna, klasserna, strukturen, texterna och ARIA i 5.7 ordagrant; `/` använder `tone="onLight"` (D87), och `index.html` är oförändrad; (2) `App.test.tsx` (ersätter testet från 1.5), `useDocumentTitle.test.ts`, `SiteHeader.test.tsx`, `MessagePage.test.tsx`, `LandingPage.test.tsx`, `DemoPlaceholderPage.test.tsx` och `NotFoundPage.test.tsx` innehåller testen i 5.7 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `kod-oforandrad`, `k8`, `k9`, `k10`, `k11`, `k29`, `k8b`, `k9b`, `mutationer` och `k29-kontroll-prov` (D89) finns i `.scratch/1.5b/` och uppfyller kraven i tabellen i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gäller med `<k>` = 1.5b:s sista commit under `web/` (`git diff --quiet <k> <H> -- web` ger EXIT=0); (4) `k29` har en `--coverage.include` för var och en av `src/App.tsx`, `src/lib/useDocumentTitle.ts`, `src/components/layout/SiteHeader.tsx`, `src/components/layout/MessagePage.tsx`, `src/features/landing/LandingPage.tsx`, `src/features/demo/DemoPlaceholderPage.tsx` och `src/features/errors/NotFoundPage.tsx`, kontrollen med `N=7` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 1e1c414 (1.11:s sista kodcommit), `REGEL UTAN ID: 0` utan undantag, `ÖVERLEVDE: 0`, `KÖRDA: 29 AV 29`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "UI-paketet 1.5b", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.5b utom den här raden. Commit gjord. | `src/lib/useDocumentTitle.ts` (+ test), `src/components/layout/SiteHeader.tsx` (+ test), `src/components/layout/MessagePage.tsx` (+ test), `src/features/landing/LandingPage.tsx` (+ test), `src/features/demo/DemoPlaceholderPage.tsx` (+ test), `src/features/errors/NotFoundPage.tsx` (+ test) | `App.tsx` och `App.test.tsx` (1.5, ändras här), `index.html` (1.5), `Logo` (1.8), `cn`, `ButtonLink` och `react-router` (1.9), `EmptyState` (1.10), skriptet `test:coverage` (1.8) |
 | 1.12 | **Hero med användarens video.** Kördes efter att 1.5b var godkänd. Avsnitt 7.1 med filerna och "Testerna i 1.12" (D90); avsnitt 8 bara för hero-filerna (`hero-drone.webm`, `hero-drone.mp4`, `hero-poster.jpg`), som konverteras från användarens video (A16, D81) med `make-hero.mjs` ("Hero-videon, skriptet" i avsnitt 8, med `-map_metadata -1` enligt D90), och `media-files.test.ts` och README:n för 1.12 (avsnitt 8, D90). K18, K21, K31. Originalet checkas inte in. `ffmpeg-static` installeras med `--save-exact` som devDependency, och skriptet `media:hero` läggs till. 5.1, "Beviset för UI-paketen" (gäller också 1.12), "Bara i 1.12", "Mutationerna i 1.12" och "Undantag i 1.12" (D79, D82, D83, D85, D89, D90). D91: blanktecken normaliseras i testet av preload-raden, regel 3 gäller bara strängar som används som klasser, H66 och H67 för leden i `??`, och `-pix_fmt yuv420p`, källans relativa sökväg och filordningen i `make-hero.mjs`. Byggaren lämnade tillbaka 1.12 före commit 2026-11-24, och K31 och hela beviset kördes efter D91: kodcommit 3ebdf6f, alla loggar gröna med `KÖRDA: 67 AV 67`, och användaren godkände loopen 2026-11-24 (avsnitt 12, "Hero 1.12"). Granskningen av 3ebdf6f underkände 1.12 på en blockerande bugg: pausknappen fastnade på `Pausa bakgrundsvideon` när videon monterades om (LARDOMAR 2026-11-24, P5, 1.12). **Andra varvet (D93)** rättade den (`HeroVideo` äger `paused`), tog användarens beslut A17 (`Logga in` i heron och sidhuvudet i stället för `Testa demon`; `/demo` och `DemoPlaceholderPage` togs bort), granskningens fynd märkta `nästa uppgift` (testet för `matchMedia` i första tillståndet, H68; förladdningen godtogs som kostnad) och de som flyttades hit från 1.13: autoplay (`muted` som attribut och `play()` vid montering) och fynden från 1.5b (lat 404, `fallback`, `variant`, ingen `<nav>`). Andra varvets bevis kördes 2026-11-24 med `<k>` 0595c9e och `<H>` 90c409d: alla loggar var gröna med `K29-FILER EXIT=0` (`N=10`) och `KÖRDA: 91 AV 91`, och `media-sha` gav samma summor som `k31-20261124T115447.log` (avsnitt 12, "Hero 1.12"). Första varvet är ersatt. Omgranskningen av andra varvet underkände 1.12 på ett tillgänglighetsfel (WCAG 1.4.10): vid 320×640 i Chrome gav `/` och `/finns-inte` `scrollWidth` 327, eftersom `Logga in` i sidhuvudet stod direkt mot logotypen, bröts över två rader och klipptes; specen var orsaken (LARDOMAR 2026-11-24, P5, 1.12 andra varvet). **Tredje varvet (D95)** ändrar bara klasser och tester: `gap-4` i `HEADER_BASE`, `shrink-0` i `LOGO_LINK_BASE` och `LOGIN_WRAPPER`, `LOGO_SIZE = 'max-sm:h-8'` på logotypen och `whitespace-nowrap` i `LOGIN_INACTIVE` (5.7, 7.1); testet av tabbordningen på `/` (7.1, fyndet märkt `nästa uppgift`); H94 och H95; och loggarna `bredd-320` och `bredd-320-fore` (5.1, "Bara i 1.12"). Andra varvets bevis är därmed ersatt. Tredje varvets bevis kördes 2026-11-24 med `<k>` och `<H>` 43115bc, efter rättelserna i D96 och D97: alla loggar var gröna med `FEL: 0` i `bredd-320`, `FEL: 8` och `EXIT=1` i `bredd-320-fore`, `Tests  395 passed (395)`, `K29-FILER EXIT=0` och `KÖRDA: 94 AV 94` (avsnitt 12, "Hero 1.12"). Villkoren nedan gällde tredje varvet. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `content.ts` (bara `HERO`, utan `primaryCta`), `heroMedia.ts`, `sections/Hero.tsx`, `PauseIcon.tsx`, `PlayIcon.tsx`, `LandingPage.tsx`, `src/test/stubMatchMedia.ts`, `components/layout/LoginButton.tsx`, `SiteHeader.tsx`, `App.tsx` (utan `/demo`) och preload-raden i `index.html` har innehållet i 5.7 och 7.1 ordagrant, med klasserna från tredje varvet; `DemoPlaceholderPage.tsx` och dess testfil finns inte; `MessagePage.tsx` och `Logo.tsx` är oförändrade; (2) `content.test.ts`, `heroMedia.test.ts`, `Hero.test.tsx`, `PauseIcon.test.tsx`, `PlayIcon.test.tsx`, `stubMatchMedia.test.ts`, `LoginButton.test.tsx`, `SiteHeader.test.tsx`, `MessagePage.test.tsx`, `LandingPage.test.tsx`, `App.test.tsx` och `tests/media-files.test.ts` innehåller testen i 5.7, 7.1, "Testerna i 1.12" (med tilläggen i andra och tredje varvet, bland dem `logotypen är mindre under sm`, `Tab går i specens ordning genom sidhuvudet och heron` och, i `Hero.test.tsx`, `Logga in kommer före Se hur det fungerar` (D97)), och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `kod-oforandrad`, `k8`, `k9`, `k10`, `css-gradient`, `bredd-320`, `k11`, `k29`, `k8b`, `k9b`, `media-sha`, `anvandarnamn` och `mutationer` från tredje varvet finns i `.scratch/1.12/` och uppfyller kraven i "Beviset för UI-paketen" och "Bara i 1.12", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gäller med `<k>` = tredje varvets sista commit under `web/`; `bredd-320` har `ok` på varje rad för `/` och `/finns-inte` vid 320 px och `FEL: 0`, och `bredd-320-fore` (bygget av 0595c9e, undantaget från kravet på samma `HEAD`) har `SCROLLWIDTH` över 320 för båda sidorna, `FEL:` minst 1 och `EXIT=1`; `media-sha` ger samma tre summor som `k31-20261124T115447.log`, så `k18`, `k31`, `k31-utan-kalla`, `k31-fel-fil` och `k21` från första varvet gäller och kördes inte om (mediefilerna ändrades inte); (4) `k29` har en `--coverage.include` för var och en av de tio filerna i urvalet för 1.12 andra varvet i 5.1 (urvalet är detsamma i tredje varvet), `k29_filer` (D89) med `N=10` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 09585fd, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.12", undantagstabellen läst enligt D92, `ÖVERLEVDE: 0`, `KÖRDA: 94 AV 94` (H1–H96 utan H17 och H18, D95, D96), och egen testfil och `FALL "<fallsträng>": ja` för varje post (H95 med fallet `Logga in kommer före Se hur det fungerar` i `Hero.test.tsx`, D97); körd med `timeout 240` per post och `timeout 28800` för skriptet, utan någon post med EXIT=124 (5.1, "Tidsgränser", D97); en körning med 124 är ogiltig och körs om i sin helhet; (6) användaren har sett loopen med K24 och godtagit övergången, och svaret finns i `.scratch/1.12/loop-besked-<tidsstämpel>.txt` (avsnitt 8, D90; uppfyllt 2026-11-24, gäller också andra och tredje varvet, eftersom videon och filerna inte ändrades); (7) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "Hero 1.12", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.12 utom den här raden. Commit gjord. | `sections/Hero.tsx` (+ test), `heroMedia.ts` (+ test), `content.ts` (+ test; bara `HERO`), `icons/PauseIcon.tsx` och `icons/PlayIcon.tsx` (+ test), `src/test/stubMatchMedia.ts` (+ test), `components/layout/LoginButton.tsx` (+ test, andra varvet), `scripts/media/make-hero.mjs`, skriptet `media:hero`, `scripts/media/README.md`, `tests/media-files.test.ts`, hero-filerna, paketet `ffmpeg-static`; tar bort `features/demo/DemoPlaceholderPage.tsx` (+ test) | `LandingPage`, `SiteHeader`, `MessagePage` och `App.tsx` (1.5b, `SiteHeader` och `App.tsx` ändrades här), `Button`/`ButtonLink` (1.9), `tokens.css` (1.7), användarens video (A16, utanför repot) |
 | 1.13 | **Så fungerar det, lazy-laddad.** Kördes efter att 1.12 var godkänd. Första varvets bevis kördes 2026-11-25 med `<k>` och `<H>` 861ea17: alla loggar var gröna med `Tests  432 passed (432)`, `K29-FILER EXIT=0` (`N=7`), fem rätta rader i `k29-kontroll-prov` och `KÖRDA: 42 AV 42` (avsnitt 12, "Så fungerar det 1.13"). Granskningen av 861ea17 underkände 1.13 på ett fel i specen: en ny flik i Chrome med `/#sa-fungerar-det` öppnade sidan högst upp (`scrollY` 0, omslaget vid `top` 800), eftersom webbläsaren försöker rulla till fragmentet innan React har skapat omslaget, och D92 hade tagit bort omrullningen (LARDOMAR 2026-11-25, P5, 1.13). Granskaren hittade inte heller någon logg för självtestet `PROBE=1` som D98 kräver. **Andra varvet (D99):** `LandingPage` rullar en gång vid montering till elementet med `id` lika med hashen (7.2, "Rullningen till ankaret"); fyra nya test i `LandingPage.test.tsx` (7.2, "Testerna i 1.13"); S53–S58, alltså m = 48; loggarna `detektor-prov` (D98), `ankare`, `ankare-fore`, `d-id` och `d-id-fore` (5.1, "Bara i 1.13"); och ankarlänkarna i footern som vanliga `<a>` (7.8, gäller 1.19). Diffbasen för mutationerna var fortfarande 43115bc. Andra varvets bevis kördes 2026-11-25 med `<k>` och `<H>` 36dc8cb: alla loggar var gröna med `Tests  436 passed (436)`, `K29-FILER EXIT=0` (`N=7`), `ankare` med `FEL: 0`, `ankare-fore` med `FEL: 2` och `EXIT=1`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0`, `d-id-fore` med `EXIT=1` och `KÖRDA: 48 AV 48` i `mutationer-20261125T221631.log`; två tidigare mutationsloggar samma dag var ogiltiga (vänteläge respektive stoppad före första posten) och ersattes (avsnitt 12, "Så fungerar det 1.13"). Första varvets bevis är ersatt. Villkoren nedan gällde andra varvet. Avsnitt 6.9 (`LazySection` ordagrant) och 7.2 med filerna och "Testerna i 1.13" (D92): `content.ts` fick `SectionId`, `Step`, `HOW_IT_WORKS_TITLE` och `STEPS` (inte `SECTION_IDS`), `HowItWorks.tsx`, stegikonerna och `LandingPage` med `LazySection`. Granskningens fynd från 1.5b märkta `nästa uppgift` (LARDOMAR 2026-11-24): `k29_filer` med `files?` och provet med N = 1 (5.1, "Provet i 1.13"). Autoplayen och testen för lat laddning, `fallback`, `variant` och "ingen `<nav>`" flyttades till 1.12 andra varvet (D93). 5.1, "Beviset för UI-paketen", "Mutationerna i 1.13" och "Undantag i 1.13", och läsningen av undantagstabellen (D92). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när (andra varvet, D99): (1) `LazySection.tsx`, `HowItWorks.tsx`, `content.ts`, `LoginIcon.tsx`, `ChoosePremiseIcon.tsx`, `BookIcon.tsx` och `LandingPage.tsx` hade innehållet i 6.9 och 7.2 ordagrant, `LandingPage.tsx` med effekten från D99; `App.tsx`, `MessagePage.tsx`, `SiteHeader.tsx` och `Hero.tsx` var oförändrade; (2) testfilerna innehöll testen i 7.2, "Testerna i 1.13", med de fyra testen från D99 i `LandingPage.test.tsx`, med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" samt `k29-n1`, `k29-kontroll-prov`, `detektor-prov`, `ankare`, `d-id` och `d-id-fore` från andra varvet fanns i `.scratch/1.13/` med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gällde med `<k>` = andra varvets sista commit under `web/` (36dc8cb); `ankare` hade `ok` i alla fem fallen och `FEL: 0`, och `ankare-fore` (bygget av 861ea17, undantagen från kravet på samma `HEAD`) hade `fel` i fallet `ny-flik`, `FEL: 2` och `EXIT=1`; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.13 i 5.1, `k29_filer` med `N=7` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; `k29-kontroll-prov` uppfyllde kraven i "Provet i 1.13"; (5) `mutationer` hade diffbasen 1.12:s sista kodcommit (tredje varvet, 43115bc, D95), `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.13", `UNDANTAGSTABELL: 3 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 48 AV 48` (S1–S42 och S53–S58), ingen post med EXIT=124 (D97), och egen testfil och `FALL "<fallsträng>": ja` för varje post; skriptet följde reglerna från D98, och `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; (6) `d-id` gav `BARA I PLAN: -`, `BARA I ARKITEKTUR: -` och EXIT=0, och `d-id-fore` gav `D97` på raden `BARA I ARKITEKTUR:` och EXIT=1; (7) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar), raden "Så fungerar det 1.13" har andra varvets bevis som gällande och första varvets märkt som ersatt, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.13 utom den här raden. Commit gjord. | `LazySection.tsx` (+ test), `sections/HowItWorks.tsx` (+ test), `icons/LoginIcon.tsx`, `icons/ChoosePremiseIcon.tsx` och `icons/BookIcon.tsx` (+ test), `SectionId`, `Step`, `HOW_IT_WORKS_TITLE` och `STEPS` i `content.ts` | `LandingPage` (1.5b, 1.12), `Skeleton` (1.10), `content.ts` och `Hero` (1.12 tredje varvet) |
-| 1.14 | Avsnitt 7.3, 6.9 (ResponsiveImage), avsnitt 8 för lokalbilderna; `make-placeholders.mjs` skapas här med lokalbilderna, och `media-files.test.ts` utökas med dem (D81). K18, K22. | `sections/Premises.tsx` (+ test), `components/media/ResponsiveImage.tsx` (+ test), `media-src/premises/*.svg`, `public/media/premises/*`, `scripts/media/make-placeholders.mjs`, skriptet `media:placeholders` | `LazySection` (1.13), `Card` (1.10), `media-files.test.ts`, `scripts/media/README.md` och `ffmpeg-static` (1.12), Playwright (1.8) |
+| 1.14 | **Lokalerna, lazy-laddad, med lokalbilderna.** Körs efter att 1.13 är godkänd. Avsnitt 6.9 (`ResponsiveImage` ordagrant), 7.3 med filerna och "Testerna i 1.14" (värdena enligt D28), avsnitt 8 för lokalbilderna ("Platshållarna i 1.14", SVG-källorna ordagrant och "Lokalbilderna i `media-files.test.ts`") och README:n för 1.14 (D101). K18, K22. 5.1, "Beviset för UI-paketen", "Bara i 1.14", "Mutationerna i 1.14" och "Undantag i 1.14" (D79, D82, D98, D101), med `timeout 240` per post och `timeout 28800` för skriptet (D97) och datorn vaken under `mutationer` (D100). Diffbasen för mutationerna är 1.13:s sista kodcommit 36dc8cb1f50994a2fe051e4b56306aad3878e00a. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `ResponsiveImage.tsx`, `Premises.tsx`, `content.ts` (typerna och `PREMISES_TITLE` och `PREMISES`), `LandingPage.tsx` (lat `Premises` och `<LazySection id="lokalerna" …>` efter `sa-fungerar-det`), `make-placeholders.mjs`, skriptet `media:placeholders` i `package.json`, de tre SVG-källorna och avsnittet `## make-placeholders.mjs` i `scripts/media/README.md` har innehållet i 6.9, 7.3 och avsnitt 8 ordagrant; loggen `oforandrade` ger EXIT=0 för filerna som 7.3 räknar upp som oförändrade; (2) `ResponsiveImage.test.tsx`, `Premises.test.tsx`, det utökade `content.test.ts`, `LandingPage.test.tsx` och `tests/media-files.test.ts` innehåller testen i 6.9, 7.3 ("Testerna i 1.14") och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.14" finns i `.scratch/1.14/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist, och uppfyller kraven där; alla utom `k18`, `k18-muxer`, `k22` (före commit) och `k22-utan-kalla` (i kopian) har samma `HEAD` och `ÄNDRADE: 0`, och Kodkravet gäller med `<k>` = 1.14:s sista commit under `web/`; `k22` har de 27 raderna och `media-sha` samma 27 summor; `k22-utan-kalla` har felraden för `sauna.svg`, ingen rad från `git status` och EXIT=1; `ankare` har `ok` i alla sex fallen och `FEL: 0`; `d-id` har EXIT=0; (4) `k29` har en `--coverage.include` för var och en av filerna i urvalet för 1.14 i 5.1, `k29_filer` med `N=4` ger `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 36dc8cb, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.14": inga), `ÖVERLEVDE: 0`, `KÖRDA: 50 AV 50` (P1–P50), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` har en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11, K18, K22 (där "Okörd. Körs i 1.14" skrivs om med 1.14:s utfall och "1.21 (`og-image.jpg`)" står kvar som det som återstår) och K29, och en rad "Lokalerna 1.14"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.14 utom den här raden. Commit gjord. | `sections/Premises.tsx` (+ test), `components/media/ResponsiveImage.tsx` (+ test), `PremiseId`, `PremiseRule`, `Premise`, `PREMISES_TITLE` och `PREMISES` i `content.ts`, `media-src/premises/*.svg`, `public/media/premises/*` (27 filer), `scripts/media/make-placeholders.mjs`, skriptet `media:placeholders` | `LazySection` och `LandingPage` (1.13, `LandingPage` ändras här), `Card` (1.10), `content.ts`, `media-files.test.ts`, `scripts/media/README.md` och `ffmpeg-static` (1.12, ändras här), Playwright (1.8), `readColorTokens` och `parseHex` (1.7) |
 | 1.15 | Avsnitt 7.4. | `sections/ForBoard.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
 | 1.16 | Avsnitt 7.5. | `sections/MobileApp.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
 | 1.17 | Avsnitt 7.6 (innehållet enligt F6). Nivåerna har ingen knapp och ingen länk (A17, D93). | `sections/Pricing.tsx` (+ test) | `LazySection` (1.13), `Card`, `Badge` (1.10) |
@@ -8360,3 +8895,53 @@ Kvar är förutsättningar som inte är öppna frågor:
     helst … betyder ej klart, tills orsaken är hittad" och "Skiljer sig
     `docs/ARKITEKTUR.md` från det koden faktiskt gör lämnas paketet
     tillbaka till arkitekten", tillämpat på `ANVÄNDNING`.)
+- D101: 1.14 (Lokalerna med lokalbilderna) specas fullt i förväg, som 1.12
+  och 1.13 (D90, D92), så att byggaren inte behöver fatta egna beslut.
+  - **Underlaget var avgjort:** lokalerna och reglerna står i 7.3 (D28),
+    och lokalbilderna är egenproducerade illustrationer (F7, som A16 bara
+    ersatte för hero-filerna). Ingen fråga till användaren. Vill
+    användaren byta till egna foton gäller ursprung 2 i avsnitt 8 utan
+    kodändring.
+  - **Filerna ordagrant:** `ResponsiveImage.tsx` (6.9), `content.ts`,
+    `Premises.tsx` och ändringen i `LandingPage.tsx` (7.3), de tre
+    SVG-källorna och kontraktet för `make-placeholders.mjs` med exakta
+    ffmpeg-argument, nivåer, utdata och feltabell (avsnitt 8).
+  - **`sizes` på varje `<source>`:** webbläsaren läser `sizes` från den
+    valda `<source>`, så utan det hade AVIF och WebP valts som om bilden
+    vore lika bred som fönstret.
+  - **Måtten 480×320, 800×534 och 1200×800:** 800 × 2/3 är inte ett
+    heltal. Jämna mått undviker kodarnas krav på jämn storlek vid
+    `yuv420p`, och skillnaden (0,1 %) syns inte med `object-cover`.
+  - **Rastrering med Playwright och kodning med ffmpeg-static:** båda
+    finns redan (1.8, 1.12). Bortvalt: `sharp` eller annan bildmodul
+    (ett nytt beroende för något som befintliga verktyg klarar). Alla
+    SVG-källor kontrolleras innan något skrivs, och de tillfälliga
+    PNG-filerna får en unik katalog som tas bort i `finally` (LARDOMAR,
+    "Validera hela indatan innan något skrivs" och "Temporära resurser").
+  - **Regel 3 pekar ut** textfärgerna (`text-primary-900` och
+    `text-neutral-600`, som bär kontrastparen T1, T2 och T4) och
+    `overflow-hidden` på kortet.
+  - **Ankaret `#lokalerna`:** `Så fungerar det` ovanför byter
+    `min-h-[40rem]` mot den riktiga sektionen efter rullningen i D99.
+    Fallet `ny-flik-lokalerna` i `ankare` prövar i Chrome att målet står
+    kvar vid ankaret (LARDOMAR 2026-11-25, P5, 1.13). Ger det `fel` är
+    det ett nytt beslut, inte en justering av höjder.
+  - **Färgspärren på SVG-källorna** använder samma reguljära uttryck som
+    `logo-colors.test.ts`, i `media-files.test.ts`. Det är andra kopian;
+    blir det en tredje flyttas uttrycket till `tests/support/` med egen
+    test (LARDOMAR, "Skriv ingen tredje kopia").
+  - **Det medvetet trasiga provet** `k22-utan-kalla` körs i en kopia, så
+    att källträdet inte ändras (LARDOMAR, "Utredningsskript, mutationer
+    och instrumentering görs i en kopia").
+  - **Mutationer:** P1–P50, m = 50, diffbas 36dc8cb, inga undantag,
+    `N=4`.
+  - Bortvalt: en kontroll av `widths` i `ResponsiveImage` (ingen
+    anropare kan nå grenen, LARDOMAR "En gren som ingen indata når tas
+    bort"); `fetchpriority` eller `loading="eager"` (bilderna ligger
+    nedanför heron).
+  - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-24 (P5, 1.5b) om lat
+    laddning och props till delade komponenter (P32, P33, P50), 2026-11-25
+    (P5, 1.13) om ankare i en ny flik, "Ett test som startar en process
+    … körs en gång medvetet trasigt", "Validera hela indatan innan
+    något skrivs", "Temporära resurser får unika namn" och "Skriv ingen
+    tredje kopia".)
