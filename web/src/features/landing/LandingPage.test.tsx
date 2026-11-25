@@ -229,14 +229,47 @@ describe('LandingPage', () => {
 
   it('rullar först när de lata sektionerna har laddat', async () => {
     window.history.pushState({}, '', '/#lokalerna');
-    await renderFreshPage();
-    expect(scrollIntoView).not.toHaveBeenCalled();
-    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
-    await afterLoading();
-    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
-    expect(scrollIntoView.mock.contexts[0]).toBe(
-      document.getElementById('lokalerna'),
-    );
+    let release!: () => void;
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    vi.resetModules();
+    vi.doMock('./sections/HowItWorks', async () => {
+      await gate;
+      return vi.importActual<typeof import('./sections/HowItWorks')>(
+        './sections/HowItWorks',
+      );
+    });
+    try {
+      const { LandingPage: Fresh } = await import('./LandingPage');
+      const busyAtCall: boolean[] = [];
+      scrollIntoView.mockImplementation(() => {
+        busyAtCall.push(document.querySelector('[aria-busy="true"]') !== null);
+      });
+      render(
+        <MemoryRouter initialEntries={['/']}>
+          <Fresh />
+        </MemoryRouter>,
+      );
+      await screen.findByRole('heading', { level: 2, name: 'Lokalerna' });
+      await pause();
+      expect(
+        screen.queryByRole('heading', { level: 2, name: 'Så fungerar det' }),
+      ).toBeNull();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+      release();
+      await screen.findByRole('heading', {
+        level: 2,
+        name: 'Så fungerar det',
+      });
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+      expect(scrollIntoView.mock.contexts[0]).toBe(
+        document.getElementById('lokalerna'),
+      );
+      expect(busyAtCall).toEqual([false]);
+    } finally {
+      vi.doUnmock('./sections/HowItWorks');
+    }
   });
 
   it('rullar inte utan ankare', async () => {
