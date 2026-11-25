@@ -2106,22 +2106,61 @@ mutationerna. Allt körs i Git Bash.
   | `k22-utan-kalla` | `.scratch/1.14/neg/web/` | `rm media-src/premises/sauna.svg && timeout 120 npm run media:placeholders; e=$?; git status --porcelain -- public/media; exit $e` | raden `Hittar ingen källa: media-src/premises/sauna.svg.`, ingen rad från `git status`, och EXIT=1 |
   | `media-sha` | `web/` | `sha256sum public/media/premises/*` | samma 27 summor som i `k22`; EXIT=0 |
   | `oforandrade` | roten | `git diff --quiet 36dc8cb1f50994a2fe051e4b56306aad3878e00a <k> -- web/src/App.tsx web/src/components/layout web/src/components/ui web/src/features/landing/sections/Hero.tsx web/src/features/landing/sections/HowItWorks.tsx web/src/features/landing/LazySection.tsx web/src/features/landing/heroMedia.ts web/index.html web/scripts/media/make-hero.mjs web/src/styles web/public/media/hero-drone.webm web/public/media/hero-drone.mp4 web/public/media/hero-poster.jpg` | EXIT=0 |
-  | `ankare` | `web/` | `timeout 180 node ../.scratch/1.14/ankare.mjs`, efter `k10` | en rad `FALL <namn> … ok` för de fem fallen i 1.13 och för `ny-flik-lokalerna`; sista raden `FEL: 0`; EXIT=0 |
+  | `ankare` | `web/` | `timeout 300 node ../.scratch/1.14/ankare.mjs`, efter `k10` | 24 rader `FÖNSTER <w>x<h> FALL <namn> … ok`, en per fönster och fall nedan; sista raden `FEL: 0`; EXIT=0 |
+  | `ankare-fore` | `.scratch/1.14/fore/web/` | `timeout 300 node ../../ankare.mjs` mot bygget av 7b2a0a9 (1.14 före D102) | raderna `FÖNSTER 1280x800 FALL ny-flik-lokalerna …` och `FÖNSTER 1280x800 FALL langsam …` slutar med `fel`; sista raden `FEL: <n>` med `<n>` ≥ 2; EXIT=1 |
   | `anvandarnamn` | roten | samma kommando som i "Bara i 1.12" | EXIT=0 |
   | `detektor-prov` | roten | `PROBE=1 timeout 120 node .scratch/1.14/mutate.mjs --regel` | en rad som slutar med `-> SAKNAR ID` och raden `REGEL UTAN ID: 1`; EXIT=0 |
   | `d-id` | roten | `node .scratch/d-id-jamforelse.mjs 1.14` | `BARA I PLAN: -` och `BARA I ARKITEKTUR: -`; EXIT=0 |
 
-  `.scratch/1.14/ankare.mjs` är en kopia av `.scratch/1.13/ankare.mjs`
-  med ett fall till, sist: `ny-flik-lokalerna`, adressen `/#lokalerna`.
-  Skriptet väntar i varje fall dessutom på rubriken `Lokalerna` (h2),
-  och i det nya fallet mäts `<top>` och `<m>` på `#lokalerna` i stället
-  för `#sa-fungerar-det`; kraven är desamma som för `ny-flik`. Fallet
-  prövar att `#lokalerna` står kvar vid ankaret när `Så fungerar det`
-  ovanför har bytt `Skeleton` (`min-h-[40rem]`) mot den riktiga
-  sektionen. Ger det `fel`, lämnas 1.14 tillbaka till arkitekten med
-  loggen; ingen höjd och ingen tolerans ändras på egen hand.
-  `ankare-fore` körs inte i 1.14, eftersom 1.13 visade att skriptet
-  hittar felet.
+  `.scratch/1.14/ankare.mjs` (D102) bygger på `.scratch/1.13/ankare.mjs`
+  (start av preview, port 4199, `INFRA`, `taskkill`, `channel: 'chrome'`,
+  räknaren `window.__anrop` och `pageerror`), med de här ändringarna:
+  - **Fönster:** varje fall körs i tre fönster, i den här ordningen:
+    `{ width: 1280, height: 400 }`, `{ width: 1280, height: 800 }` och
+    `{ width: 390, height: 700 }`, var och en i en ny `browserContext`.
+  - **Väntan:** `page.goto(<adress>, { waitUntil: 'domcontentloaded' })`,
+    sedan `<h1>`, h2 `Så fungerar det`, h2 `Lokalerna`,
+    `document.fonts.ready` och 500 ms. I `klick` och `avbruten` görs
+    handlingen efter `<h1>` och före de övriga väntorna.
+  - **Mål:** `<top>` och `<m>` mäts på `#sa-fungerar-det` i `ny-flik`,
+    `reduce`, `okant-id`, `utan-ankare` och `klick`, och på `#lokalerna` i
+    `ny-flik-lokalerna`, `langsam` och `avbruten`.
+  - **Vid ankaret** betyder nu bara `Math.abs(<top> - <m>) <= 1`. Ledet
+    `<y>` = `<max>` utgår (LARDOMAR 2026-11-25, P5, 1.13). Alla mål i 1.14
+    kan nå överkanten i de tre fönstren; gör ett mål inte det, blir raden
+    `fel`, och det lämnas till arkitekten.
+  - **Raden:** `FÖNSTER <w>x<h> FALL <namn> ANROP <n> TOP <top> MARGIN <m> SCROLLY <y> MAX <max> SIDFEL <f> ok|fel`.
+  - **Långsam sektion:** i `langsam` och `avbruten` fördröjs svaret på
+    `**/assets/HowItWorks-*.js` med 1500 ms
+    (`page.route(…, async (route) => { await new Promise((r) => setTimeout(r, 1500)); await route.continue(); })`),
+    så att `Så fungerar det` laddar efter `Lokalerna`.
+  - **Fallen:**
+    - `ny-flik`, `reduce`: som i 1.13, med kravet `<n>` = 1, vid ankaret och
+      `<f>` = 0;
+    - `okant-id`, `utan-ankare`: som i 1.13 (`<n>` = 0, `<y>` = 0,
+      `<f>` = 0);
+    - `klick`: `/`, klick på `Se hur det fungerar` när h2 `Så fungerar
+      det` har hittats; `<n>` = 0, vid ankaret, `<f>` = 0 och
+      `page.url()` slutar med `/#sa-fungerar-det`;
+    - `ny-flik-lokalerna`: `/#lokalerna`; `<n>` = 1, vid ankaret, `<f>` = 0;
+    - `langsam`: `/#lokalerna` med fördröjningen; `<n>` = 1, vid ankaret,
+      `<f>` = 0;
+    - `avbruten`: `/#lokalerna` med fördröjningen, och direkt efter `<h1>`
+      `page.mouse.move(100, 100)` och `page.mouse.wheel(0, 120)`; `ok` när
+      `<n>` = 0, `<y>` > 0, inte vid ankaret och `<f>` = 0.
+  - Sist `FEL: <antal rader med fel>`, EXIT=0 när det är 0, annars 1.
+
+  `ankare-fore` är det negativa provet: kopian skapas från roten med
+  `git worktree add --detach .scratch/1.14/fore 7b2a0a9`, följt av `npm ci`
+  och `npm run build` i `.scratch/1.14/fore/web`, och tas bort med
+  `git worktree remove .scratch/1.14/fore` när loggen är skriven. Loggen
+  har `HEAD: 7b2a0a9…` och är undantagen från kravet på samma `HEAD`.
+  Byggarens mätning mot 7b2a0a9 (`ankare-20261125T230726.log` och
+  `utredning-ankare-20261125T230950.log`, 2026-11-25) gav `TOP -100` för
+  `#lokalerna` vid 1280×800, `-196` vid 1280×400 och `112` vid 390×700.
+  Ger `ankare-fore` EXIT=0, mäter skriptet fel, och 1.14 lämnas tillbaka
+  till arkitekten. Ger `ankare` `fel`, lämnas det också tillbaka; ingen
+  höjd, väntan eller tolerans ändras på egen hand.
 
   `k22-utan-kalla` är det medvetet trasiga provet av skriptet (LARDOMAR,
   "Ett test som startar en process … körs en gång medvetet trasigt"):
@@ -2138,8 +2177,9 @@ mutationerna. Allt körs i Git Bash.
   och `ÄNDRADE: 0`, som `k31` i 1.12. Efter commit körs `kod-oforandrad`,
   `oforandrade`, `k8`, `k9`, `k10`, `ankare`, `k11`, `k29`, `k8b`, `k9b`,
   `media-sha`, `anvandarnamn`, `detektor-prov`, `d-id` och `mutationer`
-  med samma `HEAD`, och `k22-utan-kalla` i kopian. Datorn hålls vaken under
-  `mutationer` (D100).
+  med samma `HEAD`, och `k22-utan-kalla` och `ankare-fore` i sina kopior.
+  Datorn hålls vaken under `mutationer` (D100). Loggarna efter commit
+  körs om mot kodcommiten med D102; loggarna mot 7b2a0a9 är ersatta.
 
   Bara i 1.12 (D90). Utfallen från båda varven 2026-11-24 står i avsnitt
   12, "Hero 1.12".
@@ -2883,7 +2923,7 @@ eftersom namnet inte står i `className` eller `cn` (D91). D99 lägger inte
 till något undantag; `UNDANTAGSTABELL: 3 undantag` gäller också andra
 varvet.
 
-**Mutationerna i 1.14 (D79, D82, D83, D85, D91, D98, D101).** Skriptet är
+**Mutationerna i 1.14 (D79, D82, D83, D85, D91, D98, D101, D102).** Skriptet är
 `.scratch/1.14/mutate.mjs`, en kopia av 1.13:s skript med listan nedan
 och diffbasen 1.13:s sista kodcommit
 36dc8cb1f50994a2fe051e4b56306aad3878e00a. Reglerna från D98 gäller
@@ -2946,15 +2986,37 @@ beskrivningen nedan avgör vilken förekomst som avses.
 | P48 | `LandingPage.tsx` | `minHeightClass="min-h-[60rem]"` -> `minHeightClass="min-h-0"` (extra) | vitest | `reservytan för Lokalerna har min-h-[60rem]` |
 | P49 | `LandingPage.tsx` | raderna med `<LazySection id="sa-fungerar-det" … />` och `<LazySection id="lokalerna" … />` byter plats (extra) | vitest | `Lokalerna ligger efter Så fungerar det i main` |
 | P50 | `LandingPage.tsx` | konstanten `Premises` med `lazy(…)` ersätts med `import { Premises } from './sections/Premises';` (extra) | vitest | `Lokalerna laddas via LazySection` |
+| P51 | `LandingPage.tsx` | `if (target === null) return () => undefined;` -> `if (false) return () => undefined;` (1, D102) | vitest | `ett ankare som inte finns ger ingen rullning och inget fel` |
+| P52 | `LandingPage.tsx` | `if (target === null) return () => undefined;` -> `if (true) return () => undefined;` (extra, D102) | vitest | `rullar till ankaret när sidan öppnas med det` |
+| P53 | `LandingPage.tsx` | `if (document.querySelector('[aria-busy="true"]') !== null) return;` -> `if (false) return;` (1, D102) | vitest | `rullar först när de lata sektionerna har laddat` |
+| P54 | `LandingPage.tsx` | `if (document.querySelector('[aria-busy="true"]') !== null) return;` -> `if (true) return;` (extra, D102) | vitest | `rullar till ankaret när sidan öppnas med det` |
+| P55 | `LandingPage.tsx` | `observer.disconnect();` tas bort (extra, D102) | vitest | `städar när sidan avmonteras före laddningen` |
+| P56 | `LandingPage.tsx` | `for (const type of USER_SCROLL_EVENTS) window.removeEventListener(type, stop);` tas bort (extra, D102) | vitest | `städar när sidan avmonteras före laddningen` |
+| P57 | `LandingPage.tsx` | `'wheel', ` tas bort ur `USER_SCROLL_EVENTS` (extra, D102) | vitest | `rullar inte om användaren har börjat rulla med wheel` |
+| P58 | `LandingPage.tsx` | `'touchstart', ` tas bort ur `USER_SCROLL_EVENTS` (extra, D102) | vitest | `rullar inte om användaren har börjat rulla med touchstart` |
+| P59 | `LandingPage.tsx` | `'keydown', ` tas bort ur `USER_SCROLL_EVENTS` (extra, D102) | vitest | `rullar inte om användaren har börjat rulla med keydown` |
+| P60 | `LandingPage.tsx` | `, 'pointerdown'` tas bort ur `USER_SCROLL_EVENTS` (extra, D102) | vitest | `rullar inte om användaren har börjat rulla med pointerdown` |
+| P61 | `LandingPage.tsx` | `stop();` i observatörens återanrop tas bort (extra, D102) | vitest | `slutar lyssna när den har rullat` |
+| P62 | `LandingPage.tsx` | `target.scrollIntoView();` -> `target.scrollIntoView({ behavior: 'smooth' });` (extra, D102) | vitest | `rullar till ankaret när sidan öppnas med det` |
+| P63 | `LandingPage.tsx` | `, { passive: true }` tas bort (extra, D102) | vitest | `lyssnar passivt på användarens rullning` |
+| P64 | `LandingPage.tsx` | `subtree: true, ` tas bort (extra, D102) | vitest | `rullar först när de lata sektionerna har laddat` |
+| P65 | `LandingPage.tsx` | `window.location.hash.slice(1)` -> `window.location.hash.slice(0)` (extra, D102) | vitest | `rullar till ankaret när sidan öppnas med det` |
+| P66 | `LandingPage.tsx` | `useEffect(scrollToHashWhenLoaded, []);` -> `useEffect(scrollToHashWhenLoaded);` (extra, D102) | vitest | `en ny rendering startar inte om en avbruten rullning` |
 
-`m` för 1.14 är antalet rader i tabellen, alltså m = 50 (≤ 119, D82).
+`m` för 1.14 är antalet rader i tabellen, alltså m = 66 (≤ 119, D82;
+P51–P66 tillkom med D102). Diffbasen är fortfarande 36dc8cb: raden med
+D99:s effekt är borttagen i diffen och ger ingen detektorträff, och de
+två `if` i `scrollToHashWhenLoaded` ger regel 1-träffarna P51 och P53.
+`!== null` och `=== null` står inte bland operatorerna i regel 9.
 Ingen post har `tsc`. P50 ger ett typfel (`Premises` är ingen
 `LazyExoticComponent`), men körs med vitest, som inte typkontrollerar,
 så att testet och inte typen fäller den.
 
-Undantag i 1.14 (D101): inga. Regel 1, 2, 4, 6, 7, 8 och 9 ger inga
-träffar: ingen av filerna har villkor, standardvärden,
-`buttonClassName`, `{...rest}`, `ui/index.ts` eller `??`. `LOCAL_WIDTHS`,
+Undantag i 1.14 (D101, D102): inga. Regel 1 ger bara de två `if` i
+`LandingPage.tsx` (P51, P53; `if` har en träff per villkor, och
+grenarna är `return`-satser, inga `?:`). Regel 2, 4, 6, 7, 8 och 9 ger
+inga träffar: ingen av filerna har standardvärden, `buttonClassName`,
+`{...rest}`, `ui/index.ts` eller `??`. `LOCAL_WIDTHS`,
 `LOCAL_SIZES`, `PREMISES_TITLE` och fälten i `PREMISES` ger
 `INGEN KLASS (D91)`. `className={className}` i `ResponsiveImage.tsx` är en
 prop och ingen klasssträng. Ger detektorn ändå en träff som listan inte
@@ -5117,9 +5179,11 @@ för tangentbord och skärmläsare kort efter laddning;
 (c) `location.hash` är satt när sidan öppnas - då monteras alla direkt;
 (d) `IntersectionObserver` saknas (jsdom) - då monteras den direkt.
 Att sidan rullar till ankaret sköter inte `LazySection` utan
-`LandingPage`, en gång vid montering (7.2, D99): webbläsaren försöker
-rulla till fragmentet innan React har skapat omslaget och ger sedan upp
-(granskningen av 1.13, 2026-11-25).
+`LandingPage`: webbläsaren försöker rulla till fragmentet innan React har
+skapat omslaget och ger sedan upp (granskningen av 1.13, 2026-11-25).
+Från 1.14 rullar `LandingPage` en gång, när inget omslag längre har
+`aria-busy="true"` (7.3, D102); i 1.13 rullade den vid montering (7.2,
+D99). `aria-busy` på omslaget är alltså också signalen för rullningen.
 Tills komponenten har laddat visas `Skeleton` med `minHeightClass` (både
 innan den syns och som `Suspense`-reserv), och omslaget har
 `aria-busy="true"`. `MarkLoaded` sätter `loaded` först när den lata
@@ -5128,7 +5192,7 @@ underträdet till dess. Omslaget har ingen minsta höjd; den sitter på
 `Skeleton` och försvinner när sektionen laddat. Ändrat i D92 mot den
 tidigare texten här: `requestIdleCallback` utgår (fast 200 ms efter
 `load`), och sidan rullar inte om till ankaret när sektionen laddat.
-Den enda rullningen är den i `LandingPage` vid montering (D99).
+Den enda rullningen är den i `LandingPage` (D99, från 1.14 D102).
 Sektionskomponenterna sätter inte `id` själva; de renderar
 `<section aria-labelledby="<id>-rubrik">` med `<h2 id="<id>-rubrik">`.
 `SiteFooter` renderar `<footer>` och tar inga props
@@ -5859,7 +5923,10 @@ export function LandingPage(): JSX.Element {
 }
 ```
 
-**Rullningen till ankaret (D99).** Effekten körs en gång, efter första
+**Rullningen till ankaret (D99).** (Ersatt i 1.14 av D102, se 7.3,
+"Rullningen till ankaret från 1.14": att rulla vid montering höll inte när
+en lat sektion ovanför målet laddade efter rullningen. Texten och koden
+här beskriver 1.13.) Effekten körs en gång, efter första
 renderingen (`[]`), när omslagen från `LazySection` redan finns i DOM:en
 (de renderas alltid, 6.9):
 - `#sa-fungerar-det`: omslaget rullas upp till `scroll-mt-4` från
@@ -5945,7 +6012,8 @@ utom i testet för reservytan, där löftet aldrig avgörs:
   (`document.getElementById('sa-fungerar-det')` finns, och länkens `href`
   är `#sa-fungerar-det`);
 - `sektionen ligger efter heron i main`;
-- tillagda i andra varvet (D99). `scrollIntoView` saknas i jsdom och
+- tillagda i andra varvet (D99; ersatta i 1.14 av testen i 7.3,
+  "Testerna i 1.14", D102). `scrollIntoView` saknas i jsdom och
   sätts i filen: i `beforeEach` sparas
   `Object.getOwnPropertyDescriptor(Element.prototype, 'scrollIntoView')`
   och `scrollIntoView = vi.fn()` sätts med
@@ -6124,20 +6192,100 @@ export function Premises(): JSX.Element {
   i `LOCAL_CARD` (D101). `LOCAL_WIDTHS` och `LOCAL_SIZES` används inte som
   klasser och ger ingen regel 3-träff (D91).
 
-**`LandingPage.tsx`** efter 1.14: som i 7.2 (efter D99), med två
-ändringar och i övrigt oförändrad:
+**`LandingPage.tsx`** efter 1.14 (D101, D102), ordagrant utom
+radbrytningar och indrag. Ersätter versionen i 7.2:
 
 ```tsx
+import { lazy, useEffect, type JSX } from 'react';
+import { SiteHeader } from '../../components/layout/SiteHeader';
+import { useDocumentTitle } from '../../lib/useDocumentTitle';
+import { LazySection } from './LazySection';
+import { Hero } from './sections/Hero';
+
+const HowItWorks = lazy(() =>
+  import('./sections/HowItWorks').then((module) => ({ default: module.HowItWorks })),
+);
 const Premises = lazy(() =>
   import('./sections/Premises').then((module) => ({ default: module.Premises })),
 );
-//   står direkt efter konstanten HowItWorks
-//   i <main>, direkt efter <LazySection id="sa-fungerar-det" … />:
-<LazySection id="lokalerna" component={Premises} minHeightClass="min-h-[60rem]" />
+
+const USER_SCROLL_EVENTS = ['wheel', 'touchstart', 'keydown', 'pointerdown'] as const;
+
+// Rullar till elementet i location.hash när ingen lat sektion längre har aria-busy (D102).
+function scrollToHashWhenLoaded(): () => void {
+  const target = document.getElementById(window.location.hash.slice(1));
+  if (target === null) return () => undefined;
+  const stop = (): void => {
+    observer.disconnect();
+    for (const type of USER_SCROLL_EVENTS) window.removeEventListener(type, stop);
+  };
+  const observer = new MutationObserver(() => {
+    if (document.querySelector('[aria-busy="true"]') !== null) return;
+    stop();
+    target.scrollIntoView();
+  });
+  observer.observe(document.body, { subtree: true, attributeFilter: ['aria-busy'] });
+  for (const type of USER_SCROLL_EVENTS) window.addEventListener(type, stop, { passive: true });
+  return stop;
+}
+
+export function LandingPage(): JSX.Element {
+  useDocumentTitle('Grannbo: boka tvättstuga, bastu och festlokal');
+  useEffect(scrollToHashWhenLoaded, []);
+  return (
+    <>
+      <SiteHeader tone="onDark" />
+      <main id="innehall">
+        <Hero />
+        <LazySection id="sa-fungerar-det" component={HowItWorks} minHeightClass="min-h-[40rem]" />
+        <LazySection id="lokalerna" component={Premises} minHeightClass="min-h-[60rem]" />
+      </main>
+    </>
+  );
+}
 ```
 
 `min-h-[60rem]` är en uppskattning av tre kort på en smal skärm och
 justeras i 1.22, som `min-h-[40rem]` i 7.2.
+
+**Rullningen till ankaret från 1.14 (D102)**, ersätter "Rullningen till
+ankaret (D99)" i 7.2:
+- **Var:** `scrollToHashWhenLoaded` i `LandingPage.tsx`, körd en gång av
+  `useEffect(…, [])`. Den exporteras inte.
+- **När:** med en hash satt monteras alla `LazySection` direkt (6.9, (c)),
+  och varje omslag har `aria-busy="true"` tills dess lata komponent har
+  renderats. `MutationObserver` på `document.body` ser när attributet tas
+  bort. När inget element i dokumentet längre har `aria-busy="true"`
+  rullar funktionen till målet, en gång, och slutar lyssna. Då har alla
+  sektioner ovanför målet sin riktiga höjd. Effekten i `LandingPage` körs
+  efter barnens effekter i samma omgång, och omslagen tappar `aria-busy`
+  först i en senare rendering, så observatören hinner se det. Det prövas
+  av `rullar till ankaret när sidan öppnas med det`, som renderar med
+  redan laddade moduler, där omslagen tappar `aria-busy` så tidigt som
+  möjligt.
+- **Användaren först:** `wheel`, `touchstart`, `keydown` eller
+  `pointerdown` på `window` innan rullningen avbryter den (`stop`), så
+  sidan rycker aldrig till efter att användaren har börjat rulla, tabba
+  eller klicka. Lyssnarna är passiva. Att dra i rullningslisten fångas
+  inte; godtaget.
+- **Klick på `Se hur det fungerar`:** en fragmentnavigering i samma
+  dokument. Har rullningen redan skett lyssnar funktionen inte längre;
+  annars avbryter klickets `pointerdown` den. Webbläsaren rullar alltså
+  en gång, och funktionen inte alls.
+- **Reducerad rörelse:** `scrollIntoView()` utan argument, som i D99: ett
+  hopp, också vid `reduce`.
+- **Okänt `id` eller ingen hash:** `getElementById` ger `null`, och
+  funktionen gör ingenting: ingen observatör, inga lyssnare, ingen
+  rullning, inget fel.
+- **Avmontering:** `stop` är effektens städning, så observatören och
+  lyssnarna tas bort.
+- **Laddar en sektion aldrig** (nätverksfel), har den kvar `aria-busy`,
+  och ingen rullning sker. Godtaget: sidan står då högst upp, som före
+  D99.
+- **Gäller varje lat sektion**, också footern på `/` (1.19, `sidfot`),
+  eftersom observatören och sökningen gäller hela dokumentet.
+  `aria-busy` på `LazySection`-omslaget är därmed signalen som
+  rullningen väntar på (6.9); ändras det, ändras D102.
 
 **Filer som 1.14 inte ändrar:** `App.tsx`, `SiteHeader.tsx`,
 `MessagePage.tsx`, `LoginButton.tsx`, `Hero.tsx`, `HowItWorks.tsx`,
@@ -6191,6 +6339,54 @@ hela listan som literal, med `–`) och `PREMISES_TITLE är Lokalerna`.
 - `Lokalerna ligger efter Så fungerar det i main` (`compareDocumentPosition`
   mellan regionerna `Så fungerar det` och `Lokalerna`, båda hittade med
   `findByRole` inom `main`).
+- rullningen (D102). Stubben för `scrollIntoView` och återställningen i
+  `afterEach` är desamma som i 7.2. Dessutom spioneras
+  `window.addEventListener`, `window.removeEventListener` och
+  `MutationObserver.prototype.disconnect` med `vi.spyOn` där testet säger
+  det. "Efter laddningen" betyder att h2 `Så fungerar det` och h2
+  `Lokalerna` har hittats med `findByRole`. Testen från D99 i 7.2 ersätts
+  av de här (tre har kvar sina namn, ett har nytt namn):
+  - `rullar till ankaret när sidan öppnas med det` (`/#sa-fungerar-det`,
+    `renderPage()`; med `waitFor`: anropad exakt en gång,
+    `toHaveBeenCalledWith()` utan argument, och
+    `scrollIntoView.mock.contexts[0]` är
+    `document.getElementById('sa-fungerar-det')`);
+  - `rullar först när de lata sektionerna har laddat` (`/#lokalerna`,
+    `renderFreshPage()`: direkt efter `render` inte anropad och ett
+    element med `aria-busy="true"` finns; efter laddningen, med `waitFor`,
+    anropad exakt en gång med `document.getElementById('lokalerna')` som
+    `mock.contexts[0]`);
+  - `rullar inte utan ankare` (`/`: efter laddningen inte anropad);
+  - `ett ankare som inte finns ger ingen rullning och inget fel`
+    (`/#finns-inte`: efter laddningen inte anropad, `getByRole('main')`
+    finns, och `window.addEventListener` har aldrig anropats med
+    `'wheel'`);
+  - `rullar en gång och inte vid klick på Se hur det fungerar`
+    (`/#sa-fungerar-det`, `renderPage()`; efter anropet `rerender` med
+    samma träd och `user.click` på länken `Se hur det fungerar`: anropad
+    exakt en gång);
+  - `rullar inte om användaren har börjat rulla med %s` (`it.each` över
+    `['wheel', 'touchstart', 'keydown', 'pointerdown']`; `/#lokalerna`,
+    `renderFreshPage()`, direkt efter `render`
+    `window.dispatchEvent(new Event(<typ>))`; efter laddningen och ett
+    `await new Promise((r) => setTimeout(r, 50))` inte anropad);
+  - `en ny rendering startar inte om en avbruten rullning` (`/#lokalerna`,
+    `renderFreshPage()`, direkt efter `render`
+    `window.dispatchEvent(new Event('wheel'))` och sedan `rerender` med
+    samma träd; efter laddningen och 50 ms som ovan inte anropad);
+  - `slutar lyssna när den har rullat` (`/#sa-fungerar-det`,
+    `renderPage()`; när anropet har skett har
+    `window.removeEventListener` anropats med var och en av de fyra
+    typerna, och `MutationObserver.prototype.disconnect` minst en gång);
+  - `lyssnar passivt på användarens rullning` (`/#sa-fungerar-det`,
+    `renderPage()`: `window.addEventListener` anropad med
+    `('wheel', expect.any(Function), { passive: true })`, och likadant för
+    de tre andra typerna);
+  - `städar när sidan avmonteras före laddningen` (`/#lokalerna`,
+    `renderFreshPage()`, `unmount()` direkt: `window.removeEventListener`
+    anropad med var och en av de fyra typerna,
+    `MutationObserver.prototype.disconnect` anropad, och efter
+    `await new Promise((r) => setTimeout(r, 50))` inte anropad).
 
 `tests/media-files.test.ts` (utökas): testen i avsnitt 8, "Lokalbilderna i
 `media-files.test.ts`".
@@ -6285,8 +6481,8 @@ och testet ändras i samma uppgift.
   `Prisplan` → `/#prisplan`, `Vanliga frågor` → `/#vanliga-fragor`,
   `Integritetspolicy` → `/integritet`.
 - Ankarlänkarna är vanliga `<a href="/#<id>">`, inte React Routers `Link`
-  (D99): på `/` rullar webbläsaren själv, och från andra sidor laddas `/`
-  och `LandingPage` rullar vid montering. En `Link` byter adress med
+  (D99, D102): på `/` rullar webbläsaren själv, och från andra sidor
+  laddas `/` och `LandingPage` rullar när de lata sektionerna har laddat. En `Link` byter adress med
   `pushState` utan att `LandingPage` monteras om, och då rullar ingen.
 - Kontakt: `Kontakt: ` följt av länken `hej@grannbo.se` → `mailto:hej@grannbo.se`.
 - Raden, ordagrant (F1 besvarad: inget namn i footern):
@@ -6433,7 +6629,7 @@ datorn. `make-placeholders.mjs` kan då köras om utan originalet. Kontrakt:
   `KOMMANDO`. Originalet kopieras inte in i repot eller till `.scratch/`.
 - Före konverteringen kontrolleras att filen finns och har exakt
   157 842 483 byte. Det identifierar filen utan att sökvägen skrivs ut.
-- ffmpeg hämtas från `ffmpeg-static` och anropas med `spawn` utan skalsträng,
+- ffmpeg hämtas från `ffmpeg-static` och anropas med `spawnSync` utan skalsträng (så gör `make-hero.mjs` sedan 1.12; rättat i D102),
   alltid med `-hide_banner -loglevel error -nostdin -y`. ffmpeg skriver då
   inte sina rader `Input #0 … from '<sökväg>'` och `Output #0 … to '<sökväg>'`,
   som innehåller användarnamnet. Skriptet skriver bara sökvägar relativt
@@ -6505,7 +6701,9 @@ datorn. `make-placeholders.mjs` kan då köras om utan originalet. Kontrakt:
 **Platshållarna, skriptet** `web/scripts/media/make-placeholders.mjs`, körs
 med `npm run media:placeholders` (K22). Skapas i 1.14. Kontrakt:
 - Hämtar sökvägen till ffmpeg från `ffmpeg-static` (`import ffmpegPath from 'ffmpeg-static'`)
-  och anropar den med `node:child_process` (`spawn`, ingen skalsträng). Inget
+  och anropar den med `node:child_process` (`spawnSync`, ingen skalsträng;
+  stod `spawn` fram till D102, medan "Platshållarna i 1.14" sade
+  `spawnSync`). Inget
   ffmpeg i `PATH` används eller krävs.
 - Skapar platshållarna i tabellen ovan (inte hero-filerna) i
   `web/public/media/`, skriver över befintliga, och skriver efter varje fil
@@ -6893,7 +7091,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.5b | **App-skal: router, SiteHeader, LandingPage, /demo-platshållare och 404.** Kördes i P5, efter att 1.11 var godkänd. Första körningen (kodcommit 09585fd, 2026-11-24, loggarna från 10:17–10:20) gav `K29-FILER EXIT=1` på ett helt täckt urval, eftersom koden saknar grenar (`Branches     : 100% ( 0/0 )`). Kontrollen ändrades i D89, och hela beviset kördes om 2026-11-24 med `.scratch/k29-filer.sh` och provet `k29-kontroll-prov` (5.1, "Täckning, K29"), med `<k>` 09585fd och `<H>` b281b7a; alla loggar var gröna med `K29-FILER EXIT=0` och `KÖRDA: 29 AV 29` (avsnitt 12, "UI-paketet 1.5b"). Koden ändrades inte. Avsnitt 5.6 och 5.7 (D87), texterna i 7.9. 5.1, "Beviset för UI-paketen" (gäller också 1.5b), "Mutationerna i 1.5b" och "Undantag i 1.5b" (D79, D82, D83, D85, D87). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `App.tsx`, `useDocumentTitle.ts`, `SiteHeader.tsx`, `MessagePage.tsx`, `LandingPage.tsx`, `DemoPlaceholderPage.tsx` och `NotFoundPage.tsx` har signaturerna, routerna, klasserna, strukturen, texterna och ARIA i 5.7 ordagrant; `/` använder `tone="onLight"` (D87), och `index.html` är oförändrad; (2) `App.test.tsx` (ersätter testet från 1.5), `useDocumentTitle.test.ts`, `SiteHeader.test.tsx`, `MessagePage.test.tsx`, `LandingPage.test.tsx`, `DemoPlaceholderPage.test.tsx` och `NotFoundPage.test.tsx` innehåller testen i 5.7 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `kod-oforandrad`, `k8`, `k9`, `k10`, `k11`, `k29`, `k8b`, `k9b`, `mutationer` och `k29-kontroll-prov` (D89) finns i `.scratch/1.5b/` och uppfyller kraven i tabellen i "Beviset för UI-paketen", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gäller med `<k>` = 1.5b:s sista commit under `web/` (`git diff --quiet <k> <H> -- web` ger EXIT=0); (4) `k29` har en `--coverage.include` för var och en av `src/App.tsx`, `src/lib/useDocumentTitle.ts`, `src/components/layout/SiteHeader.tsx`, `src/components/layout/MessagePage.tsx`, `src/features/landing/LandingPage.tsx`, `src/features/demo/DemoPlaceholderPage.tsx` och `src/features/errors/NotFoundPage.tsx`, kontrollen med `N=7` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 1e1c414 (1.11:s sista kodcommit), `REGEL UTAN ID: 0` utan undantag, `ÖVERLEVDE: 0`, `KÖRDA: 29 AV 29`, och egen testfil och `FALL "<fallsträng>": ja` för varje post; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "UI-paketet 1.5b", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.5b utom den här raden. Commit gjord. | `src/lib/useDocumentTitle.ts` (+ test), `src/components/layout/SiteHeader.tsx` (+ test), `src/components/layout/MessagePage.tsx` (+ test), `src/features/landing/LandingPage.tsx` (+ test), `src/features/demo/DemoPlaceholderPage.tsx` (+ test), `src/features/errors/NotFoundPage.tsx` (+ test) | `App.tsx` och `App.test.tsx` (1.5, ändras här), `index.html` (1.5), `Logo` (1.8), `cn`, `ButtonLink` och `react-router` (1.9), `EmptyState` (1.10), skriptet `test:coverage` (1.8) |
 | 1.12 | **Hero med användarens video.** Kördes efter att 1.5b var godkänd. Avsnitt 7.1 med filerna och "Testerna i 1.12" (D90); avsnitt 8 bara för hero-filerna (`hero-drone.webm`, `hero-drone.mp4`, `hero-poster.jpg`), som konverteras från användarens video (A16, D81) med `make-hero.mjs` ("Hero-videon, skriptet" i avsnitt 8, med `-map_metadata -1` enligt D90), och `media-files.test.ts` och README:n för 1.12 (avsnitt 8, D90). K18, K21, K31. Originalet checkas inte in. `ffmpeg-static` installeras med `--save-exact` som devDependency, och skriptet `media:hero` läggs till. 5.1, "Beviset för UI-paketen" (gäller också 1.12), "Bara i 1.12", "Mutationerna i 1.12" och "Undantag i 1.12" (D79, D82, D83, D85, D89, D90). D91: blanktecken normaliseras i testet av preload-raden, regel 3 gäller bara strängar som används som klasser, H66 och H67 för leden i `??`, och `-pix_fmt yuv420p`, källans relativa sökväg och filordningen i `make-hero.mjs`. Byggaren lämnade tillbaka 1.12 före commit 2026-11-24, och K31 och hela beviset kördes efter D91: kodcommit 3ebdf6f, alla loggar gröna med `KÖRDA: 67 AV 67`, och användaren godkände loopen 2026-11-24 (avsnitt 12, "Hero 1.12"). Granskningen av 3ebdf6f underkände 1.12 på en blockerande bugg: pausknappen fastnade på `Pausa bakgrundsvideon` när videon monterades om (LARDOMAR 2026-11-24, P5, 1.12). **Andra varvet (D93)** rättade den (`HeroVideo` äger `paused`), tog användarens beslut A17 (`Logga in` i heron och sidhuvudet i stället för `Testa demon`; `/demo` och `DemoPlaceholderPage` togs bort), granskningens fynd märkta `nästa uppgift` (testet för `matchMedia` i första tillståndet, H68; förladdningen godtogs som kostnad) och de som flyttades hit från 1.13: autoplay (`muted` som attribut och `play()` vid montering) och fynden från 1.5b (lat 404, `fallback`, `variant`, ingen `<nav>`). Andra varvets bevis kördes 2026-11-24 med `<k>` 0595c9e och `<H>` 90c409d: alla loggar var gröna med `K29-FILER EXIT=0` (`N=10`) och `KÖRDA: 91 AV 91`, och `media-sha` gav samma summor som `k31-20261124T115447.log` (avsnitt 12, "Hero 1.12"). Första varvet är ersatt. Omgranskningen av andra varvet underkände 1.12 på ett tillgänglighetsfel (WCAG 1.4.10): vid 320×640 i Chrome gav `/` och `/finns-inte` `scrollWidth` 327, eftersom `Logga in` i sidhuvudet stod direkt mot logotypen, bröts över två rader och klipptes; specen var orsaken (LARDOMAR 2026-11-24, P5, 1.12 andra varvet). **Tredje varvet (D95)** ändrar bara klasser och tester: `gap-4` i `HEADER_BASE`, `shrink-0` i `LOGO_LINK_BASE` och `LOGIN_WRAPPER`, `LOGO_SIZE = 'max-sm:h-8'` på logotypen och `whitespace-nowrap` i `LOGIN_INACTIVE` (5.7, 7.1); testet av tabbordningen på `/` (7.1, fyndet märkt `nästa uppgift`); H94 och H95; och loggarna `bredd-320` och `bredd-320-fore` (5.1, "Bara i 1.12"). Andra varvets bevis är därmed ersatt. Tredje varvets bevis kördes 2026-11-24 med `<k>` och `<H>` 43115bc, efter rättelserna i D96 och D97: alla loggar var gröna med `FEL: 0` i `bredd-320`, `FEL: 8` och `EXIT=1` i `bredd-320-fore`, `Tests  395 passed (395)`, `K29-FILER EXIT=0` och `KÖRDA: 94 AV 94` (avsnitt 12, "Hero 1.12"). Villkoren nedan gällde tredje varvet. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `content.ts` (bara `HERO`, utan `primaryCta`), `heroMedia.ts`, `sections/Hero.tsx`, `PauseIcon.tsx`, `PlayIcon.tsx`, `LandingPage.tsx`, `src/test/stubMatchMedia.ts`, `components/layout/LoginButton.tsx`, `SiteHeader.tsx`, `App.tsx` (utan `/demo`) och preload-raden i `index.html` har innehållet i 5.7 och 7.1 ordagrant, med klasserna från tredje varvet; `DemoPlaceholderPage.tsx` och dess testfil finns inte; `MessagePage.tsx` och `Logo.tsx` är oförändrade; (2) `content.test.ts`, `heroMedia.test.ts`, `Hero.test.tsx`, `PauseIcon.test.tsx`, `PlayIcon.test.tsx`, `stubMatchMedia.test.ts`, `LoginButton.test.tsx`, `SiteHeader.test.tsx`, `MessagePage.test.tsx`, `LandingPage.test.tsx`, `App.test.tsx` och `tests/media-files.test.ts` innehåller testen i 5.7, 7.1, "Testerna i 1.12" (med tilläggen i andra och tredje varvet, bland dem `logotypen är mindre under sm`, `Tab går i specens ordning genom sidhuvudet och heron` och, i `Hero.test.tsx`, `Logga in kommer före Se hur det fungerar` (D97)), och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `kod-oforandrad`, `k8`, `k9`, `k10`, `css-gradient`, `bredd-320`, `k11`, `k29`, `k8b`, `k9b`, `media-sha`, `anvandarnamn` och `mutationer` från tredje varvet finns i `.scratch/1.12/` och uppfyller kraven i "Beviset för UI-paketen" och "Bara i 1.12", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gäller med `<k>` = tredje varvets sista commit under `web/`; `bredd-320` har `ok` på varje rad för `/` och `/finns-inte` vid 320 px och `FEL: 0`, och `bredd-320-fore` (bygget av 0595c9e, undantaget från kravet på samma `HEAD`) har `SCROLLWIDTH` över 320 för båda sidorna, `FEL:` minst 1 och `EXIT=1`; `media-sha` ger samma tre summor som `k31-20261124T115447.log`, så `k18`, `k31`, `k31-utan-kalla`, `k31-fel-fil` och `k21` från första varvet gäller och kördes inte om (mediefilerna ändrades inte); (4) `k29` har en `--coverage.include` för var och en av de tio filerna i urvalet för 1.12 andra varvet i 5.1 (urvalet är detsamma i tredje varvet), `k29_filer` (D89) med `N=10` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 09585fd, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.12", undantagstabellen läst enligt D92, `ÖVERLEVDE: 0`, `KÖRDA: 94 AV 94` (H1–H96 utan H17 och H18, D95, D96), och egen testfil och `FALL "<fallsträng>": ja` för varje post (H95 med fallet `Logga in kommer före Se hur det fungerar` i `Hero.test.tsx`, D97); körd med `timeout 240` per post och `timeout 28800` för skriptet, utan någon post med EXIT=124 (5.1, "Tidsgränser", D97); en körning med 124 är ogiltig och körs om i sin helhet; (6) användaren har sett loopen med K24 och godtagit övergången, och svaret finns i `.scratch/1.12/loop-besked-<tidsstämpel>.txt` (avsnitt 8, D90; uppfyllt 2026-11-24, gäller också andra och tredje varvet, eftersom videon och filerna inte ändrades); (7) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "Hero 1.12", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.12 utom den här raden. Commit gjord. | `sections/Hero.tsx` (+ test), `heroMedia.ts` (+ test), `content.ts` (+ test; bara `HERO`), `icons/PauseIcon.tsx` och `icons/PlayIcon.tsx` (+ test), `src/test/stubMatchMedia.ts` (+ test), `components/layout/LoginButton.tsx` (+ test, andra varvet), `scripts/media/make-hero.mjs`, skriptet `media:hero`, `scripts/media/README.md`, `tests/media-files.test.ts`, hero-filerna, paketet `ffmpeg-static`; tar bort `features/demo/DemoPlaceholderPage.tsx` (+ test) | `LandingPage`, `SiteHeader`, `MessagePage` och `App.tsx` (1.5b, `SiteHeader` och `App.tsx` ändrades här), `Button`/`ButtonLink` (1.9), `tokens.css` (1.7), användarens video (A16, utanför repot) |
 | 1.13 | **Så fungerar det, lazy-laddad.** Kördes efter att 1.12 var godkänd. Första varvets bevis kördes 2026-11-25 med `<k>` och `<H>` 861ea17: alla loggar var gröna med `Tests  432 passed (432)`, `K29-FILER EXIT=0` (`N=7`), fem rätta rader i `k29-kontroll-prov` och `KÖRDA: 42 AV 42` (avsnitt 12, "Så fungerar det 1.13"). Granskningen av 861ea17 underkände 1.13 på ett fel i specen: en ny flik i Chrome med `/#sa-fungerar-det` öppnade sidan högst upp (`scrollY` 0, omslaget vid `top` 800), eftersom webbläsaren försöker rulla till fragmentet innan React har skapat omslaget, och D92 hade tagit bort omrullningen (LARDOMAR 2026-11-25, P5, 1.13). Granskaren hittade inte heller någon logg för självtestet `PROBE=1` som D98 kräver. **Andra varvet (D99):** `LandingPage` rullar en gång vid montering till elementet med `id` lika med hashen (7.2, "Rullningen till ankaret"); fyra nya test i `LandingPage.test.tsx` (7.2, "Testerna i 1.13"); S53–S58, alltså m = 48; loggarna `detektor-prov` (D98), `ankare`, `ankare-fore`, `d-id` och `d-id-fore` (5.1, "Bara i 1.13"); och ankarlänkarna i footern som vanliga `<a>` (7.8, gäller 1.19). Diffbasen för mutationerna var fortfarande 43115bc. Andra varvets bevis kördes 2026-11-25 med `<k>` och `<H>` 36dc8cb: alla loggar var gröna med `Tests  436 passed (436)`, `K29-FILER EXIT=0` (`N=7`), `ankare` med `FEL: 0`, `ankare-fore` med `FEL: 2` och `EXIT=1`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0`, `d-id-fore` med `EXIT=1` och `KÖRDA: 48 AV 48` i `mutationer-20261125T221631.log`; två tidigare mutationsloggar samma dag var ogiltiga (vänteläge respektive stoppad före första posten) och ersattes (avsnitt 12, "Så fungerar det 1.13"). Första varvets bevis är ersatt. Villkoren nedan gällde andra varvet. Avsnitt 6.9 (`LazySection` ordagrant) och 7.2 med filerna och "Testerna i 1.13" (D92): `content.ts` fick `SectionId`, `Step`, `HOW_IT_WORKS_TITLE` och `STEPS` (inte `SECTION_IDS`), `HowItWorks.tsx`, stegikonerna och `LandingPage` med `LazySection`. Granskningens fynd från 1.5b märkta `nästa uppgift` (LARDOMAR 2026-11-24): `k29_filer` med `files?` och provet med N = 1 (5.1, "Provet i 1.13"). Autoplayen och testen för lat laddning, `fallback`, `variant` och "ingen `<nav>`" flyttades till 1.12 andra varvet (D93). 5.1, "Beviset för UI-paketen", "Mutationerna i 1.13" och "Undantag i 1.13", och läsningen av undantagstabellen (D92). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när (andra varvet, D99): (1) `LazySection.tsx`, `HowItWorks.tsx`, `content.ts`, `LoginIcon.tsx`, `ChoosePremiseIcon.tsx`, `BookIcon.tsx` och `LandingPage.tsx` hade innehållet i 6.9 och 7.2 ordagrant, `LandingPage.tsx` med effekten från D99; `App.tsx`, `MessagePage.tsx`, `SiteHeader.tsx` och `Hero.tsx` var oförändrade; (2) testfilerna innehöll testen i 7.2, "Testerna i 1.13", med de fyra testen från D99 i `LandingPage.test.tsx`, med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" samt `k29-n1`, `k29-kontroll-prov`, `detektor-prov`, `ankare`, `d-id` och `d-id-fore` från andra varvet fanns i `.scratch/1.13/` med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gällde med `<k>` = andra varvets sista commit under `web/` (36dc8cb); `ankare` hade `ok` i alla fem fallen och `FEL: 0`, och `ankare-fore` (bygget av 861ea17, undantagen från kravet på samma `HEAD`) hade `fel` i fallet `ny-flik`, `FEL: 2` och `EXIT=1`; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.13 i 5.1, `k29_filer` med `N=7` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; `k29-kontroll-prov` uppfyllde kraven i "Provet i 1.13"; (5) `mutationer` hade diffbasen 1.12:s sista kodcommit (tredje varvet, 43115bc, D95), `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.13", `UNDANTAGSTABELL: 3 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 48 AV 48` (S1–S42 och S53–S58), ingen post med EXIT=124 (D97), och egen testfil och `FALL "<fallsträng>": ja` för varje post; skriptet följde reglerna från D98, och `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; (6) `d-id` gav `BARA I PLAN: -`, `BARA I ARKITEKTUR: -` och EXIT=0, och `d-id-fore` gav `D97` på raden `BARA I ARKITEKTUR:` och EXIT=1; (7) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar), raden "Så fungerar det 1.13" har andra varvets bevis som gällande och första varvets märkt som ersatt, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.13 utom den här raden. Commit gjord. | `LazySection.tsx` (+ test), `sections/HowItWorks.tsx` (+ test), `icons/LoginIcon.tsx`, `icons/ChoosePremiseIcon.tsx` och `icons/BookIcon.tsx` (+ test), `SectionId`, `Step`, `HOW_IT_WORKS_TITLE` och `STEPS` i `content.ts` | `LandingPage` (1.5b, 1.12), `Skeleton` (1.10), `content.ts` och `Hero` (1.12 tredje varvet) |
-| 1.14 | **Lokalerna, lazy-laddad, med lokalbilderna.** Körs efter att 1.13 är godkänd. Avsnitt 6.9 (`ResponsiveImage` ordagrant), 7.3 med filerna och "Testerna i 1.14" (värdena enligt D28), avsnitt 8 för lokalbilderna ("Platshållarna i 1.14", SVG-källorna ordagrant och "Lokalbilderna i `media-files.test.ts`") och README:n för 1.14 (D101). K18, K22. 5.1, "Beviset för UI-paketen", "Bara i 1.14", "Mutationerna i 1.14" och "Undantag i 1.14" (D79, D82, D98, D101), med `timeout 240` per post och `timeout 28800` för skriptet (D97) och datorn vaken under `mutationer` (D100). Diffbasen för mutationerna är 1.13:s sista kodcommit 36dc8cb1f50994a2fe051e4b56306aad3878e00a. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `ResponsiveImage.tsx`, `Premises.tsx`, `content.ts` (typerna och `PREMISES_TITLE` och `PREMISES`), `LandingPage.tsx` (lat `Premises` och `<LazySection id="lokalerna" …>` efter `sa-fungerar-det`), `make-placeholders.mjs`, skriptet `media:placeholders` i `package.json`, de tre SVG-källorna och avsnittet `## make-placeholders.mjs` i `scripts/media/README.md` har innehållet i 6.9, 7.3 och avsnitt 8 ordagrant; loggen `oforandrade` ger EXIT=0 för filerna som 7.3 räknar upp som oförändrade; (2) `ResponsiveImage.test.tsx`, `Premises.test.tsx`, det utökade `content.test.ts`, `LandingPage.test.tsx` och `tests/media-files.test.ts` innehåller testen i 6.9, 7.3 ("Testerna i 1.14") och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.14" finns i `.scratch/1.14/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist, och uppfyller kraven där; alla utom `k18`, `k18-muxer`, `k22` (före commit) och `k22-utan-kalla` (i kopian) har samma `HEAD` och `ÄNDRADE: 0`, och Kodkravet gäller med `<k>` = 1.14:s sista commit under `web/`; `k22` har de 27 raderna och `media-sha` samma 27 summor; `k22-utan-kalla` har felraden för `sauna.svg`, ingen rad från `git status` och EXIT=1; `ankare` har `ok` i alla sex fallen och `FEL: 0`; `d-id` har EXIT=0; (4) `k29` har en `--coverage.include` för var och en av filerna i urvalet för 1.14 i 5.1, `k29_filer` med `N=4` ger `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 36dc8cb, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.14": inga), `ÖVERLEVDE: 0`, `KÖRDA: 50 AV 50` (P1–P50), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` har en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11, K18, K22 (där "Okörd. Körs i 1.14" skrivs om med 1.14:s utfall och "1.21 (`og-image.jpg`)" står kvar som det som återstår) och K29, och en rad "Lokalerna 1.14"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.14 utom den här raden. Commit gjord. | `sections/Premises.tsx` (+ test), `components/media/ResponsiveImage.tsx` (+ test), `PremiseId`, `PremiseRule`, `Premise`, `PREMISES_TITLE` och `PREMISES` i `content.ts`, `media-src/premises/*.svg`, `public/media/premises/*` (27 filer), `scripts/media/make-placeholders.mjs`, skriptet `media:placeholders` | `LazySection` och `LandingPage` (1.13, `LandingPage` ändras här), `Card` (1.10), `content.ts`, `media-files.test.ts`, `scripts/media/README.md` och `ffmpeg-static` (1.12, ändras här), Playwright (1.8), `readColorTokens` och `parseHex` (1.7) |
+| 1.14 | **Lokalerna, lazy-laddad, med lokalbilderna.** Körs efter att 1.13 är godkänd. Första bygget (kodcommit 7b2a0a9) stoppades av byggaren 2026-11-25: i `ankare` stod `#lokalerna` vid `TOP -100` (1280×800), eftersom D99 rullade innan `Så fungerar det` ovanför hade laddat, och fallet blev `ok` bara genom ledet `SCROLLY` = `MAX`. `LandingPage` rullar därför när inget omslag har `aria-busy="true"`, och avbryter om användaren hinner rulla, tabba eller klicka först (7.3, "Rullningen till ankaret från 1.14", D102); `ankare` mäter i tre fönster med kravet `top` = `scroll-margin-top` ±1, och `ankare-fore` körs mot 7b2a0a9. Loggarna mot 7b2a0a9 är ersatta. Avsnitt 6.9 (`ResponsiveImage` ordagrant), 7.3 med filerna och "Testerna i 1.14" (värdena enligt D28), avsnitt 8 för lokalbilderna ("Platshållarna i 1.14", SVG-källorna ordagrant och "Lokalbilderna i `media-files.test.ts`") och README:n för 1.14 (D101). K18, K22. 5.1, "Beviset för UI-paketen", "Bara i 1.14", "Mutationerna i 1.14" och "Undantag i 1.14" (D79, D82, D98, D101, D102), med `timeout 240` per post och `timeout 28800` för skriptet (D97) och datorn vaken under `mutationer` (D100). Diffbasen för mutationerna är 1.13:s sista kodcommit 36dc8cb1f50994a2fe051e4b56306aad3878e00a. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `ResponsiveImage.tsx`, `Premises.tsx`, `content.ts` (typerna och `PREMISES_TITLE` och `PREMISES`), `LandingPage.tsx` (hela filen i 7.3: lat `Premises`, `<LazySection id="lokalerna" …>` efter `sa-fungerar-det` och `scrollToHashWhenLoaded` i stället för D99:s effekt), `make-placeholders.mjs`, skriptet `media:placeholders` i `package.json`, de tre SVG-källorna och avsnittet `## make-placeholders.mjs` i `scripts/media/README.md` har innehållet i 6.9, 7.3 och avsnitt 8 ordagrant; loggen `oforandrade` ger EXIT=0 för filerna som 7.3 räknar upp som oförändrade; (2) `ResponsiveImage.test.tsx`, `Premises.test.tsx`, det utökade `content.test.ts`, `LandingPage.test.tsx` och `tests/media-files.test.ts` innehåller testen i 6.9, 7.3 ("Testerna i 1.14") och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.14" finns i `.scratch/1.14/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist, och uppfyller kraven där; alla utom `k18`, `k18-muxer`, `k22` (före commit), `k22-utan-kalla` och `ankare-fore` (i kopiorna) har samma `HEAD` och `ÄNDRADE: 0`, och Kodkravet gäller med `<k>` = 1.14:s sista commit under `web/` (den med D102); `k22` har de 27 raderna och `media-sha` samma 27 summor; `k22-utan-kalla` har felraden för `sauna.svg`, ingen rad från `git status` och EXIT=1; `ankare` har 24 rader `ok` (8 fall i 3 fönster) och `FEL: 0`; `ankare-fore` har `fel` för `ny-flik-lokalerna` och `langsam` vid 1280×800, `FEL:` minst 2 och EXIT=1; `d-id` har EXIT=0; (4) `k29` har en `--coverage.include` för var och en av filerna i urvalet för 1.14 i 5.1, `k29_filer` med `N=4` ger `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 36dc8cb, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.14": inga), `ÖVERLEVDE: 0`, `KÖRDA: 66 AV 66` (P1–P66), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` har en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11, K18, K22 (där "Okörd. Körs i 1.14" skrivs om med 1.14:s utfall och "1.21 (`og-image.jpg`)" står kvar som det som återstår) och K29, och en rad "Lokalerna 1.14"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.14 utom den här raden. Commit gjord. | `sections/Premises.tsx` (+ test), `components/media/ResponsiveImage.tsx` (+ test), `PremiseId`, `PremiseRule`, `Premise`, `PREMISES_TITLE` och `PREMISES` i `content.ts`, `media-src/premises/*.svg`, `public/media/premises/*` (27 filer), `scripts/media/make-placeholders.mjs`, skriptet `media:placeholders` | `LazySection` och `LandingPage` (1.13, `LandingPage` ändras här), `Card` (1.10), `content.ts`, `media-files.test.ts`, `scripts/media/README.md` och `ffmpeg-static` (1.12, ändras här), Playwright (1.8), `readColorTokens` och `parseHex` (1.7) |
 | 1.15 | Avsnitt 7.4. | `sections/ForBoard.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
 | 1.16 | Avsnitt 7.5. | `sections/MobileApp.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
 | 1.17 | Avsnitt 7.6 (innehållet enligt F6). Nivåerna har ingen knapp och ingen länk (A17, D93). | `sections/Pricing.tsx` (+ test) | `LazySection` (1.13), `Card`, `Badge` (1.10) |
@@ -8863,6 +9061,8 @@ Kvar är förutsättningar som inte är öppna frågor:
   - Omladdning och Bakåt till `/#<id>` rullar också till ankaret, även
     om användaren hade rullat någon annanstans. Godtaget: läget blir
     detsamma som när länken öppnas.
+  - (Ändrat i D102, 1.14: rullningen sker när inget omslag har
+    `aria-busy="true"`, inte vid montering, och avbryts av användaren.)
   - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-25 (P5, 1.13) "en länk
     till `/#sa-fungerar-det` öppnar sidan högst upp" (rullning vid
     montering, prövad med stubbad `scrollIntoView` och i Chrome med en
@@ -8891,6 +9091,10 @@ Kvar är förutsättningar som inte är öppna frågor:
     inte en rad som saknas.
   - `mutationer-20261125T221526.log`, som byggaren stoppade innan någon
     post körts, står som ogiltig i avsnitt 12.
+  - Kommandot för vakenhållningen skrivs in i 5.1 först när det har körts
+    under en hel mutationskörning med EXIT=0. Byggarens kommando från
+    2026-11-25 (PowerShell, `SetThreadExecutionState` med `0x80000001`
+    och sedan `0x80000000`) är bara prövat som enskilt anrop (D102).
   - (påverkat av lärdom: ja, LARDOMAR.md "Exit ≠ 0 av vilket skäl som
     helst … betyder ej klart, tills orsaken är hittad" och "Skiljer sig
     `docs/ARKITEKTUR.md` från det koden faktiskt gör lämnas paketet
@@ -8925,7 +9129,8 @@ Kvar är förutsättningar som inte är öppna frågor:
     `min-h-[40rem]` mot den riktiga sektionen efter rullningen i D99.
     Fallet `ny-flik-lokalerna` i `ankare` prövar i Chrome att målet står
     kvar vid ankaret (LARDOMAR 2026-11-25, P5, 1.13). Ger det `fel` är
-    det ett nytt beslut, inte en justering av höjder.
+    det ett nytt beslut, inte en justering av höjder. (Det gav `TOP -100`;
+    beslutet är D102.)
   - **Färgspärren på SVG-källorna** använder samma reguljära uttryck som
     `logo-colors.test.ts`, i `media-files.test.ts`. Det är andra kopian;
     blir det en tredje flyttas uttrycket till `tests/support/` med egen
@@ -8934,7 +9139,7 @@ Kvar är förutsättningar som inte är öppna frågor:
     att källträdet inte ändras (LARDOMAR, "Utredningsskript, mutationer
     och instrumentering görs i en kopia").
   - **Mutationer:** P1–P50, m = 50, diffbas 36dc8cb, inga undantag,
-    `N=4`.
+    `N=4`. (Ändrat i D102: P51–P66, m = 66.)
   - Bortvalt: en kontroll av `widths` i `ResponsiveImage` (ingen
     anropare kan nå grenen, LARDOMAR "En gren som ingen indata når tas
     bort"); `fetchpriority` eller `loading="eager"` (bilderna ligger
@@ -8945,3 +9150,55 @@ Kvar är förutsättningar som inte är öppna frågor:
     … körs en gång medvetet trasigt", "Validera hela indatan innan
     något skrivs", "Temporära resurser får unika namn" och "Skriv ingen
     tredje kopia".)
+- D102: Rullningen till ankaret väntar på de lata sektionerna (1.14,
+  ersätter rullningen vid montering i D99). Byggaren stoppade 1.14
+  (kodcommit 7b2a0a9): `FALL ny-flik-lokalerna … TOP -100 … SCROLLY 1328 MAX 1328 ok`
+  (`ankare-20261125T230726.log`) blev `ok` bara genom ledet `SCROLLY` =
+  `MAX`. Enligt `utredning-ankare-20261125T230950.log` gav rullningen
+  `top=16` medan båda sektionerna var `Skeleton`, och när `Så fungerar
+  det` hade laddat flyttades `#lokalerna` till `-100` (1280×800), `-196`
+  (1280×400) och `112` (390×700). Felet låg i specen.
+  - **Beslutet:** `scrollToHashWhenLoaded` i `LandingPage.tsx` (koden
+    ordagrant i 7.3). Med ett mål i DOM:en väntar den med
+    `MutationObserver` tills inget element har `aria-busy="true"`, rullar
+    då en gång med `scrollIntoView()` och slutar lyssna. `wheel`,
+    `touchstart`, `keydown` och `pointerdown` före det avbryter, så att
+    sidan aldrig rycker efter att användaren har börjat. Okänt `id`,
+    ingen hash, reducerad rörelse och klick fungerar som i D99 (7.3).
+  - **Bortvalt:** exakta reservhöjder (beror på bredd, typsnitt och
+    innehåll, och varje ändring av en sektion skulle kräva en ny
+    mätning); att rulla om efter varje sektion som laddar (flera hopp,
+    och ett hopp efter att användaren börjat rulla måste ändå spärras);
+    att ladda sektionerna ovanför målet direkt (de monteras redan direkt
+    med hash, 6.9 (c), men laddningen av modulen är asynkron, så höjden
+    är ändå okänd vid montering); en räknare av sektioner eller en
+    callback från `LazySection` (en lista att hålla i takt med varje ny
+    sektion i 1.15–1.19). `aria-busy` finns redan på varje omslag och är
+    `true` precis så länge höjden är reservytans, och det är därför
+    signalen. `LazySection.tsx` ändras inte.
+  - **Typsnitten** väntas inte in: `document.fonts` finns inte i jsdom,
+    och en gren bara för testmiljön behövs inte om mätningen i Chrome
+    håller. `ankare` mäter efter `document.fonts.ready`; ger det `fel`
+    av det skälet är det ett nytt beslut.
+  - **Kriteriet i `ankare`:** `top` = `scroll-margin-top` ±1 i
+    1280×400, 1280×800 och 390×700, utan ledet `SCROLLY` = `MAX`
+    (LARDOMAR 2026-11-25, P5, 1.13). Nya fall: `langsam` (`Så fungerar
+    det` fördröjd 1500 ms) och `avbruten` (hjulet rullar innan sektionen
+    laddat). `ankare-fore` mot 7b2a0a9 ska fällas.
+  - **1.14:s mutationer:** diffbasen är fortfarande 36dc8cb. P51–P66
+    tillkommer, m = 66, inga undantag. Ändringen rör bara
+    `LandingPage.tsx`, som redan ingår i 1.14:s urval och i listan över
+    ändrade filer; listan över oförändrade filer i 7.3 (med
+    `LazySection.tsx`) står kvar. Testen från D99 i 7.2 ersätts av testen
+    i 7.3, och 1.13:s S53–S58 gäller bara 1.13:s bevis.
+  - **Avsnitt 8, `spawn`/`spawnSync`:** kontraktet sade `spawn`, men båda
+    skripten använder `spawnSync`, som "Platshållarna i 1.14" säger.
+    Kontraktet rättas till `spawnSync`.
+  - **D100:** byggarens kommando för vakenhållningen skrivs inte in än
+    (D100).
+  - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-25 (P5, 1.13) om ankare
+    i en ny flik, med kravet på `top` nära `scroll-margin-top`; "Ett
+    påstående om exakthet eller en gräns … skrivs först när gränsvärdet
+    … körts" (±1 mäts, inte antas); "Skiljer sig `docs/ARKITEKTUR.md`
+    från det koden faktiskt gör lämnas paketet tillbaka" (`spawnSync`);
+    "Ett kommando får skrivas in … först när det har körts" (D100).)
