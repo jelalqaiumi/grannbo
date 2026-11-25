@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import {
@@ -208,33 +208,61 @@ describe('LandingPage', () => {
     ).toBeTruthy();
   });
 
-  it('rullar till ankaret när sidan öppnas med det', () => {
+  // Rullningen till ankaret (7.3, "Rullningen till ankaret från 1.14", D102).
+  // "Efter laddningen": h2 Så fungerar det och h2 Lokalerna har hittats.
+  async function afterLoading() {
+    await screen.findByRole('heading', { level: 2, name: 'Så fungerar det' });
+    await screen.findByRole('heading', { level: 2, name: 'Lokalerna' });
+  }
+
+  const pause = () => new Promise((r) => setTimeout(r, 50));
+
+  it('rullar till ankaret när sidan öppnas med det', async () => {
     window.history.pushState({}, '', '/#sa-fungerar-det');
     renderPage();
-    expect(scrollIntoView).toHaveBeenCalledTimes(1);
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
     expect(scrollIntoView).toHaveBeenCalledWith();
     expect(scrollIntoView.mock.contexts[0]).toBe(
       document.getElementById('sa-fungerar-det'),
     );
   });
 
-  it('rullar inte utan ankare', () => {
+  it('rullar först när de lata sektionerna har laddat', async () => {
+    window.history.pushState({}, '', '/#lokalerna');
+    await renderFreshPage();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(document.querySelector('[aria-busy="true"]')).not.toBeNull();
+    await afterLoading();
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    expect(scrollIntoView.mock.contexts[0]).toBe(
+      document.getElementById('lokalerna'),
+    );
+  });
+
+  it('rullar inte utan ankare', async () => {
     window.history.pushState({}, '', '/');
     renderPage();
+    await afterLoading();
     expect(scrollIntoView).not.toHaveBeenCalled();
   });
 
-  it('ett ankare som inte finns ger ingen rullning och inget fel', () => {
+  it('ett ankare som inte finns ger ingen rullning och inget fel', async () => {
+    const addEventListener = vi.spyOn(window, 'addEventListener');
     window.history.pushState({}, '', '/#finns-inte');
     renderPage();
+    await afterLoading();
     expect(scrollIntoView).not.toHaveBeenCalled();
     expect(screen.getByRole('main')).toBeInTheDocument();
+    expect(addEventListener.mock.calls.some(([type]) => type === 'wheel')).toBe(
+      false,
+    );
   });
 
-  it('rullar en gång vid montering och inte vid klick på Se hur det fungerar', async () => {
+  it('rullar en gång och inte vid klick på Se hur det fungerar', async () => {
     const user = userEvent.setup();
     window.history.pushState({}, '', '/#sa-fungerar-det');
     const { rerender } = renderPage();
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
     rerender(
       <MemoryRouter initialEntries={['/']}>
         <LandingPage />
@@ -242,5 +270,82 @@ describe('LandingPage', () => {
     );
     await user.click(screen.getByRole('link', { name: 'Se hur det fungerar' }));
     expect(scrollIntoView).toHaveBeenCalledTimes(1);
+  });
+
+  it.each(['wheel', 'touchstart', 'keydown', 'pointerdown'])(
+    'rullar inte om användaren har börjat rulla med %s',
+    async (type) => {
+      window.history.pushState({}, '', '/#lokalerna');
+      await renderFreshPage();
+      window.dispatchEvent(new Event(type));
+      await afterLoading();
+      await pause();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    },
+  );
+
+  it('en ny rendering startar inte om en avbruten rullning', async () => {
+    window.history.pushState({}, '', '/#lokalerna');
+    vi.resetModules();
+    const { LandingPage: FreshLandingPage } = await import('./LandingPage');
+    const { rerender } = render(
+      <MemoryRouter initialEntries={['/']}>
+        <FreshLandingPage />
+      </MemoryRouter>,
+    );
+    window.dispatchEvent(new Event('wheel'));
+    rerender(
+      <MemoryRouter initialEntries={['/']}>
+        <FreshLandingPage />
+      </MemoryRouter>,
+    );
+    await afterLoading();
+    await pause();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  it('slutar lyssna när den har rullat', async () => {
+    const removeEventListener = vi.spyOn(window, 'removeEventListener');
+    const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+    window.history.pushState({}, '', '/#sa-fungerar-det');
+    renderPage();
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+      expect(removeEventListener).toHaveBeenCalledWith(
+        type,
+        expect.any(Function),
+      );
+    }
+    expect(disconnect).toHaveBeenCalled();
+  });
+
+  it('lyssnar passivt på användarens rullning', () => {
+    const addEventListener = vi.spyOn(window, 'addEventListener');
+    window.history.pushState({}, '', '/#sa-fungerar-det');
+    renderPage();
+    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+      expect(addEventListener).toHaveBeenCalledWith(
+        type,
+        expect.any(Function),
+        { passive: true },
+      );
+    }
+  });
+
+  it('städar när sidan avmonteras före laddningen', async () => {
+    const removeEventListener = vi.spyOn(window, 'removeEventListener');
+    const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+    window.history.pushState({}, '', '/#lokalerna');
+    const { unmount } = await renderFreshPage();
+    unmount();
+    for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+      expect(removeEventListener).toHaveBeenCalledWith(
+        type,
+        expect.any(Function),
+      );
+    }
+    expect(disconnect).toHaveBeenCalled();
+    await pause();
+    expect(scrollIntoView).not.toHaveBeenCalled();
   });
 });

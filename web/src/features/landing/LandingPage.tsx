@@ -15,11 +15,39 @@ const Premises = lazy(() =>
   })),
 );
 
+const USER_SCROLL_EVENTS = [
+  'wheel',
+  'touchstart',
+  'keydown',
+  'pointerdown',
+] as const;
+
+// Rullar till elementet i location.hash när ingen lat sektion längre har aria-busy (D102).
+function scrollToHashWhenLoaded(): () => void {
+  const target = document.getElementById(window.location.hash.slice(1));
+  if (target === null) return () => undefined;
+  const stop = (): void => {
+    observer.disconnect();
+    for (const type of USER_SCROLL_EVENTS)
+      window.removeEventListener(type, stop);
+  };
+  const observer = new MutationObserver(() => {
+    if (document.querySelector('[aria-busy="true"]') !== null) return;
+    stop();
+    target.scrollIntoView();
+  });
+  observer.observe(document.body, {
+    subtree: true,
+    attributeFilter: ['aria-busy'],
+  });
+  for (const type of USER_SCROLL_EVENTS)
+    window.addEventListener(type, stop, { passive: true });
+  return stop;
+}
+
 export function LandingPage(): JSX.Element {
   useDocumentTitle('Grannbo: boka tvättstuga, bastu och festlokal');
-  useEffect(() => {
-    document.getElementById(window.location.hash.slice(1))?.scrollIntoView();
-  }, []);
+  useEffect(scrollToHashWhenLoaded, []);
   return (
     <>
       <SiteHeader tone="onDark" />
