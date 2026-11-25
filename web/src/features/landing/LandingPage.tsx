@@ -9,6 +9,11 @@ const HowItWorks = lazy(() =>
     default: module.HowItWorks,
   })),
 );
+const Premises = lazy(() =>
+  import('./sections/Premises').then((module) => ({
+    default: module.Premises,
+  })),
+);
 
 export function LandingPage(): JSX.Element {
   useDocumentTitle('Grannbo: boka tvättstuga, bastu och festlokal');
@@ -24,6 +29,11 @@ export function LandingPage(): JSX.Element {
           id="sa-fungerar-det"
           component={HowItWorks}
           minHeightClass="min-h-[40rem]"
+        />
+        <LazySection
+          id="lokalerna"
+          component={Premises}
+          minHeightClass="min-h-[60rem]"
         />
       </main>
     </>

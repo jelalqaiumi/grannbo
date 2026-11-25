@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { HERO, HOW_IT_WORKS_TITLE, STEPS } from './content';
+import {
+  HERO,
+  HOW_IT_WORKS_TITLE,
+  PREMISES,
+  PREMISES_TITLE,
+  STEPS,
+} from './content';
 
 describe('content', () => {
   it('HERO har texterna i 7.1', () => {
@@ -34,5 +40,72 @@ describe('content', () => {
 
   it('HOW_IT_WORKS_TITLE är Så fungerar det', () => {
     expect(HOW_IT_WORKS_TITLE).toBe('Så fungerar det');
+  });
+
+  it('PREMISES har värdena i 7.3', () => {
+    expect(PREMISES).toEqual([
+      {
+        id: 'laundry',
+        name: 'Tvättstuga',
+        imageBasePath: '/media/premises/laundry',
+        imageAlt: 'Illustration av tvättstugan',
+        rules: [
+          {
+            label: 'Pass',
+            value:
+              'Fasta: 07\u201310, 10\u201313, 13\u201316, 16\u201319, 19\u201322',
+          },
+          { label: 'Kvot', value: 'Max 2 pass/vecka per lägenhet' },
+          {
+            label: 'Bokningsfönster',
+            value: 'Veckovis. Bokningen för nästa vecka öppnar på söndagen.',
+          },
+          { label: 'Avbokning', value: 'Senast 1 h innan' },
+          {
+            label: 'Special',
+            value: 'Bokat pass gäller hela passet, inget släpps automatiskt',
+          },
+        ],
+      },
+      {
+        id: 'sauna',
+        name: 'Bastu',
+        imageBasePath: '/media/premises/sauna',
+        imageAlt: 'Illustration av bastun',
+        rules: [
+          { label: 'Pass', value: '1 h, 16\u201322' },
+          { label: 'Kvot', value: 'Max 1/dag, 3/vecka' },
+          {
+            label: 'Bokningsfönster',
+            value: 'Veckovis. Bokningen för nästa vecka öppnar på söndagen.',
+          },
+          { label: 'Avbokning', value: 'Senast 2 h innan' },
+          { label: 'Special', value: 'Pass märkta Dam / Herr / Gemensamt' },
+        ],
+      },
+      {
+        id: 'party-room',
+        name: 'Festlokal',
+        imageBasePath: '/media/premises/party-room',
+        imageAlt: 'Illustration av festlokalen',
+        rules: [
+          { label: 'Pass', value: 'Heldag eller kväll (till 01:00)' },
+          { label: 'Kvot', value: 'Max 1 per månad' },
+          {
+            label: 'Bokningsfönster',
+            value: 'Högst 3 mån fram, minst 7 dagar innan',
+          },
+          { label: 'Avbokning', value: 'Senast 14 dagar innan' },
+          {
+            label: 'Special',
+            value: 'Kräver godkännande av styrelsen; städkontroll efteråt',
+          },
+        ],
+      },
+    ]);
+  });
+
+  it('PREMISES_TITLE är Lokalerna', () => {
+    expect(PREMISES_TITLE).toBe('Lokalerna');
   });
 });

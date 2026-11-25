@@ -39,3 +39,81 @@ export const STEPS: readonly Step[] = [
     icon: 'book',
   },
 ];
+
+export type PremiseId = 'laundry' | 'sauna' | 'party-room';
+
+export interface PremiseRule {
+  label: 'Pass' | 'Kvot' | 'Bokningsfönster' | 'Avbokning' | 'Special';
+  value: string;
+}
+
+export interface Premise {
+  id: PremiseId;
+  name: string;
+  imageBasePath: string;
+  imageAlt: string;
+  rules: readonly PremiseRule[];
+}
+
+export const PREMISES_TITLE = 'Lokalerna';
+
+export const PREMISES: readonly Premise[] = [
+  {
+    id: 'laundry',
+    name: 'Tvättstuga',
+    imageBasePath: '/media/premises/laundry',
+    imageAlt: 'Illustration av tvättstugan',
+    rules: [
+      {
+        label: 'Pass',
+        value:
+          'Fasta: 07\u201310, 10\u201313, 13\u201316, 16\u201319, 19\u201322',
+      },
+      { label: 'Kvot', value: 'Max 2 pass/vecka per lägenhet' },
+      {
+        label: 'Bokningsfönster',
+        value: 'Veckovis. Bokningen för nästa vecka öppnar på söndagen.',
+      },
+      { label: 'Avbokning', value: 'Senast 1 h innan' },
+      {
+        label: 'Special',
+        value: 'Bokat pass gäller hela passet, inget släpps automatiskt',
+      },
+    ],
+  },
+  {
+    id: 'sauna',
+    name: 'Bastu',
+    imageBasePath: '/media/premises/sauna',
+    imageAlt: 'Illustration av bastun',
+    rules: [
+      { label: 'Pass', value: '1 h, 16\u201322' },
+      { label: 'Kvot', value: 'Max 1/dag, 3/vecka' },
+      {
+        label: 'Bokningsfönster',
+        value: 'Veckovis. Bokningen för nästa vecka öppnar på söndagen.',
+      },
+      { label: 'Avbokning', value: 'Senast 2 h innan' },
+      { label: 'Special', value: 'Pass märkta Dam / Herr / Gemensamt' },
+    ],
+  },
+  {
+    id: 'party-room',
+    name: 'Festlokal',
+    imageBasePath: '/media/premises/party-room',
+    imageAlt: 'Illustration av festlokalen',
+    rules: [
+      { label: 'Pass', value: 'Heldag eller kväll (till 01:00)' },
+      { label: 'Kvot', value: 'Max 1 per månad' },
+      {
+        label: 'Bokningsfönster',
+        value: 'Högst 3 mån fram, minst 7 dagar innan',
+      },
+      { label: 'Avbokning', value: 'Senast 14 dagar innan' },
+      {
+        label: 'Special',
+        value: 'Kräver godkännande av styrelsen; städkontroll efteråt',
+      },
+    ],
+  },
+];

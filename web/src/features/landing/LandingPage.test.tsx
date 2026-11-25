@@ -152,6 +152,40 @@ describe('LandingPage', () => {
     ).toBeInTheDocument();
   });
 
+  it('Lokalerna laddas via LazySection', async () => {
+    await renderFreshPage();
+    expect(
+      screen.queryByRole('heading', { level: 2, name: 'Lokalerna' }),
+    ).toBeNull();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Lokalerna' }),
+    ).toBeInTheDocument();
+  });
+
+  it('reservytan för Lokalerna har min-h-[60rem]', async () => {
+    await renderFreshPage();
+    const skeleton = document.getElementById('lokalerna')?.firstElementChild;
+    expect(skeleton).toHaveClass('min-h-[60rem]');
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Lokalerna' }),
+    ).toBeInTheDocument();
+  });
+
+  it('Lokalerna ligger efter Så fungerar det i main', async () => {
+    renderPage();
+    const main = screen.getByRole('main');
+    const howItWorks = await within(main).findByRole('region', {
+      name: 'Så fungerar det',
+    });
+    const premises = await within(main).findByRole('region', {
+      name: 'Lokalerna',
+    });
+    expect(
+      howItWorks.compareDocumentPosition(premises) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('Se hur det fungerar pekar på ett element som finns', () => {
     renderPage();
     expect(document.getElementById('sa-fungerar-det')).not.toBeNull();

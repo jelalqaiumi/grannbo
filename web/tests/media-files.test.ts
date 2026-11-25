@@ -1,16 +1,41 @@
 // @vitest-environment node
 //
-// Mediefilerna i avsnitt 8 (ARKITEKTUR 8, D90). I 1.12 bara hero-filerna;
-// lokalbilderna kommer i 1.14 och og-image.jpg i 1.21.
-import { readFileSync } from 'node:fs';
+// Mediefilerna i avsnitt 8 (ARKITEKTUR 8, D90, D101): hero-filerna från 1.12 och
+// lokalbilderna med SVG-källorna från 1.14; og-image.jpg kommer i 1.21.
+//
+// Färgspärren på SVG-källorna använder samma uttryck som logo-colors.test.ts (D101).
+// Det spärren inte fångar: färger i andra former än hex (rgb(), hsl(), färgnamn).
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
+import { parseHex, readColorTokens } from './support/contrast';
 
 const webDir = fileURLToPath(new URL('..', import.meta.url));
 
 function readWebFile(path: string): Buffer {
   return readFileSync(`${webDir}${path}`);
 }
+
+const PREMISE_IDS = ['laundry', 'sauna', 'party-room'];
+const PREMISE_SIZES: [number, number][] = [
+  [480, 320],
+  [800, 534],
+  [1200, 800],
+];
+const PREMISE_FORMATS = ['avif', 'webp', 'jpg'];
+const PREMISE_FILES = PREMISE_IDS.flatMap((id) =>
+  PREMISE_SIZES.flatMap(([w]) =>
+    PREMISE_FORMATS.map((ext) => `${id}-${w}.${ext}`),
+  ),
+);
+const PREMISE_JPGS: [string, number, number][] = PREMISE_IDS.flatMap((id) =>
+  PREMISE_SIZES.map(([w, h]): [string, number, number] => [
+    `${id}-${w}.jpg`,
+    w,
+    h,
+  ]),
+);
+const HEX_COLOR = /#[0-9a-f]{3,8}\b/gi;
 
 function readJpegSize(buf: Buffer): { width: number; height: number } {
   let offset = 2;
@@ -67,4 +92,62 @@ describe('media-files', () => {
       '<link rel="preload" as="image" href="/media/hero-poster.jpg" fetchpriority="high" />',
     );
   });
+
+  it.each(PREMISE_FILES)(
+    'media/premises/%s finns, är högst 153600 byte och har sin filsignatur',
+    (name) => {
+      const buf = readWebFile(`public/media/premises/${name}`);
+      expect(buf.length).toBeLessThanOrEqual(153600);
+      if (name.endsWith('.avif')) {
+        expect(buf.subarray(4, 12).toString('latin1')).toBe('ftypavif');
+      } else if (name.endsWith('.webp')) {
+        expect(buf.subarray(0, 4).toString('latin1')).toBe('RIFF');
+        expect(buf.subarray(8, 12).toString('latin1')).toBe('WEBP');
+      } else {
+        expect([...buf.subarray(0, 3)]).toEqual([0xff, 0xd8, 0xff]);
+      }
+    },
+  );
+
+  it.each(PREMISE_JPGS)(
+    'media/premises/%s är %ix%i enligt SOF',
+    (name, w, h) => {
+      expect(
+        readJpegSize(readWebFile(`public/media/premises/${name}`)),
+      ).toEqual({
+        width: w,
+        height: h,
+      });
+    },
+  );
+
+  it('public/media/premises har bara de 27 lokalbilderna', () => {
+    expect(readdirSync(`${webDir}public/media/premises`).sort()).toEqual(
+      [...PREMISE_FILES].sort(),
+    );
+  });
+
+  it.each(PREMISE_IDS)(
+    'media-src/premises/%s.svg är 1200x800 och använder bara färgtokens',
+    (id) => {
+      const svg = readWebFile(`media-src/premises/${id}.svg`).toString('utf8');
+      expect(svg).toContain('width="1200" height="800" viewBox="0 0 1200 800"');
+      expect(svg).not.toContain('<text');
+      expect(svg).not.toContain('href');
+      const tokenValues = [
+        ...readColorTokens(
+          readWebFile('src/styles/tokens.css').toString('utf8'),
+        ).values(),
+      ]
+        .filter((value) => value.startsWith('#'))
+        .map((value) => JSON.stringify(parseHex(value)));
+      const hexes = svg.match(HEX_COLOR) ?? [];
+      expect(hexes.length).toBeGreaterThan(0);
+      for (const hex of hexes) {
+        expect(tokenValues, `${hex} i ${id}.svg`).toContain(
+          JSON.stringify(parseHex(hex)),
+        );
+      }
+    },
+  );
 });
