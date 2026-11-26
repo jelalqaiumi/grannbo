@@ -5,6 +5,7 @@ import {
   RouterProvider,
   type RouteObject,
 } from 'react-router';
+import { RouteErrorPage } from './features/errors/RouteErrorPage';
 import { LandingPage } from './features/landing/LandingPage';
 
 const NotFoundPage = lazy(() =>
@@ -20,6 +21,7 @@ const routes: RouteObject[] = [
         <Outlet />
       </Suspense>
     ),
+    errorElement: <RouteErrorPage />,
     children: [
       { path: '/', element: <LandingPage /> },
       { path: '*', element: <NotFoundPage /> },

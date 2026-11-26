@@ -105,4 +105,67 @@ describe('App', () => {
       }),
     ).toBeInTheDocument();
   });
+
+  // errorElement (5.7, D105): en 404-sida vars import avvisas.
+  async function withFailingNotFound(
+    check: (user: ReturnType<typeof userEvent.setup>) => Promise<void>,
+  ) {
+    const user = userEvent.setup();
+    vi.resetModules();
+    vi.doMock('./features/errors/NotFoundPage', async () => {
+      throw new TypeError(
+        'Failed to fetch dynamically imported module: /assets/NotFoundPage.js',
+      );
+    });
+    try {
+      const { App: FreshApp } = await import('./App');
+      window.history.pushState({}, '', '/finns-inte');
+      vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+      render(<FreshApp />);
+      await check(user);
+    } finally {
+      vi.doUnmock('./features/errors/NotFoundPage');
+    }
+  }
+
+  it('en 404-sida som inte laddar ger felsidan', async () => {
+    await withFailingNotFound(async () => {
+      expect(
+        await screen.findByRole('heading', {
+          level: 1,
+          name: 'Sidan kunde inte laddas',
+        }),
+      ).toBeInTheDocument();
+      expect(screen.getByRole('banner')).toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      expect(document.title).toBe('Sidan kunde inte laddas | Grannbo');
+    });
+  });
+
+  it('felsidan visar inget tekniskt fel', async () => {
+    await withFailingNotFound(async () => {
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Sidan kunde inte laddas',
+      });
+      expect(screen.queryByText('Unexpected Application Error!')).toBeNull();
+      expect(screen.queryByText(/Failed to fetch/)).toBeNull();
+      expect(screen.queryByText(/TypeError/)).toBeNull();
+    });
+  });
+
+  it('Till startsidan från felsidan leder till startsidan', async () => {
+    await withFailingNotFound(async (user) => {
+      await user.click(
+        await screen.findByRole('link', { name: 'Till startsidan' }),
+      );
+      expect(
+        await screen.findByRole('heading', {
+          level: 1,
+          name: 'Boka föreningens lokaler utan krångel',
+        }),
+      ).toBeInTheDocument();
+    });
+  });
 });

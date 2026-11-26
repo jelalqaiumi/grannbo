@@ -1,4 +1,4 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { lazy, type JSX } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { LazySection } from './LazySection';
@@ -45,6 +45,19 @@ function neverLoadingSection() {
     () => new Promise<{ default: () => JSX.Element }>(() => undefined),
   );
 }
+
+function failingSection() {
+  return lazy<() => JSX.Element>(() =>
+    Promise.reject(
+      new TypeError(
+        'Failed to fetch dynamically imported module: /assets/Test.js',
+      ),
+    ),
+  );
+}
+
+const LOAD_ERROR_TEXT =
+  'Den här delen av sidan kunde inte laddas. Kontrollera anslutningen och ladda om sidan.';
 
 function renderSection(component = testSection()) {
   const result = render(
@@ -217,5 +230,110 @@ describe('LazySection', () => {
       expect.any(Function),
     );
     expect(clearTimeoutSpy).toHaveBeenCalledWith(timer);
+  });
+
+  // Felgränsen (6.9, D105): en komponent som inte går att ladda.
+  async function renderFailing() {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('IntersectionObserver', undefined);
+    const result = renderSection(failingSection());
+    await advance(0);
+    return result;
+  }
+
+  it('visar felrutan när komponenten inte går att ladda', async () => {
+    const { wrapper } = await renderFailing();
+    expect(screen.getByText(LOAD_ERROR_TEXT)).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: 'Ladda om sidan' }),
+    ).toBeInTheDocument();
+    const box = wrapper.firstElementChild;
+    if (box === null) throw new Error('Ingen felruta renderades.');
+    expect(classSet(box)).not.toEqual(SKELETON_CLASSES);
+  });
+
+  it('aria-busy försvinner när komponenten inte går att ladda', async () => {
+    const { wrapper } = await renderFailing();
+    expect(wrapper).not.toHaveAttribute('aria-busy');
+  });
+
+  it('felrutan har ingen roll', async () => {
+    const { wrapper } = await renderFailing();
+    expect(screen.queryByRole('alert')).toBeNull();
+    expect(screen.queryByRole('status')).toBeNull();
+    expect(wrapper.firstElementChild).not.toHaveAttribute('role');
+  });
+
+  it('felrutan har sina klasser', async () => {
+    const { wrapper } = await renderFailing();
+    const box = wrapper.firstElementChild;
+    if (box === null) throw new Error('Ingen felruta renderades.');
+    expect(classSet(box)).toEqual([
+      'flex',
+      'flex-col',
+      'gap-4',
+      'items-start',
+      'max-w-content',
+      'md:px-8',
+      'mx-auto',
+      'px-4',
+      'py-16',
+      'w-full',
+    ]);
+    const text = box.querySelector('p');
+    if (text === null) throw new Error('Ingen text renderades.');
+    expect(classSet(text)).toEqual(['text-neutral-600']);
+    expect(
+      classSet(screen.getByRole('button', { name: 'Ladda om sidan' })),
+    ).toEqual(
+      'inline-flex items-center justify-center gap-2 rounded-md font-medium focus-visible:outline-2 focus-visible:outline-offset-2 disabled:cursor-not-allowed disabled:opacity-60 border-2 border-primary-900 bg-transparent text-primary-900 outline-primary-900 not-disabled:hover:bg-primary-100 h-11 px-5 text-base'
+        .split(' ')
+        .sort(),
+    );
+  });
+
+  it('Ladda om sidan laddar om sidan', async () => {
+    const go = vi
+      .spyOn(window.history, 'go')
+      .mockImplementation(() => undefined);
+    await renderFailing();
+    fireEvent.click(screen.getByRole('button', { name: 'Ladda om sidan' }));
+    expect(go).toHaveBeenCalledTimes(1);
+    expect(go).toHaveBeenCalledWith(0);
+  });
+
+  it('omslaget behåller id och scroll-mt-4 när komponenten inte går att ladda', async () => {
+    const { wrapper } = await renderFailing();
+    expect(wrapper.id).toBe('sa-fungerar-det');
+    expect(classSet(wrapper)).toEqual(['scroll-mt-4']);
+  });
+
+  it('en sektion som fallerar påverkar inte en annan', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.stubGlobal('IntersectionObserver', undefined);
+    const { container } = render(
+      <>
+        <LazySection
+          id="sa-fungerar-det"
+          component={failingSection()}
+          minHeightClass="min-h-[40rem]"
+        />
+        <LazySection
+          id="lokalerna"
+          component={testSection()}
+          minHeightClass="min-h-[60rem]"
+        />
+      </>,
+    );
+    await advance(0);
+    const failing = container.querySelector<HTMLElement>('#sa-fungerar-det');
+    const loading = container.querySelector<HTMLElement>('#lokalerna');
+    if (failing === null || loading === null)
+      throw new Error('Omslagen renderades inte.');
+    expect(
+      within(loading).getByRole('heading', { name: 'Testsektion' }),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText(LOAD_ERROR_TEXT)).toHaveLength(1);
+    expect(within(failing).getByText(LOAD_ERROR_TEXT)).toBeInTheDocument();
   });
 });

@@ -21,6 +21,7 @@ const USER_SCROLL_EVENTS = [
   'keydown',
   'pointerdown',
 ] as const;
+const SCROLL_WAIT_MS = 10_000; // så länge rullningen väntar på de lata sektionerna (D105)
 
 // Rullar till elementet i location.hash när ingen lat sektion längre har aria-busy (D102).
 function scrollToHashWhenLoaded(): () => void {
@@ -28,6 +29,7 @@ function scrollToHashWhenLoaded(): () => void {
   if (target === null) return () => undefined;
   const stop = (): void => {
     observer.disconnect();
+    clearTimeout(timer);
     for (const type of USER_SCROLL_EVENTS)
       window.removeEventListener(type, stop);
   };
@@ -42,6 +44,7 @@ function scrollToHashWhenLoaded(): () => void {
   });
   for (const type of USER_SCROLL_EVENTS)
     window.addEventListener(type, stop, { passive: true });
+  const timer = setTimeout(stop, SCROLL_WAIT_MS);
   return stop;
 }
 

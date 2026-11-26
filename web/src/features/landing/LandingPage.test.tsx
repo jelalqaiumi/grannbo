@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import {
@@ -380,5 +380,168 @@ describe('LandingPage', () => {
     expect(disconnect).toHaveBeenCalled();
     await pause();
     expect(scrollIntoView).not.toHaveBeenCalled();
+  });
+
+  // Felgränsen och tidsgränsen (andra varvet, D105).
+  const LOAD_ERROR_TEXT =
+    'Den här delen av sidan kunde inte laddas. Kontrollera anslutningen och ladda om sidan.';
+
+  async function withFailingSection(
+    section: 'Premises' | 'HowItWorks',
+    check: () => Promise<void>,
+  ) {
+    const specifier = `./sections/${section}`;
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    vi.resetModules();
+    vi.doMock(specifier, async () => {
+      throw new TypeError(
+        `Failed to fetch dynamically imported module: /assets/${section}.js`,
+      );
+    });
+    try {
+      const { LandingPage: Fresh } = await import('./LandingPage');
+      render(
+        <MemoryRouter initialEntries={['/']}>
+          <Fresh />
+        </MemoryRouter>,
+      );
+      await check();
+    } finally {
+      vi.doUnmock(specifier);
+    }
+  }
+
+  function wrapperOf(id: string): HTMLElement {
+    const wrapper = document.getElementById(id);
+    if (wrapper === null) throw new Error(`Inget omslag ${id}.`);
+    return wrapper;
+  }
+
+  it('Lokalerna som inte laddar ger felrutan och resten av sidan står kvar', async () => {
+    window.history.pushState({}, '', '/');
+    await withFailingSection('Premises', async () => {
+      expect(
+        await within(wrapperOf('lokalerna')).findByText(LOAD_ERROR_TEXT),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', {
+          level: 1,
+          name: 'Boka föreningens lokaler utan krångel',
+        }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      expect(screen.getByRole('banner')).toBeInTheDocument();
+      expect(
+        await screen.findByRole('heading', {
+          level: 2,
+          name: 'Så fungerar det',
+        }),
+      ).toBeInTheDocument();
+      expect(wrapperOf('lokalerna')).not.toHaveAttribute('aria-busy');
+    });
+  });
+
+  it('Så fungerar det som inte laddar ger felrutan och resten av sidan står kvar', async () => {
+    window.history.pushState({}, '', '/');
+    await withFailingSection('HowItWorks', async () => {
+      expect(
+        await within(wrapperOf('sa-fungerar-det')).findByText(LOAD_ERROR_TEXT),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('heading', {
+          level: 1,
+          name: 'Boka föreningens lokaler utan krångel',
+        }),
+      ).toBeInTheDocument();
+      expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
+      expect(screen.getByRole('banner')).toBeInTheDocument();
+      expect(
+        await screen.findByRole('heading', { level: 2, name: 'Lokalerna' }),
+      ).toBeInTheDocument();
+      expect(wrapperOf('sa-fungerar-det')).not.toHaveAttribute('aria-busy');
+    });
+  });
+
+  it('rullar till ankaret när en sektion ovanför inte laddar', async () => {
+    window.history.pushState({}, '', '/#lokalerna');
+    await withFailingSection('HowItWorks', async () => {
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+      expect(scrollIntoView.mock.contexts[0]).toBe(
+        document.getElementById('lokalerna'),
+      );
+    });
+  });
+
+  it('rullar till ankaret när målets sektion inte laddar', async () => {
+    window.history.pushState({}, '', '/#lokalerna');
+    await withFailingSection('Premises', async () => {
+      await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+      expect(scrollIntoView.mock.contexts[0]).toBe(
+        document.getElementById('lokalerna'),
+      );
+    });
+  });
+
+  it('ger upp efter 10 s om en sektion aldrig laddar', async () => {
+    window.history.pushState({}, '', '/#lokalerna');
+    let release!: () => void;
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    vi.resetModules();
+    vi.doMock('./sections/Premises', async () => {
+      await gate;
+      return vi.importActual<typeof import('./sections/Premises')>(
+        './sections/Premises',
+      );
+    });
+    try {
+      const { LandingPage: Fresh } = await import('./LandingPage');
+      const removeEventListener = vi.spyOn(window, 'removeEventListener');
+      const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      render(
+        <MemoryRouter initialEntries={['/']}>
+          <Fresh />
+        </MemoryRouter>,
+      );
+      act(() => {
+        vi.advanceTimersByTime(9_999);
+      });
+      expect(removeEventListener).not.toHaveBeenCalledWith(
+        'wheel',
+        expect.any(Function),
+      );
+      act(() => {
+        vi.advanceTimersByTime(1);
+      });
+      for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+        expect(removeEventListener).toHaveBeenCalledWith(
+          type,
+          expect.any(Function),
+        );
+      }
+      expect(disconnect).toHaveBeenCalled();
+      vi.useRealTimers();
+      release();
+      await screen.findByRole('heading', { level: 2, name: 'Lokalerna' });
+      await pause();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      vi.doUnmock('./sections/Premises');
+    }
+  });
+
+  it('tar bort tidsgränsen när den har rullat', async () => {
+    window.history.pushState({}, '', '/#sa-fungerar-det');
+    const setTimeoutSpy = vi.spyOn(globalThis, 'setTimeout');
+    const clearTimeoutSpy = vi.spyOn(globalThis, 'clearTimeout');
+    renderPage();
+    const call = setTimeoutSpy.mock.calls.findIndex(([, ms]) => ms === 10_000);
+    expect(call).toBeGreaterThanOrEqual(0);
+    const timer = setTimeoutSpy.mock.results[call].value as unknown;
+    await waitFor(() => expect(scrollIntoView).toHaveBeenCalledTimes(1));
+    expect(clearTimeoutSpy).toHaveBeenCalledWith(timer);
   });
 });
