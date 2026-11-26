@@ -186,6 +186,41 @@ describe('LandingPage', () => {
     ).toBeTruthy();
   });
 
+  it('För styrelsen laddas via LazySection', async () => {
+    await renderFreshPage();
+    expect(
+      screen.queryByRole('heading', { level: 2, name: 'För styrelsen' }),
+    ).toBeNull();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'För styrelsen' }),
+    ).toBeInTheDocument();
+  });
+
+  it('reservytan för För styrelsen har min-h-[50rem]', async () => {
+    await renderFreshPage();
+    const skeleton =
+      document.getElementById('for-styrelsen')?.firstElementChild;
+    expect(skeleton).toHaveClass('min-h-[50rem]');
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'För styrelsen' }),
+    ).toBeInTheDocument();
+  });
+
+  it('För styrelsen ligger efter Lokalerna i main', async () => {
+    renderPage();
+    const main = screen.getByRole('main');
+    const premises = await within(main).findByRole('region', {
+      name: 'Lokalerna',
+    });
+    const forBoard = await within(main).findByRole('region', {
+      name: 'För styrelsen',
+    });
+    expect(
+      premises.compareDocumentPosition(forBoard) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('Se hur det fungerar pekar på ett element som finns', () => {
     renderPage();
     expect(document.getElementById('sa-fungerar-det')).not.toBeNull();
@@ -209,10 +244,12 @@ describe('LandingPage', () => {
   });
 
   // Rullningen till ankaret (7.3, "Rullningen till ankaret från 1.14", D102).
-  // "Efter laddningen": h2 Så fungerar det och h2 Lokalerna har hittats.
+  // "Efter laddningen": h2 Så fungerar det, h2 Lokalerna och h2 För styrelsen har
+  // hittats (från 1.15, D107).
   async function afterLoading() {
     await screen.findByRole('heading', { level: 2, name: 'Så fungerar det' });
     await screen.findByRole('heading', { level: 2, name: 'Lokalerna' });
+    await screen.findByRole('heading', { level: 2, name: 'För styrelsen' });
   }
 
   const pause = () => new Promise((r) => setTimeout(r, 50));

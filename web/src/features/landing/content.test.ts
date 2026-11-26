@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FOR_BOARD,
   HERO,
   HOW_IT_WORKS_TITLE,
   PREMISES,
@@ -107,5 +108,35 @@ describe('content', () => {
 
   it('PREMISES_TITLE är Lokalerna', () => {
     expect(PREMISES_TITLE).toBe('Lokalerna');
+  });
+
+  it('FOR_BOARD har texterna i 7.4', () => {
+    expect(FOR_BOARD).toEqual({
+      title: 'För styrelsen',
+      intro:
+        'Styrelsen ställer in reglerna för varje lokal, godkänner bokningar av festlokalen och når alla boende med utskick.',
+      features: [
+        'Regler per lokal: kvoter, bokningsfönster och avbokningstid',
+        'Godkännande av bokningar av festlokalen',
+        'Bilder per lokal',
+        'Utskick till alla boende',
+      ],
+      badge: 'Illustration',
+      caption:
+        'Illustration. Bilden visar hur adminpanelen är tänkt att se ut.',
+      illustrations: [
+        {
+          label: 'Illustration av adminpanelen: regler för tvättstugan',
+          title: 'Regler: Tvättstuga',
+          rows: ['Max 2 pass/vecka per lägenhet', 'Senast 1 h innan'],
+        },
+        {
+          label:
+            'Illustration av adminpanelen: bokningar som väntar på godkännande',
+          title: 'Väntar på godkännande',
+          rows: ['Festlokal, Lgh 1104'],
+        },
+      ],
+    });
   });
 });

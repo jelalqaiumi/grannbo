@@ -14,6 +14,11 @@ const Premises = lazy(() =>
     default: module.Premises,
   })),
 );
+const ForBoard = lazy(() =>
+  import('./sections/ForBoard').then((module) => ({
+    default: module.ForBoard,
+  })),
+);
 
 const USER_SCROLL_EVENTS = [
   'wheel',
@@ -65,6 +70,11 @@ export function LandingPage(): JSX.Element {
           id="lokalerna"
           component={Premises}
           minHeightClass="min-h-[60rem]"
+        />
+        <LazySection
+          id="for-styrelsen"
+          component={ForBoard}
+          minHeightClass="min-h-[50rem]"
         />
       </main>
     </>
