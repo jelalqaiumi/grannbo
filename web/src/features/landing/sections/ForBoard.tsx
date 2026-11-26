@@ -1,5 +1,5 @@
 import type { JSX } from 'react';
-import { Badge } from '../../../components/ui';
+import { IllustrationFigure } from '../IllustrationFigure';
 import { FOR_BOARD, type BoardIllustration } from '../content';
 
 const BOARD_SECTION =
@@ -9,13 +9,11 @@ const BOARD_TITLE =
 const BOARD_INTRO = 'mt-4 text-lg text-neutral-600';
 const BOARD_LIST = 'mt-6 list-disc space-y-2 pl-5 text-primary-900';
 const BOARD_FIGURES = 'flex flex-col gap-8';
-const BOARD_FIGURE = 'flex flex-col items-start gap-3';
 const BOARD_PANEL =
   'w-full overflow-hidden rounded-lg border border-neutral-300 bg-white';
 const BOARD_PANEL_TITLE = 'bg-primary-900 px-4 py-3 font-medium text-white';
 const BOARD_PANEL_ROWS = 'flex flex-col divide-y divide-neutral-300';
 const BOARD_PANEL_ROW = 'px-4 py-3 text-primary-900';
-const BOARD_CAPTION = 'text-sm text-neutral-600';
 
 function AdminIllustration({
   illustration,
@@ -23,20 +21,21 @@ function AdminIllustration({
   illustration: BoardIllustration;
 }): JSX.Element {
   return (
-    <figure className={BOARD_FIGURE}>
-      <Badge>{FOR_BOARD.badge}</Badge>
-      <div role="img" aria-label={illustration.label} className={BOARD_PANEL}>
-        <p className={BOARD_PANEL_TITLE}>{illustration.title}</p>
-        <div className={BOARD_PANEL_ROWS}>
-          {illustration.rows.map((row) => (
-            <p key={row} className={BOARD_PANEL_ROW}>
-              {row}
-            </p>
-          ))}
-        </div>
+    <IllustrationFigure
+      badge={FOR_BOARD.badge}
+      label={illustration.label}
+      caption={FOR_BOARD.caption}
+      surfaceClassName={BOARD_PANEL}
+    >
+      <p className={BOARD_PANEL_TITLE}>{illustration.title}</p>
+      <div className={BOARD_PANEL_ROWS}>
+        {illustration.rows.map((row) => (
+          <p key={row} className={BOARD_PANEL_ROW}>
+            {row}
+          </p>
+        ))}
       </div>
-      <figcaption className={BOARD_CAPTION}>{FOR_BOARD.caption}</figcaption>
-    </figure>
+    </IllustrationFigure>
   );
 }
 

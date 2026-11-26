@@ -22,9 +22,15 @@ function figures(): HTMLElement[] {
   return screen.getAllByRole('figure');
 }
 
+function body(panel: HTMLElement): Element {
+  const content = panel.firstElementChild;
+  if (content === null) throw new Error('Ytan är tom.');
+  return content;
+}
+
 function panelTexts(panel: HTMLElement): (string | null)[] {
-  const title = panel.firstElementChild;
-  const rows = panel.lastElementChild;
+  const title = body(panel).firstElementChild;
+  const rows = body(panel).lastElementChild;
   if (title === null || rows === null) throw new Error('Ytan är tom.');
   return [
     title.textContent,
@@ -224,7 +230,7 @@ describe('ForBoard', () => {
   it('illustrationsrubrikerna har sina klasser', () => {
     render(<ForBoard />);
     for (const panel of panels()) {
-      expect(classSet(panel.firstElementChild)).toEqual(
+      expect(classSet(body(panel).firstElementChild)).toEqual(
         sorted(['bg-primary-900', 'px-4', 'py-3', 'font-medium', 'text-white']),
       );
     }
@@ -233,7 +239,7 @@ describe('ForBoard', () => {
   it('radlistorna har sina klasser', () => {
     render(<ForBoard />);
     for (const panel of panels()) {
-      expect(classSet(panel.lastElementChild)).toEqual(
+      expect(classSet(body(panel).lastElementChild)).toEqual(
         sorted(['flex', 'flex-col', 'divide-y', 'divide-neutral-300']),
       );
     }
@@ -242,7 +248,7 @@ describe('ForBoard', () => {
   it('raderna har sina klasser', () => {
     render(<ForBoard />);
     const rows = panels().flatMap((panel) =>
-      Array.from(panel.lastElementChild?.children ?? []),
+      Array.from(body(panel).lastElementChild?.children ?? []),
     );
     expect(rows).toHaveLength(3);
     for (const row of rows) {

@@ -159,3 +159,34 @@ export const FOR_BOARD: ForBoardContent = {
     },
   ],
 };
+
+export interface NotificationExample {
+  title: 'Grannbo';
+  body: string;
+}
+
+export interface MobileAppContent {
+  title: string;
+  intro: string;
+  badge: string;
+  label: string;
+  caption: string;
+  notifications: readonly NotificationExample[];
+}
+
+export const MOBILE_APP: MobileAppContent = {
+  title: 'Mobilappen',
+  intro:
+    'Boka, se dina bokningar och avboka från mobilen. Appen påminner dig innan ditt pass och säger till när ett tvättpass blir ledigt.',
+  badge: 'Illustration',
+  label: 'Illustration av mobilappen med notiser',
+  caption: 'Illustration av appen.',
+  notifications: [
+    { title: 'Grannbo', body: 'Ett tvättpass har blivit ledigt i dag' },
+    {
+      title: 'Grannbo',
+      body: 'Nu kan du boka tvättstuga och bastu för nästa vecka',
+    },
+    { title: 'Grannbo', body: 'Din bokning av festlokalen är godkänd' },
+  ],
+};

@@ -3,6 +3,7 @@ import {
   FOR_BOARD,
   HERO,
   HOW_IT_WORKS_TITLE,
+  MOBILE_APP,
   PREMISES,
   PREMISES_TITLE,
   STEPS,
@@ -136,6 +137,25 @@ describe('content', () => {
           title: 'Väntar på godkännande',
           rows: ['Festlokal, Lgh 1104'],
         },
+      ],
+    });
+  });
+
+  it('MOBILE_APP har texterna i 7.5', () => {
+    expect(MOBILE_APP).toEqual({
+      title: 'Mobilappen',
+      intro:
+        'Boka, se dina bokningar och avboka från mobilen. Appen påminner dig innan ditt pass och säger till när ett tvättpass blir ledigt.',
+      badge: 'Illustration',
+      label: 'Illustration av mobilappen med notiser',
+      caption: 'Illustration av appen.',
+      notifications: [
+        { title: 'Grannbo', body: 'Ett tvättpass har blivit ledigt i dag' },
+        {
+          title: 'Grannbo',
+          body: 'Nu kan du boka tvättstuga och bastu för nästa vecka',
+        },
+        { title: 'Grannbo', body: 'Din bokning av festlokalen är godkänd' },
       ],
     });
   });
