@@ -130,6 +130,7 @@ Faserna 2-6 får egna avsnitt först när de planeras.
 │        ├─ landing/
 │        │  ├─ LandingPage.tsx
 │        │  ├─ LazySection.tsx
+│        │  ├─ IllustrationFigure.tsx   figur + Badge + yta med role="img" + bildtext, + test (1.16, 7.5, D108)
 │        │  ├─ heroMedia.ts    getHeroMediaMode, isSlowConnection, useHeroMediaMode
 │        │  ├─ content.ts      ALLA texter på landningssidan (avsnitt 7)
 │        │  └─ sections/
@@ -278,6 +279,15 @@ export interface ForBoardContent { // alla fält obligatoriska; innehåll i 7.4 
   illustrations: readonly BoardIllustration[];
 }
 
+export interface MobileAppContent { // alla fält obligatoriska; innehåll i 7.5 (1.16, D108)
+  title: string;
+  intro: string;
+  badge: string;                 // synligt märke, dolt för skärmläsare (D108)
+  label: string;                 // aria-label på mockupen
+  caption: string;
+  notifications: readonly NotificationExample[];
+}
+
 export interface PricingTier {   // alla fält obligatoriska; innehåll i 7.6
   name: 'Bas' | 'Förening' | 'Fastighetsägare';
   price: string;
@@ -301,7 +311,7 @@ export interface NotificationExample { // alla fält obligatoriska
 `PRIVACY`. Varje konstant läggs till av den uppgift som först använder den,
 och formen står i uppgiftens avsnitt i 7 (`HERO` i 7.1, `HOW_IT_WORKS_TITLE`
 och `STEPS` i 7.2, `PREMISES_TITLE` och `PREMISES` i 7.3, `FOR_BOARD` i
-7.4, D90, D92, D101, D107). `SECTION_IDS` läggs till först när någon kod
+7.4, `MOBILE_APP` i 7.5, D90, D92, D101, D107, D108). `SECTION_IDS` läggs till först när någon kod
 använder den (D92). Sektionskomponenterna hämtar all synlig text härifrån. Texterna står
 ordagrant i avsnitt 7. Testerna skriver de förväntade texterna som litteraler i
 testfilen och importerar dem **inte** från `content.ts` (annars testar testet
@@ -1717,9 +1727,9 @@ och färgjämförelsen och SHA256 i 4.5 ("Utfall i 1.8"), och resten i avsnitt
 **Beviset för UI-paketen 1.9, 1.10 och 1.11 (D79).** Gäller varje uppgift
 som skapar komponenter i avsnitt 6, och dessutom 1.5b (5.7, D87), 1.12
 (7.1, D90), 1.13 (6.9, 7.2, D92), 1.14 (6.9, 7.3, avsnitt 8, D101) och
-1.15 (7.4, D107).
+1.15 (7.4, D107) och 1.16 (7.5, D108).
 `<U>` är uppgiftens nummer (`1.9`, `1.10`, `1.11`, `1.5b`, `1.12`, `1.13`,
-`1.14`, `1.15`). Inga mätningar i webbläsare och inga negativa prov utöver
+`1.14`, `1.15`, `1.16`). Inga mätningar i webbläsare och inga negativa prov utöver
 mutationerna. Allt körs i Git Bash.
 
 - Loggar: `logrun` från "Beviset för 1.8, tredje varvet" med samma
@@ -1807,6 +1817,13 @@ mutationerna. Allt körs i Git Bash.
     `src/features/landing/LandingPage.tsx`, alltså `N=3` (D107).
     Diffbasen för mutationerna är 1.14:s sista kodcommit
     4ce258c721d7921ec17eec0b1404bfd48d7ea9a0 (andra varvet, D105).
+  - 1.16: `src/features/landing/IllustrationFigure.tsx`,
+    `src/features/landing/sections/MobileApp.tsx`,
+    `src/features/landing/sections/ForBoard.tsx`,
+    `src/features/landing/content.ts` och
+    `src/features/landing/LandingPage.tsx`, alltså `N=5` (D108). Diffbasen
+    för mutationerna är 1.15:s sista kodcommit
+    0d35070ba905af367dfa1faf109f033f733c443f.
 - Mutationer: i en kopia av `web/` under `.scratch/<U>/`, en i taget mot en
   ren kopia, med skriptet `.scratch/<U>/mutate.mjs`. Alla punkter under
   "Krav på skriptet och loggen" i "Mutationerna i 1.8" gäller, med de här
@@ -2414,6 +2431,51 @@ mutationerna. Allt körs i Git Bash.
   `anvandarnamn`, `detektor-prov`, `d-id` och `mutationer`, med samma
   `HEAD`. Datorn hålls vaken under `mutationer` med `mut-vaken.sh` och
   `vaken.ps1` (D100, D104), kopierade till `.scratch/1.15/`.
+
+  Bara i 1.16 (D108). `U=1.16`. Skripten `ankare.mjs`, `chunkfel.mjs`,
+  `mut-vaken.sh` och `vaken.ps1` kopieras från `.scratch/1.15/` till
+  `.scratch/1.16/` och utökas enligt nedan; allt annat i dem är
+  oförändrat.
+
+  | Id | Katalog | Kommando | Krav |
+  |----|---------|----------|------|
+  | `oforandrade` | roten | `git diff --quiet 0d35070ba905af367dfa1faf109f033f733c443f <k> -- web/src/App.tsx web/src/components web/src/features/errors web/src/features/landing/LazySection.tsx web/src/features/landing/sections/Hero.tsx web/src/features/landing/sections/HowItWorks.tsx web/src/features/landing/sections/Premises.tsx web/src/features/landing/heroMedia.ts web/index.html web/scripts web/src/styles web/public web/media-src` | EXIT=0 |
+  | `ankare` | `web/` | `timeout 300 node ../.scratch/1.16/ankare.mjs`, efter `k10` | 28 rader `FÖNSTER <w>x<h> FALL <namn> … ok`: de 26 från 1.15 och `ny-flik-mobilappen` i två fönster; sista raden `FEL: 0`; EXIT=0 |
+  | `chunkfel` | `web/` | `timeout 300 node ../.scratch/1.16/chunkfel.mjs`, efter `k10` | en rad `FALL <namn> … ok` för vart och ett av de åtta fallen från 1.15 och fallet `mobileapp`; sista raden `FEL: 0`; EXIT=0 |
+  | `anvandarnamn` | roten | samma kommando som i "Bara i 1.12" | EXIT=0 |
+  | `detektor-prov` | roten | `PROBE=1 timeout 120 node .scratch/1.16/mutate.mjs --regel` | provets extra rad är `<i id="mobilappen-rubrik" />` i `MobileApp.tsx`; en rad som slutar med `-> SAKNAR ID` och raden `REGEL UTAN ID: 1`; EXIT=0 |
+  | `d-id` | roten | `node .scratch/d-id-jamforelse.mjs 1.16` | `BARA I PLAN: -` och `BARA I ARKITEKTUR: -`; EXIT=0 |
+
+  Utökningen av `ankare.mjs`:
+  - **Väntan:** efter h2 `För styrelsen` väntar skriptet också på h2
+    `Mobilappen`, före `document.fonts.ready`.
+  - **Nytt fall** `ny-flik-mobilappen`: `/#mobilappen`, mål `#mobilappen`;
+    `ok` när `<n>` = 1, `Math.abs(<top> - <m>) <= 1` och `<f>` = 0. Fallet
+    körs bara i fönstren `1280x400` och `390x700`, sist i respektive
+    fönster, av samma skäl som `ny-flik-for-styrelsen` i 1.15:
+    `Mobilappen` är sista sektionen på sidan tills 1.17, och det är inte
+    mätt att den är högre än 800 px vid 1280 px bredd. Ger fallet `fel` i
+    något av de två fönstren, lämnas det till arkitekten med raden.
+  - Övriga fall och krav är desamma som i 1.15, också
+    `ny-flik-for-styrelsen` i de två fönstren.
+
+  Utökningen av `chunkfel.mjs`:
+  - **Mönster:** `**/assets/MobileApp-*.js`.
+  - **Nytt fall** `mobileapp`, efter `forboard` och före `aldrig`: `/`,
+    `MobileApp` avbruten; `ok` när `<h1>` = 1, `<b>` = 1, `<e>` = 1 (i
+    `#mobilappen`), h2 `Så fungerar det`, `Lokalerna` och `För styrelsen`
+    finns, `<u>` = 0, `<busy>` = 0 och `<f>` = 0.
+  - Övriga fall och krav är desamma som i 1.15.
+
+  `ankare-fore`, `chunkfel-fore`, `k18`, `k22`, `k22-utan-kalla` och
+  `media-sha` körs inte, av skälen i "Bara i 1.15".
+
+  Ordningen efter commit: `kod-oforandrad`, `oforandrade`, `k8`, `k9`,
+  `k10`, `ankare`, `chunkfel`, `k11`, `k29`, `k8b`, `k9b`,
+  `anvandarnamn`, `detektor-prov`, `d-id` och `mutationer`, med samma
+  `HEAD`. Datorn hålls vaken under `mutationer` (D100, D104), och inget
+  annat tungt körs på datorn under tiden (D97; avvikelsen i 1.15 står i
+  avsnitt 12, "För styrelsen 1.15").
 
   Bara i 1.12 (D90). Utfallen från båda varven 2026-11-24 står i avsnitt
   12, "Hero 1.12".
@@ -3353,6 +3415,91 @@ filerna har standardvärden, `buttonClassName`, `cn`, `{...rest}`,
 står bara i `FOR_BOARD`, och `title: 'För styrelsen'` bara där.
 
 Undantag i 1.15 (D107): inga. Ger detektorn en träff som listan inte
+täcker, lämnas den till arkitekten.
+
+**Mutationerna i 1.16 (D79, D82, D83, D85, D91, D98, D103, D108).** Skriptet
+är `.scratch/1.16/mutate.mjs`, en kopia av 1.15:s skript med listan nedan
+och diffbasen 1.15:s sista kodcommit
+0d35070ba905af367dfa1faf109f033f733c443f. Reglerna från D98 och D103
+gäller. Står ankaret på flera rader efter Prettier, matchar skriptets
+ankare filens text, och beskrivningen nedan avgör vilken förekomst som
+avses. Diffens filer är K29-urvalet för 1.16. Testnamnen står i 7.5,
+"Testerna i 1.16". Testfilerna är `IllustrationFigure.test.tsx`,
+`MobileApp.test.tsx`, `ForBoard.test.tsx`, `content.test.ts` och
+`LandingPage.test.tsx`.
+
+| Id | Fil | Mutation (regel) | Körs med | Fall |
+|----|-----|------------------|----------|------|
+| M1 | `IllustrationFigure.tsx` | `'flex flex-col items-start gap-3'` -> `'flex-col items-start gap-3'` i `ILLUSTRATION_FIGURE` (3) | vitest | `figuren har sina klasser` |
+| M2 | `IllustrationFigure.tsx` | ` text-neutral-600` tas bort ur `ILLUSTRATION_CAPTION` (3, D108) | vitest | `bildtexten har sina klasser` |
+| M3 | `IllustrationFigure.tsx` | `role="img"` tas bort (5) | vitest | `ytan har role img och aria-label` |
+| M4 | `IllustrationFigure.tsx` | `aria-label={label}` tas bort (5) | vitest | `ytan har role img och aria-label` |
+| M5 | `IllustrationFigure.tsx` | `aria-hidden="true"` på `Badge` (`#1`) tas bort (5, D108) | vitest | `Badge är dold för skärmläsare` |
+| M6 | `IllustrationFigure.tsx` | `aria-hidden="true"` på omslaget i ytan (`#2`) tas bort (5, D108) | vitest | `innehållet i ytan är dolt för skärmläsare` |
+| M7 | `IllustrationFigure.tsx` | `<figcaption` -> `<p` och `</figcaption>` -> `</p>` (extra) | vitest | `figuren har Badge först, ytan och bildtexten sist` |
+| M8 | `IllustrationFigure.tsx` | `<figure` -> `<div` och `</figure>` -> `</div>` (extra) | vitest | `figuren har Badge först, ytan och bildtexten sist` |
+| M9 | `IllustrationFigure.tsx` | `className={surfaceClassName}` tas bort (extra) | vitest | `ytan får surfaceClassName` |
+| M10 | `IllustrationFigure.tsx` | raden `<Badge aria-hidden="true">{badge}</Badge>` flyttas in i ytan, före omslaget (extra) | vitest | `figuren har Badge först, ytan och bildtexten sist` |
+| M11 | `IllustrationFigure.tsx` | `<div aria-hidden="true">{children}</div>` -> `{children}` (extra) | vitest | `innehållet i ytan är dolt för skärmläsare` |
+| M12 | `IllustrationFigure.tsx` | `{caption}` -> `{label}` (extra) | vitest | `visar texterna` |
+| M13 | `IllustrationFigure.tsx` | `{badge}` -> `{caption}` (extra) | vitest | `visar texterna` |
+| M14 | `IllustrationFigure.tsx` | `<Badge aria-hidden="true">` -> `<Badge aria-hidden="true" variant="accent">` (extra) | vitest | `Badge har sina klasser` |
+| M15 | `MobileApp.tsx` | `mx-auto ` tas bort ur `APP_SECTION` (3) | vitest | `sektionen har sina klasser` |
+| M16 | `MobileApp.tsx` | ` text-primary-900` tas bort ur `APP_TITLE` (3, D108) | vitest | `rubriken har sina klasser` |
+| M17 | `MobileApp.tsx` | ` text-neutral-600` tas bort ur `APP_INTRO` (3, D108) | vitest | `ingressen har sina klasser` |
+| M18 | `MobileApp.tsx` | ` rounded-xl` tas bort ur `APP_PHONE` (extra, D108; namnet står bara i `surfaceClassName={…}`) | vitest | `telefonen har sina klasser` |
+| M19 | `MobileApp.tsx` | `'flex flex-col gap-3'` -> `'flex-col gap-3'` i `APP_NOTIFICATIONS` (3) | vitest | `notislistan har sina klasser` |
+| M20 | `MobileApp.tsx` | ` bg-white` tas bort ur `APP_NOTIFICATION` (3, D108) | vitest | `notiserna har sina klasser` |
+| M21 | `MobileApp.tsx` | ` text-primary-900` tas bort ur `APP_NOTIFICATION_TITLE` (3, D108) | vitest | `notisrubrikerna har sina klasser` |
+| M22 | `MobileApp.tsx` | `'text-sm text-primary-900'` -> `'text-sm'` i `APP_NOTIFICATION_BODY` (3, D108) | vitest | `notistexterna har sina klasser` |
+| M23 | `MobileApp.tsx` | `aria-labelledby="mobilappen-rubrik"` tas bort (5) | vitest | `sektionen heter som rubriken` |
+| M24 | `MobileApp.tsx` | `id="mobilappen-rubrik"` tas bort (5) | vitest | `sektionen heter som rubriken` |
+| M25 | `MobileApp.tsx` | `<h2` -> `<h3` och `</h2>` -> `</h3>` (extra) | vitest | `rubriken är h2 Mobilappen` |
+| M26 | `MobileApp.tsx` | `{notification.title}` -> `{notification.body}` (extra) | vitest | `notiserna har titeln Grannbo och sina texter` |
+| M27 | `MobileApp.tsx` | innehållet i `<p className={APP_NOTIFICATION_BODY}>`, `{notification.body}`, -> `{notification.title}` (extra; inte `key`) | vitest | `notiserna har titeln Grannbo och sina texter` |
+| M28 | `MobileApp.tsx` | `badge={MOBILE_APP.badge}` -> `badge={MOBILE_APP.caption}` (extra) | vitest | `figuren har Badge Illustration och bildtexten` |
+| M29 | `MobileApp.tsx` | `label={MOBILE_APP.label}` -> `label={MOBILE_APP.caption}` (extra) | vitest | `mockupen har role img och aria-label` |
+| M30 | `MobileApp.tsx` | `caption={MOBILE_APP.caption}` -> `caption={MOBILE_APP.label}` (extra) | vitest | `figuren har Badge Illustration och bildtexten` |
+| M31 | `MobileApp.tsx` | en `<img alt="" src="/x.png" />` läggs till efter `<p className={APP_INTRO}>{MOBILE_APP.intro}</p>` (extra) | vitest | `ingen img i sektionen` |
+| M32 | `MobileApp.tsx` | `surfaceClassName={APP_PHONE}` -> `surfaceClassName=""` (extra) | vitest | `telefonen har sina klasser` |
+| M33 | `content.ts` | `title: 'Mobilappen'` -> `title: 'Appen'` (extra) | vitest | `MOBILE_APP har texterna i 7.5` |
+| M34 | `content.ts` | `'Ett tvättpass har blivit ledigt i dag'` -> `'Ett tvättpass har blivit ledigt'` (extra) | vitest | `MOBILE_APP har texterna i 7.5` |
+| M35 | `content.ts` | `'Illustration av appen.'` -> `'Illustration.'` (extra) | vitest | `MOBILE_APP har texterna i 7.5` |
+| M36 | `ForBoard.tsx` | `surfaceClassName={BOARD_PANEL}` -> `surfaceClassName=""` (extra) | vitest | `illustrationerna har sina klasser` |
+| M37 | `ForBoard.tsx` | `badge={FOR_BOARD.badge}` -> `badge={FOR_BOARD.caption}` (extra) | vitest | `båda illustrationerna har Badge Illustration` |
+| M38 | `ForBoard.tsx` | `label={illustration.label}` -> `label={illustration.title}` (extra) | vitest | `två illustrationer med role img och aria-label` |
+| M39 | `ForBoard.tsx` | `caption={FOR_BOARD.caption}` -> `caption={FOR_BOARD.badge}` (extra) | vitest | `figurerna har bildtexten sist` |
+| M40 | `ForBoard.tsx` | `mx-auto ` tas bort ur `BOARD_SECTION` (3) | vitest | `sektionen har sina klasser` |
+| M41 | `ForBoard.tsx` | ` text-primary-900` tas bort ur `BOARD_TITLE` (3, D107) | vitest | `rubriken har sina klasser` |
+| M42 | `ForBoard.tsx` | ` text-neutral-600` tas bort ur `BOARD_INTRO` (3, D107) | vitest | `ingressen har sina klasser` |
+| M43 | `ForBoard.tsx` | ` text-primary-900` tas bort ur `BOARD_LIST` (3, D107) | vitest | `listan har sina klasser` |
+| M44 | `ForBoard.tsx` | `'flex flex-col gap-8'` -> `'flex-col gap-8'` i `BOARD_FIGURES` (3) | vitest | `figurlistan har sina klasser` |
+| M45 | `ForBoard.tsx` | ` text-white` tas bort ur `BOARD_PANEL_TITLE` (3, D107) | vitest | `illustrationsrubrikerna har sina klasser` |
+| M46 | `ForBoard.tsx` | `'flex flex-col divide-y divide-neutral-300'` -> `'flex-col divide-y divide-neutral-300'` i `BOARD_PANEL_ROWS` (3) | vitest | `radlistorna har sina klasser` |
+| M47 | `ForBoard.tsx` | ` text-primary-900` tas bort ur `BOARD_PANEL_ROW` (3, D107) | vitest | `raderna har sina klasser` |
+| M48 | `ForBoard.tsx` | `w-full ` tas bort ur `BOARD_PANEL` (extra, D108; namnet står bara i `surfaceClassName={…}`) | vitest | `illustrationerna har sina klasser` |
+| M49 | `LandingPage.tsx` | raden med `<LazySection id="mobilappen" … />` tas bort (extra) | vitest | `Mobilappen laddas via LazySection` |
+| M50 | `LandingPage.tsx` | `id="mobilappen"` -> `id="prisplan"` (5) | vitest | `reservytan för Mobilappen har min-h-[45rem]` |
+| M51 | `LandingPage.tsx` | `minHeightClass="min-h-[45rem]"` -> `minHeightClass="min-h-0"` (extra) | vitest | `reservytan för Mobilappen har min-h-[45rem]` |
+| M52 | `LandingPage.tsx` | raderna med `<LazySection id="for-styrelsen" … />` och `<LazySection id="mobilappen" … />` byter plats (extra) | vitest | `Mobilappen ligger efter För styrelsen i main` |
+| M53 | `LandingPage.tsx` | konstanten `MobileApp` med `lazy(…)` ersätts med `import { MobileApp } from './sections/MobileApp';` (extra) | vitest | `Mobilappen laddas via LazySection` |
+
+`m` för 1.16 är antalet rader i tabellen, alltså m = 53 (≤ 119, D82;
+53 × 240 = 12 720 s < 28 800 s). Ingen post har `tsc`; M53 ger ett
+typfel men körs med vitest, som P50 och B34. Regel 3 gäller varje
+konstant i filerna i urvalet, också de oförändrade i `ForBoard.tsx`
+(M40–M47), som i 1.15:s logg, där regel 3 listade alla konstanter i
+filerna. `APP_PHONE` och `BOARD_PANEL` står bara i `surfaceClassName={…}`
+och ger därför `INGEN KLASS (D91 …)` i detektorn; de prövas av M18, M32,
+M36 och M48. Regel 5 ger träffarna M3–M6, M23, M24 och M50;
+`aria-hidden="true"` står två gånger i `IllustrationFigure.tsx` (`#1`
+märket, `#2` omslaget, D93, D98). Regel 1, 2, 4, 6, 7, 8 och 9 ger inga
+träffar: `.map` är inget villkor, och ingen av filerna har
+standardvärden, `buttonClassName`, `cn`, `{...rest}`, `ui/index.ts` eller
+`??`. Ger detektorn ändå en regel 3-träff för `APP_PHONE` eller
+`BOARD_PANEL`, gäller M18 respektive M48 för den.
+
+Undantag i 1.16 (D108): inga. Ger detektorn en träff som listan inte
 täcker, lämnas den till arkitekten.
 
 **Kontrollen av skripten i 1.5** (arbetskatalog `web/`, Git Bash):
@@ -7035,7 +7182,10 @@ export const FOR_BOARD: ForBoardContent = {
 
 `BoardIllustration` och `ForBoardContent` läggs till i 3.1.
 
-**`web/src/features/landing/sections/ForBoard.tsx`**:
+**`web/src/features/landing/sections/ForBoard.tsx`** i 1.15 (från 1.16
+ersatt av versionen i 7.5, "Den delade illustrationen", D108, där
+`AdminIllustration` använder `IllustrationFigure` och `BOARD_FIGURE` och
+`BOARD_CAPTION` utgår):
 
 ```tsx
 import type { JSX } from 'react';
@@ -7213,6 +7363,292 @@ mot hela objektet som literal).
   `Nu kan du boka tvättstuga och bastu för nästa vecka` /
   `Din bokning av festlokalen är godkänd`
 - Tester: varje notistext ovan som litteral, Badge, figcaption.
+  Se "Testerna i 1.16" nedan (D108).
+
+Från D108 är filerna nedan facit för 1.16, ordagrant utom radbrytningar
+och indrag. Gemensamt som i 7.1–7.4: klasserna ordagrant, klasslistor
+som mängder (`split(' ').sort()`) mot literaler i testfilen, och
+testnamnen innehåller fallsträngarna i "Mutationerna i 1.16" (5.1).
+Mockupen har bara texterna ovan: inga klockslag, ingen statusrad, inga
+knappar och inga andra etiketter.
+
+**Den delade illustrationen (D108).** Mönstret figur + `Badge` +
+illustrationsyta med `role="img"` + bildtext finns i 1.15 (två gånger i
+`ForBoard.tsx`) och i 1.16, så det flyttas till en delad komponent, och
+`ForBoard.tsx` skrivs om till den i 1.16. Samtidigt rättas granskarens
+två fynd från 1.15:
+- Texten inuti ytan ligger i ett omslag med `aria-hidden="true"`. I
+  Chrome fanns raderna i ytan kvar i tillgänglighetsträdet trots
+  `role="img"` och kunde läsas två gånger; `aria-label` på ytan är den
+  enda vägen till innehållet.
+- `Badge` har `aria-hidden="true"`. Ordet "Illustration" hördes annars
+  tre gånger per figur (märket, början av `aria-label` och början av
+  bildtexten). Märket är en synlig markering; för skärmläsare säger
+  `aria-label` och bildtexten samma sak. Texterna i 7.4 och 7.5 ändras
+  inte.
+
+**`web/src/features/landing/IllustrationFigure.tsx`** (ny):
+
+```tsx
+import type { JSX, ReactNode } from 'react';
+import { Badge } from '../../components/ui';
+
+export interface IllustrationFigureProps {
+  badge: string;              // synligt märke, dolt för skärmläsare
+  label: string;              // aria-label på ytan med role="img"
+  caption: string;            // <figcaption>
+  surfaceClassName: string;   // klasserna på ytan
+  children: ReactNode;        // ytans innehåll, dolt för skärmläsare
+}
+
+const ILLUSTRATION_FIGURE = 'flex flex-col items-start gap-3';
+const ILLUSTRATION_CAPTION = 'text-sm text-neutral-600';
+
+export function IllustrationFigure({
+  badge,
+  label,
+  caption,
+  surfaceClassName,
+  children,
+}: IllustrationFigureProps): JSX.Element {
+  return (
+    <figure className={ILLUSTRATION_FIGURE}>
+      <Badge aria-hidden="true">{badge}</Badge>
+      <div role="img" aria-label={label} className={surfaceClassName}>
+        <div aria-hidden="true">{children}</div>
+      </div>
+      <figcaption className={ILLUSTRATION_CAPTION}>{caption}</figcaption>
+    </figure>
+  );
+}
+```
+
+- Klasserna är desamma som `BOARD_FIGURE` och `BOARD_CAPTION` i 1.15,
+  så ForBoards klasstest gäller oförändrade.
+- `surfaceClassName` heter inte `className`, eftersom `className` på en
+  komponent avser rotelementet (avsnitt 6) och det här är ytans klasser.
+  Mönstret i regel 3 (`className=\{…`) är skiftlägeskänsligt och träffar
+  inte `surfaceClassName={…}`; konstanter som bara skickas så prövas av
+  extra-poster (5.1, "Mutationerna i 1.16").
+- Ingen `role` utöver `img`, och ingen `<img>`.
+
+**`web/src/features/landing/sections/ForBoard.tsx`** från 1.16 (D108),
+ersätter versionen i 7.4. `BOARD_FIGURE` och `BOARD_CAPTION` tas bort,
+importen av `Badge` ersätts med
+`import { IllustrationFigure } from '../IllustrationFigure';`, och
+`AdminIllustration` blir:
+
+```tsx
+function AdminIllustration({ illustration }: { illustration: BoardIllustration }): JSX.Element {
+  return (
+    <IllustrationFigure
+      badge={FOR_BOARD.badge}
+      label={illustration.label}
+      caption={FOR_BOARD.caption}
+      surfaceClassName={BOARD_PANEL}
+    >
+      <p className={BOARD_PANEL_TITLE}>{illustration.title}</p>
+      <div className={BOARD_PANEL_ROWS}>
+        {illustration.rows.map((row) => (
+          <p key={row} className={BOARD_PANEL_ROW}>
+            {row}
+          </p>
+        ))}
+      </div>
+    </IllustrationFigure>
+  );
+}
+```
+
+Allt annat i `ForBoard.tsx` är som i 7.4.
+
+**`content.ts`** får, efter `FOR_BOARD`:
+
+```ts
+export interface MobileAppContent {
+  title: string;
+  intro: string;
+  badge: string;
+  label: string;
+  caption: string;
+  notifications: readonly NotificationExample[];
+}
+
+export const MOBILE_APP: MobileAppContent = {
+  title: 'Mobilappen',
+  intro:
+    'Boka, se dina bokningar och avboka från mobilen. Appen påminner dig innan ditt pass och säger till när ett tvättpass blir ledigt.',
+  badge: 'Illustration',
+  label: 'Illustration av mobilappen med notiser',
+  caption: 'Illustration av appen.',
+  notifications: [
+    { title: 'Grannbo', body: 'Ett tvättpass har blivit ledigt i dag' },
+    { title: 'Grannbo', body: 'Nu kan du boka tvättstuga och bastu för nästa vecka' },
+    { title: 'Grannbo', body: 'Din bokning av festlokalen är godkänd' },
+  ],
+};
+```
+
+`NotificationExample` finns i 3.1; `MobileAppContent` läggs till där.
+
+**`web/src/features/landing/sections/MobileApp.tsx`** (ny):
+
+```tsx
+import type { JSX } from 'react';
+import { IllustrationFigure } from '../IllustrationFigure';
+import { MOBILE_APP } from '../content';
+
+const APP_SECTION = 'mx-auto grid max-w-content items-center gap-10 px-4 py-16 md:px-8 md:py-24 lg:grid-cols-2';
+const APP_TITLE = 'font-heading text-3xl font-semibold text-primary-900 md:text-4xl';
+const APP_INTRO = 'mt-4 text-lg text-neutral-600';
+const APP_PHONE = 'mx-auto w-full max-w-xs rounded-xl border-8 border-primary-900 bg-primary-100 px-4 py-8';
+const APP_NOTIFICATIONS = 'flex flex-col gap-3';
+const APP_NOTIFICATION = 'rounded-lg bg-white p-3';
+const APP_NOTIFICATION_TITLE = 'text-sm font-semibold text-primary-900';
+const APP_NOTIFICATION_BODY = 'text-sm text-primary-900';
+
+export function MobileApp(): JSX.Element {
+  return (
+    <section aria-labelledby="mobilappen-rubrik" className={APP_SECTION}>
+      <div>
+        <h2 id="mobilappen-rubrik" className={APP_TITLE}>
+          {MOBILE_APP.title}
+        </h2>
+        <p className={APP_INTRO}>{MOBILE_APP.intro}</p>
+      </div>
+      <IllustrationFigure
+        badge={MOBILE_APP.badge}
+        label={MOBILE_APP.label}
+        caption={MOBILE_APP.caption}
+        surfaceClassName={APP_PHONE}
+      >
+        <div className={APP_NOTIFICATIONS}>
+          {MOBILE_APP.notifications.map((notification) => (
+            <div key={notification.body} className={APP_NOTIFICATION}>
+              <p className={APP_NOTIFICATION_TITLE}>{notification.title}</p>
+              <p className={APP_NOTIFICATION_BODY}>{notification.body}</p>
+            </div>
+          ))}
+        </div>
+      </IllustrationFigure>
+    </section>
+  );
+}
+```
+
+- Telefonen är en rundad ram (`rounded-xl`, `border-8`) utan
+  tillverkarens form, logotyp, kamerahål eller appbutiksmärkning (7.5).
+- Kontrast (4.2): rubriken T1, ingressen och bildtexten T3, `Badge`
+  `neutral` T11, notisernas titel och text T2 (`primary-900` på
+  `white`). Ramen `border-primary-900` och botten `bg-primary-100` bär
+  ingen text och är dekorativa. Inget nytt kontrastpar behövs.
+- Regel 3 pekar ut `text-primary-900` i `APP_TITLE`,
+  `APP_NOTIFICATION_TITLE` och `APP_NOTIFICATION_BODY`,
+  `text-neutral-600` i `APP_INTRO` och `ILLUSTRATION_CAPTION`, och
+  `bg-white` i `APP_NOTIFICATION` (D108); övriga konstanter får sin
+  första klass borttagen.
+
+**`LandingPage.tsx`** efter 1.16 (D108): som efter 1.15, med två tillägg
+och inget annat ändrat. Efter konstanten `ForBoard`:
+
+```tsx
+const MobileApp = lazy(() =>
+  import('./sections/MobileApp').then((module) => ({ default: module.MobileApp })),
+);
+```
+
+och i `<main>`, direkt efter `<LazySection id="for-styrelsen" … />`:
+
+```tsx
+<LazySection id="mobilappen" component={MobileApp} minHeightClass="min-h-[45rem]" />
+```
+
+`min-h-[45rem]` är en uppskattning som justeras i 1.22 och skiljer sig
+från `40rem`, `50rem` och `60rem`.
+
+**Filer som 1.16 inte ändrar:** `App.tsx`, `components/*` (också
+`ui/Badge.tsx` och `ui/index.ts`), `features/errors/*`,
+`LazySection.tsx`, `Hero.tsx`, `HowItWorks.tsx`, `Premises.tsx`,
+`heroMedia.ts`, `index.html`, `scripts/`, `styles/`, `public/` och
+`media-src/`. Kontrolleras med loggen `oforandrade` i 5.1, "Bara i
+1.16".
+
+**Testerna i 1.16 (D108), namnen ordagrant**
+
+`content.test.ts` (utökas): `MOBILE_APP har texterna i 7.5` (`toEqual`
+mot hela objektet som literal).
+
+`IllustrationFigure.test.tsx` (ny). Alla renderar
+`<IllustrationFigure badge="Märke" label="Etikett" caption="Bildtext" surfaceClassName="yta-a yta-b"><p>Innehåll</p></IllustrationFigure>`
+(fyra olika texter, så att testet ser vilken som läses):
+- `figuren har Badge först, ytan och bildtexten sist` (rotelementet har
+  `tagName` `FIGURE`, barnens `tagName` är `['SPAN', 'DIV', 'FIGCAPTION']`,
+  och `DIV` har `role="img"`);
+- `ytan har role img och aria-label` (`getByRole('img', { name: 'Etikett' })`
+  finns);
+- `ytan får surfaceClassName` (ytans klassmängd är `['yta-a', 'yta-b']`);
+- `innehållet i ytan är dolt för skärmläsare` (ytan har exakt ett barn,
+  det har `aria-hidden="true"`, och dess `innerHTML` är `<p>Innehåll</p>`);
+- `Badge är dold för skärmläsare` (märket har `aria-hidden="true"`);
+- `visar texterna` (märkets `textContent` är `Märke` och
+  `<figcaption>`:s `Bildtext`);
+- `figuren har sina klasser` (`['flex', 'flex-col', 'gap-3', 'items-start']`),
+  `bildtexten har sina klasser` (`['text-neutral-600', 'text-sm']`) och
+  `Badge har sina klasser`
+  (`inline-block rounded-sm px-2 py-0.5 text-sm font-medium bg-primary-100 text-primary-900`).
+
+`MobileApp.test.tsx` (ny; renderar `<MobileApp />` utan router):
+- `rubriken är h2 Mobilappen`;
+- `sektionen heter som rubriken` (`getByRole('region', { name: 'Mobilappen' })`);
+- `visar ingressen` (`getByText` med hela ingressen som literal);
+- `mockupen har role img och aria-label` (`getAllByRole('img')` har
+  längden 1, och dess `aria-label` är
+  `Illustration av mobilappen med notiser`);
+- `notiserna har titeln Grannbo och sina texter` (med
+  `list` = ytans `firstElementChild` (omslaget) och dess
+  `firstElementChild` (notislistan): `Array.from(list.children, (card) => [card.firstElementChild?.textContent, card.lastElementChild?.textContent])`
+  är
+  `[['Grannbo', 'Ett tvättpass har blivit ledigt i dag'], ['Grannbo', 'Nu kan du boka tvättstuga och bastu för nästa vecka'], ['Grannbo', 'Din bokning av festlokalen är godkänd']]`);
+- `figuren har Badge Illustration och bildtexten` (`getAllByRole('figure')`
+  har längden 1; figurens `firstElementChild` har texten `Illustration`
+  och `lastElementChild` har `tagName` `FIGCAPTION` och texten
+  `Illustration av appen.`);
+- `ingen img i sektionen` (`section.querySelectorAll('img')` har längden 0);
+- klasserna, med mängderna som literaler och varje gång för alla element
+  av slaget: `sektionen har sina klasser`, `rubriken har sina klasser`,
+  `ingressen har sina klasser`, `telefonen har sina klasser` (ytan med
+  `role="img"`), `notislistan har sina klasser`, `notiserna har sina klasser`,
+  `notisrubrikerna har sina klasser` och `notistexterna har sina klasser`.
+
+`ForBoard.test.tsx` (ändras uttryckligen, D108): ytans innehåll ligger
+nu ett steg ner, i omslaget med `aria-hidden`. Filen får hjälparen
+
+```ts
+function body(panel: HTMLElement): Element {
+  const content = panel.firstElementChild;
+  if (content === null) throw new Error('Ytan är tom.');
+  return content;
+}
+```
+
+och i `panelTexts` och i testen `illustrationsrubrikerna har sina klasser`,
+`radlistorna har sina klasser` och `raderna har sina klasser` byts
+`panel.firstElementChild` mot `body(panel).firstElementChild` och
+`panel.lastElementChild` mot `body(panel).lastElementChild`. Inga
+testnamn och inga förväntade värden ändras, och inga andra test i filen
+ändras.
+
+`LandingPage.test.tsx` (utökas):
+- `Mobilappen laddas via LazySection` (med `renderFreshPage`: direkt
+  efter `render` finns ingen h2 `Mobilappen`; `findByRole` hittar den);
+- `reservytan för Mobilappen har min-h-[45rem]` (med `renderFreshPage`,
+  direkt efter `render`:
+  `document.getElementById('mobilappen')?.firstElementChild` har klassen);
+- `Mobilappen ligger efter För styrelsen i main` (`compareDocumentPosition`
+  mellan regionerna `För styrelsen` och `Mobilappen`, båda hittade med
+  `findByRole` inom `main`).
+- "Efter laddningen" (`afterLoading`) omfattar från 1.16 också h2
+  `Mobilappen`. Inga andra test i filen ändras.
 
 ### 7.6 Prisplan (1.17) - `id="prisplan"`
 
@@ -7890,7 +8326,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.13 | **Så fungerar det, lazy-laddad.** Kördes efter att 1.12 var godkänd. Första varvets bevis kördes 2026-11-25 med `<k>` och `<H>` 861ea17: alla loggar var gröna med `Tests  432 passed (432)`, `K29-FILER EXIT=0` (`N=7`), fem rätta rader i `k29-kontroll-prov` och `KÖRDA: 42 AV 42` (avsnitt 12, "Så fungerar det 1.13"). Granskningen av 861ea17 underkände 1.13 på ett fel i specen: en ny flik i Chrome med `/#sa-fungerar-det` öppnade sidan högst upp (`scrollY` 0, omslaget vid `top` 800), eftersom webbläsaren försöker rulla till fragmentet innan React har skapat omslaget, och D92 hade tagit bort omrullningen (LARDOMAR 2026-11-25, P5, 1.13). Granskaren hittade inte heller någon logg för självtestet `PROBE=1` som D98 kräver. **Andra varvet (D99):** `LandingPage` rullar en gång vid montering till elementet med `id` lika med hashen (7.2, "Rullningen till ankaret"); fyra nya test i `LandingPage.test.tsx` (7.2, "Testerna i 1.13"); S53–S58, alltså m = 48; loggarna `detektor-prov` (D98), `ankare`, `ankare-fore`, `d-id` och `d-id-fore` (5.1, "Bara i 1.13"); och ankarlänkarna i footern som vanliga `<a>` (7.8, gäller 1.19). Diffbasen för mutationerna var fortfarande 43115bc. Andra varvets bevis kördes 2026-11-25 med `<k>` och `<H>` 36dc8cb: alla loggar var gröna med `Tests  436 passed (436)`, `K29-FILER EXIT=0` (`N=7`), `ankare` med `FEL: 0`, `ankare-fore` med `FEL: 2` och `EXIT=1`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0`, `d-id-fore` med `EXIT=1` och `KÖRDA: 48 AV 48` i `mutationer-20261125T221631.log`; två tidigare mutationsloggar samma dag var ogiltiga (vänteläge respektive stoppad före första posten) och ersattes (avsnitt 12, "Så fungerar det 1.13"). Första varvets bevis är ersatt. Villkoren nedan gällde andra varvet. Avsnitt 6.9 (`LazySection` ordagrant) och 7.2 med filerna och "Testerna i 1.13" (D92): `content.ts` fick `SectionId`, `Step`, `HOW_IT_WORKS_TITLE` och `STEPS` (inte `SECTION_IDS`), `HowItWorks.tsx`, stegikonerna och `LandingPage` med `LazySection`. Granskningens fynd från 1.5b märkta `nästa uppgift` (LARDOMAR 2026-11-24): `k29_filer` med `files?` och provet med N = 1 (5.1, "Provet i 1.13"). Autoplayen och testen för lat laddning, `fallback`, `variant` och "ingen `<nav>`" flyttades till 1.12 andra varvet (D93). 5.1, "Beviset för UI-paketen", "Mutationerna i 1.13" och "Undantag i 1.13", och läsningen av undantagstabellen (D92). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när (andra varvet, D99): (1) `LazySection.tsx`, `HowItWorks.tsx`, `content.ts`, `LoginIcon.tsx`, `ChoosePremiseIcon.tsx`, `BookIcon.tsx` och `LandingPage.tsx` hade innehållet i 6.9 och 7.2 ordagrant, `LandingPage.tsx` med effekten från D99; `App.tsx`, `MessagePage.tsx`, `SiteHeader.tsx` och `Hero.tsx` var oförändrade; (2) testfilerna innehöll testen i 7.2, "Testerna i 1.13", med de fyra testen från D99 i `LandingPage.test.tsx`, med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" samt `k29-n1`, `k29-kontroll-prov`, `detektor-prov`, `ankare`, `d-id` och `d-id-fore` från andra varvet fanns i `.scratch/1.13/` med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gällde med `<k>` = andra varvets sista commit under `web/` (36dc8cb); `ankare` hade `ok` i alla fem fallen och `FEL: 0`, och `ankare-fore` (bygget av 861ea17, undantagen från kravet på samma `HEAD`) hade `fel` i fallet `ny-flik`, `FEL: 2` och `EXIT=1`; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.13 i 5.1, `k29_filer` med `N=7` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; `k29-kontroll-prov` uppfyllde kraven i "Provet i 1.13"; (5) `mutationer` hade diffbasen 1.12:s sista kodcommit (tredje varvet, 43115bc, D95), `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.13", `UNDANTAGSTABELL: 3 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 48 AV 48` (S1–S42 och S53–S58), ingen post med EXIT=124 (D97), och egen testfil och `FALL "<fallsträng>": ja` för varje post; skriptet följde reglerna från D98, och `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; (6) `d-id` gav `BARA I PLAN: -`, `BARA I ARKITEKTUR: -` och EXIT=0, och `d-id-fore` gav `D97` på raden `BARA I ARKITEKTUR:` och EXIT=1; (7) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar), raden "Så fungerar det 1.13" har andra varvets bevis som gällande och första varvets märkt som ersatt, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.13 utom den här raden. Commit gjord. | `LazySection.tsx` (+ test), `sections/HowItWorks.tsx` (+ test), `icons/LoginIcon.tsx`, `icons/ChoosePremiseIcon.tsx` och `icons/BookIcon.tsx` (+ test), `SectionId`, `Step`, `HOW_IT_WORKS_TITLE` och `STEPS` i `content.ts` | `LandingPage` (1.5b, 1.12), `Skeleton` (1.10), `content.ts` och `Hero` (1.12 tredje varvet) |
 | 1.14 | **Lokalerna, lazy-laddad, med lokalbilderna.** Kördes efter att 1.13 var godkänd. Beviset kördes 2026-11-25 med `<k>` och `<H>` affaa14 (`k18`, `k18-muxer` och `k22` före commit, mot 9804ac4): alla loggar var gröna med `Tests  517 passed (517)`, `K29-FILER EXIT=0` (`N=4`), 27 bilder under 153600 byte och samma 27 summor i `media-sha`, `ankare` med 24 `ok` och `FEL: 0`, `ankare-fore` med `FEL: 9` och `EXIT=1`, `k22-utan-kalla` med `EXIT=1`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 66 AV 66` i `mutationer-20261125T235505.log`, med datorn vaken under körningen (avsnitt 12, "Lokalerna 1.14"). Granskningen av affaa14 (2026-11-26) underkände 1.14 på ett fel i specen: i Chrome gav `route.abort()` på `Premises-*.js` (och `HowItWorks-*.js`) React Routers `Unexpected Application Error!` med en `TypeError` på engelska, och heron, sidhuvudet och `<h1>` försvann (LARDOMAR 2026-11-26, P5, 1.14, blockerande). Första varvets bevis är därmed underkänt. **Andra varvet (D105):** `LazySection` får felgränsen `LoadErrorBoundary` och felrutan (6.9), `App.tsx` får `errorElement: <RouteErrorPage />` och `RouteErrorPage.tsx` skapas (5.7, 7.9), `LandingPage.tsx` får `SCROLL_WAIT_MS` (7.3); testen i 7.3, "Testerna i 1.14" (andra varvet); P67–P89, alltså m = 89; K29-urvalet med `N=7`; loggarna `chunkfel` och `chunkfel-fore` och den ändrade `oforandrade` (5.1, "Bara i 1.14"). Diffbasen för mutationerna var fortfarande 36dc8cb. Byggarens förprov av `chunkfel` gav `fel` i fallet `aldrig`, eftersom räkningen också tog med Playwrights egna lyssnare; räkningen begränsades till appens observatör och lyssnare (D106). Andra varvets bevis kördes 2026-11-26 med `<k>` 4ce258c och `<H>` 822bdbe: alla loggar var gröna med `Tests  535 passed (535)`, `K29-FILER EXIT=0` (`N=7`), `ankare` med 24 `ok`, `chunkfel` med 7 `ok` och `FEL: 0`, `chunkfel-fore` med `FEL: 7` och `EXIT=1`, `ankare-fore` med `FEL: 9`, `k22-utan-kalla` med `EXIT=1`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 89 AV 89` i `mutationer-20261126T103359.log`, med datorn vaken under körningen (avsnitt 12, "Lokalerna 1.14"). Första varvets bevis är ersatt. Villkoren nedan gällde andra varvet. Första bygget (kodcommit 7b2a0a9) stoppades av byggaren 2026-11-25: i `ankare` stod `#lokalerna` vid `TOP -100` (1280×800), eftersom D99 rullade innan `Så fungerar det` ovanför hade laddat, och fallet blev `ok` bara genom ledet `SCROLLY` = `MAX`. `LandingPage` rullar därför när inget omslag har `aria-busy="true"`, och avbryter om användaren hinner rulla, tabba eller klicka först (7.3, "Rullningen till ankaret från 1.14", D102); `ankare` mäter i tre fönster med kravet `top` = `scroll-margin-top` ±1, och `ankare-fore` körs mot 7b2a0a9. Loggarna mot 7b2a0a9 är ersatta. Koden för D102 (68df7dc) stoppade i beviset på två punkter (D103): regel 5 träffade strängen `'[aria-busy="true"]'`, och P53 överlevde, eftersom båda lata modulerna laddade i samma omgång i jsdom. Detektorn hoppar därför över strängar för regel 5, och testet `rullar först när de lata sektionerna har laddat` håller tillbaka `Så fungerar det` med en grind; `LandingPage.tsx` ändrades inte, men testfilen gjorde det, så `<k>` blev affaa14675fc8ff393a1a0055e657354a5af7e34, commiten med det ändrade testet. Avsnitt 6.9 (`ResponsiveImage` ordagrant), 7.3 med filerna och "Testerna i 1.14" (värdena enligt D28), avsnitt 8 för lokalbilderna ("Platshållarna i 1.14", SVG-källorna ordagrant och "Lokalbilderna i `media-files.test.ts`") och README:n för 1.14 (D101). K18, K22. 5.1, "Beviset för UI-paketen", "Bara i 1.14", "Mutationerna i 1.14" och "Undantag i 1.14" (D79, D82, D98, D101, D102, D103, D105, D106), med `timeout 240` per post och `timeout 28800` för skriptet (D97) och datorn vaken under `mutationer` (D100). Diffbasen för mutationerna är 1.13:s sista kodcommit 36dc8cb1f50994a2fe051e4b56306aad3878e00a. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när (andra varvet, D105): (1) `ResponsiveImage.tsx`, `Premises.tsx`, `content.ts` (typerna och `PREMISES_TITLE` och `PREMISES`), `LandingPage.tsx` (hela filen i 7.3: lat `Premises`, `<LazySection id="lokalerna" …>` efter `sa-fungerar-det`, `scrollToHashWhenLoaded` i stället för D99:s effekt och `SCROLL_WAIT_MS`), `LazySection.tsx` (hela filen i 6.9, med `LoadErrorBoundary` och felrutan), `App.tsx` (5.7, med `errorElement: <RouteErrorPage />`), `RouteErrorPage.tsx` (5.7), `make-placeholders.mjs`, skriptet `media:placeholders` i `package.json`, de tre SVG-källorna och avsnittet `## make-placeholders.mjs` i `scripts/media/README.md` hade innehållet i 5.7, 6.9, 7.3 och avsnitt 8 ordagrant; loggen `oforandrade` gav EXIT=0 för filerna som 7.3 räknar upp som oförändrade; (2) `ResponsiveImage.test.tsx`, `Premises.test.tsx`, det utökade `content.test.ts`, `LazySection.test.tsx`, `LandingPage.test.tsx`, `App.test.tsx`, `RouteErrorPage.test.tsx` och `tests/media-files.test.ts` innehöll testen i 6.9, 7.3 ("Testerna i 1.14", med andra varvets test) och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.14" fanns i `.scratch/1.14/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist, och uppfyllde kraven där; alla utom `k18`, `k18-muxer`, `k22` (före commit i första varvet), `k22-utan-kalla`, `ankare-fore` och `chunkfel-fore` (i kopiorna) hade samma `HEAD` (822bdbe) och `ÄNDRADE: 0`, och Kodkravet gällde med `<k>` = 4ce258c721d7921ec17eec0b1404bfd48d7ea9a0; `media-sha` gav samma 27 summor som `k22` i första varvet; `k22-utan-kalla` hade felraden för `sauna.svg`, ingen rad från `git status` och EXIT=1; `ankare` hade 24 rader `ok` (8 fall i 3 fönster) och `FEL: 0`; `ankare-fore` hade `fel` för `ny-flik-lokalerna` och `langsam` vid 1280×800, `FEL: 9` och EXIT=1; `chunkfel` hade `ok` i alla sju fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`, D106), `FEL: 0` och EXIT=0; `chunkfel-fore` (bygget av affaa14) hade `fel` för `premises`, `howitworks` och `404`, `FEL: 7` och EXIT=1; `d-id` hade EXIT=0; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.14 andra varvet i 5.1, `k29_filer` med `N=7` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (5) `mutationer` hade diffbasen 36dc8cb, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.14": inga), `ÖVERLEVDE: 0`, `KÖRDA: 89 AV 89` (P1–P89), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29 med andra varvets utfall, och raden "Lokalerna 1.14" med andra varvets bevis som gällande och första varvets märkt som underkänt och ersatt; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.14 utom den här raden. Commit gjord. | `sections/Premises.tsx` (+ test), `components/media/ResponsiveImage.tsx` (+ test), `PremiseId`, `PremiseRule`, `Premise`, `PREMISES_TITLE` och `PREMISES` i `content.ts`, `media-src/premises/*.svg`, `public/media/premises/*` (27 filer), `scripts/media/make-placeholders.mjs`, skriptet `media:placeholders`, `features/errors/RouteErrorPage.tsx` (+ test, andra varvet) | `LazySection` och `LandingPage` (1.13, båda ändras här), `App.tsx`, `App.test.tsx` och `MessagePage` (1.5b, `App.tsx` och `App.test.tsx` ändras här), `Card` (1.10), `content.ts`, `media-files.test.ts`, `scripts/media/README.md` och `ffmpeg-static` (1.12, ändras här), Playwright (1.8), `readColorTokens` och `parseHex` (1.7) |
 | 1.15 | **För styrelsen, lazy-laddad.** Kördes efter att 1.14 var godkänd. Beviset kördes 2026-11-26 med `<k>` och `<H>` 0d35070: alla loggar var gröna med `Tests  562 passed (562)`, `K29-FILER EXIT=0` (`N=3`), `ankare` med 26 `ok` och `FEL: 0`, `chunkfel` med 8 `ok` och `FEL: 0`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 34 AV 34` i `mutationer-20261126T115057.log`, med datorn vaken under körningen. Andra sessioner körde tester på datorn under `mutationer`; avvikelsen godtogs utan omkörning, med skälen i avsnitt 12, "För styrelsen 1.15". Villkoren nedan gällde den körningen. Avsnitt 7.4 med filerna och "Testerna i 1.15", och `BoardIllustration` och `ForBoardContent` i 3.1 (D107). 5.1, "Beviset för UI-paketen", "Bara i 1.15", "Mutationerna i 1.15" och "Undantag i 1.15" (D79, D82, D83, D97, D98, D100, D103, D107), med `timeout 240` per post och `timeout 28800` för skriptet (D97) och datorn vaken under `mutationer` (D100). `ankare` (D102) och `chunkfel` (D105, D106) utökas med `För styrelsen` (D107). Diffbasen för mutationerna är 1.14:s sista kodcommit 4ce258c721d7921ec17eec0b1404bfd48d7ea9a0. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `ForBoard.tsx`, `content.ts` (`BoardIllustration`, `ForBoardContent` och `FOR_BOARD`) och `LandingPage.tsx` (lat `ForBoard` och `<LazySection id="for-styrelsen" … minHeightClass="min-h-[50rem]" />` direkt efter `lokalerna`) hade innehållet i 7.4 ordagrant, och loggen `oforandrade` gav EXIT=0 för filerna som 7.4 räknar upp som oförändrade; (2) `ForBoard.test.tsx`, det utökade `content.test.ts` och det utökade `LandingPage.test.tsx` innehöll testen i 7.4, "Testerna i 1.15", med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.15" fanns i `.scratch/1.15/` med `logrun`:s rubrikrader, samma `HEAD` (0d35070), `ÄNDRADE: 0` och `EXIT=<kod>` sist, och uppfyllde kraven där; Kodkravet gällde med `<k>` = 0d35070ba905af367dfa1faf109f033f733c443f; `ankare` hade 26 rader `ok` (de 24 från 1.14 och `ny-flik-for-styrelsen` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` hade `ok` i alla åtta fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` hade EXIT=0; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.15 i 5.1, `k29_filer` med `N=3` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (5) `mutationer` hade diffbasen 4ce258c, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.15": inga), `ÖVERLEVDE: 0`, `KÖRDA: 34 AV 34` (B1–B34), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyllde kraven i 5.1 ("Vänteläge"); (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29, och en rad "För styrelsen 1.15"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.15 utom den här raden. Commit gjord. | `sections/ForBoard.tsx` (+ test), `BoardIllustration`, `ForBoardContent` och `FOR_BOARD` i `content.ts` | `LazySection` (1.13, 1.14), `LandingPage` och `content.ts` (1.14, ändras här), `Badge` (1.10) |
-| 1.16 | Avsnitt 7.5. | `sections/MobileApp.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
+| 1.16 | **Mobilappen, lazy-laddad, och den delade illustrationen.** Körs efter att 1.15 är godkänd. Avsnitt 7.5 med "Den delade illustrationen", filerna och "Testerna i 1.16", och `MobileAppContent` i 3.1 (D108). `ForBoard.tsx` skrivs om till `IllustrationFigure`, och `ForBoard.test.tsx` ändras uttryckligen enligt 7.5. Granskarens fynd från 1.15 rättas: ytans innehåll och `Badge` får `aria-hidden="true"` (D108). 5.1, "Beviset för UI-paketen", "Bara i 1.16", "Mutationerna i 1.16" och "Undantag i 1.16" (D79, D82, D83, D97, D98, D100, D103, D108), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och inget annat tungt på datorn under tiden. `ankare` (D102) och `chunkfel` (D105, D106) utökas med `Mobilappen`, som i 1.15 (D107). Diffbasen för mutationerna är 1.15:s sista kodcommit 0d35070ba905af367dfa1faf109f033f733c443f. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `IllustrationFigure.tsx`, `MobileApp.tsx`, `ForBoard.tsx` (versionen i 7.5), `content.ts` (`MobileAppContent` och `MOBILE_APP`) och `LandingPage.tsx` (lat `MobileApp` och `<LazySection id="mobilappen" … minHeightClass="min-h-[45rem]" />` direkt efter `for-styrelsen`) har innehållet i 7.5 ordagrant, och loggen `oforandrade` ger EXIT=0 för filerna som 7.5 räknar upp som oförändrade; (2) `IllustrationFigure.test.tsx`, `MobileApp.test.tsx`, det ändrade `ForBoard.test.tsx` (bara hjälparen `body` och bytena i 7.5; testnamnen och de förväntade värdena oförändrade), det utökade `content.test.ts` och det utökade `LandingPage.test.tsx` innehåller testen i 7.5, "Testerna i 1.16", med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.16" finns i `.scratch/1.16/` med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och uppfyller kraven där; Kodkravet gäller med `<k>` = 1.16:s sista commit under `web/`; `ankare` har 28 rader `ok` (de 26 från 1.15 och `ny-flik-mobilappen` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` har `ok` i alla nio fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` har EXIT=0; (4) `k29` har en `--coverage.include` för var och en av filerna i urvalet för 1.16 i 5.1, `k29_filer` med `N=5` ger `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 0d35070, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.16": inga), `ÖVERLEVDE: 0`, `KÖRDA: 53 AV 53` (M1–M53), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` har en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyller kraven i 5.1 ("Vänteläge"); (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29, och en rad "Mobilappen 1.16"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.16 utom den här raden. Commit gjord. | `sections/MobileApp.tsx` (+ test), `IllustrationFigure.tsx` (+ test), `MobileAppContent` och `MOBILE_APP` i `content.ts` | `LazySection` (1.13, 1.14), `LandingPage`, `content.ts` och `ForBoard.tsx` med test (1.15, ändras här), `Badge` (1.10) |
 | 1.17 | Avsnitt 7.6 (innehållet enligt F6). Nivåerna har ingen knapp och ingen länk (A17, D93). | `sections/Pricing.tsx` (+ test) | `LazySection` (1.13), `Card`, `Badge` (1.10) |
 | 1.18 | Avsnitt 7.7. Svaret på `logga-in` nämner BankID och att demo-inloggningen (boende eller styrelse) kommer med inloggningen, utan länk (F10 besvarad med (a), A17, D93). | `sections/Faq.tsx` (+ test) | `LazySection` (1.13), `Accordion` (1.11) |
 | 1.19 | Avsnitt 7.8, 7.9 (raden enligt F1, A6). Sidan `/integritet` och dess route skapas här. `SiteFooter` läggs till på alla sidor: på `/` i `<LazySection id="sidfot">`, på 404 i `MessagePage` (5.7, D87), på `/integritet` direkt. `/demo` finns inte (A17, D93). | `components/layout/SiteFooter.tsx`, `features/legal/PrivacyPage.tsx` (+ tester) | `App.tsx` (1.5), `LandingPage`, `MessagePage`, `NotFoundPage` (1.5b), `SiteHeader` med `Logga in` (1.12 andra varvet), `LazySection` (1.13), `Logo` (1.8) |
@@ -10268,3 +10704,60 @@ Kvar är förutsättningar som inte är öppna frågor:
     props till delade komponenter och element som inte ska finnas
     (B19, B26, B34); 2026-11-23 (P5, 1.10) om klasslistor som literaler;
     "Skriv ingen tredje kopia".)
+  - (Ändrat i D108, 1.16: `AdminIllustration` använder
+    `IllustrationFigure`, och ytans innehåll och `Badge` får
+    `aria-hidden="true"`.)
+- D108: 1.16 (Mobilappen, lazy-laddad) specas fullt i förväg, som 1.15
+  (D107), och tre frågor från projektledaren avgörs.
+  - **Underlaget var avgjort:** rubriken, ingressen, mockupens
+    `aria-label`, `Badge`, bildtexten och notiserna står ordagrant i
+    7.5, och A5 säger att mockupen är en illustrativ platshållare. Ingen
+    fråga till användaren. Mockupen har bara de texterna: inget
+    klockslag, ingen statusrad och inga knappar.
+  - **(a) Texten inuti `role="img"`:** granskaren såg i Chrome att
+    raderna i ytan fanns kvar i tillgänglighetsträdet och kunde läsas
+    två gånger, en gång via `aria-label` och en gång som text. Beslut:
+    ytans innehåll ligger i ett omslag med `aria-hidden="true"`, så att
+    `aria-label` är den enda vägen. Bortvalt: `aria-hidden` på varje
+    textelement (lätt att glömma för nästa element; ett omslag gäller
+    allt innehåll), och att ta bort `role="img"` och läsa texten i
+    stället (7.4 och 7.5 kräver `role="img"` och `aria-label`).
+  - **(b) "Illustration" tre gånger per figur:** märket, början av
+    `aria-label` och början av bildtexten. Beslut: `Badge` får
+    `aria-hidden="true"`. Märket är en synlig markering för seende;
+    `aria-label` och bildtexten säger redan att det är en illustration.
+    Texterna i 7.4 och 7.5 ändras inte, så två förekomster återstår,
+    i texter som specen anger. Bortvalt: att skriva om `aria-label`
+    eller bildtexten (ändrar texter som står ordagrant i 7.4 och 7.5).
+  - **(c) Den delade komponenten:** `IllustrationFigure` i
+    `web/src/features/landing/IllustrationFigure.tsx` (koden i 7.5), med
+    props `badge`, `label`, `caption`, `surfaceClassName` och `children`.
+    Den ligger i `features/landing/`, eftersom bara landningssidan
+    använder den; `components/ui/` är för komponenter utan
+    landningssidans innehåll. `ForBoard.tsx` skrivs om till den i 1.16,
+    så att mönstret finns på ett ställe och rättelserna (a) och (b)
+    gäller båda sektionerna (D107: "blir mönstret tre kopior i 1.16,
+    flyttas det då"). `ForBoard.tsx` ingår därför i diffen, urvalet och
+    mutationerna (M36–M48). Klasserna för figur och bildtext är
+    oförändrade, så ForBoards test gäller med en enda uttrycklig
+    ändring: hjälparen `body` som går genom omslaget (7.5).
+    Bortvalt: en egen komponent per sektion (tredje kopian), och
+    `className` i stället för `surfaceClassName` (`className` avser
+    rotelementet, avsnitt 6).
+  - **Kontrast:** bara befintliga par (T1, T2, T3, T11). Ramen och
+    telefonens botten bär ingen text.
+  - **Reservytan `min-h-[45rem]`** är unik bland sektionerna.
+  - **`ankare` och `chunkfel`:** `ny-flik-mobilappen` i `1280x400` och
+    `390x700`, och `mobileapp` med avbruten chunk, som i 1.15 (D107).
+  - **Mutationer:** M1–M53, m = 53, diffbas 0d35070, inga undantag,
+    `N=5`.
+  - **Inget annat tungt under `mutationer`** står uttryckligen i "Bara i
+    1.16", efter avvikelsen i 1.15.
+  - (påverkat av lärdom: ja, granskningens fynd från 1.15 (a och b);
+    "Skriv ingen tredje kopia"; LARDOMAR 2026-11-26 (P5, 1.14,
+    blockerande) om felgräns och Chrome-prov för varje `lazy()`;
+    2026-11-25 (P5, 1.13 andra varvet) om mätning där målet kan nå
+    överkanten; 2026-11-24 (P5, 1.12) om att två lika träffar numreras
+    (`aria-hidden="true"` `#1` och `#2`); "Ändra bara det uppdraget
+    gäller", tillämpat så att ForBoards test bara ändras där omslaget
+    kräver det.)
