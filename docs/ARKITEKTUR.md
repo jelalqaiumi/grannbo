@@ -263,6 +263,21 @@ export interface Premise {       // alla fält obligatoriska
   rules: readonly PremiseRule[]; // i ordningen Pass, Kvot, Bokningsfönster, Avbokning, Special
 }
 
+export interface BoardIllustration { // alla fält obligatoriska; innehåll i 7.4 (1.15, D107)
+  label: string;                 // aria-label på illustrationsytan
+  title: string;                 // rubrikraden i illustrationen
+  rows: readonly string[];       // raderna under rubriken
+}
+
+export interface ForBoardContent { // alla fält obligatoriska; innehåll i 7.4 (1.15, D107)
+  title: string;
+  intro: string;
+  features: readonly string[];
+  badge: string;
+  caption: string;               // samma bildtext i varje figur
+  illustrations: readonly BoardIllustration[];
+}
+
 export interface PricingTier {   // alla fält obligatoriska; innehåll i 7.6
   name: 'Bas' | 'Förening' | 'Fastighetsägare';
   price: string;
@@ -285,8 +300,8 @@ export interface NotificationExample { // alla fält obligatoriska
 `PREMISES_TITLE`, `PREMISES`, `FOR_BOARD`, `MOBILE_APP`, `PRICING`, `FAQ`, `FOOTER` och
 `PRIVACY`. Varje konstant läggs till av den uppgift som först använder den,
 och formen står i uppgiftens avsnitt i 7 (`HERO` i 7.1, `HOW_IT_WORKS_TITLE`
-och `STEPS` i 7.2, `PREMISES_TITLE` och `PREMISES` i 7.3, D90, D92,
-D101). `SECTION_IDS` läggs till först när någon kod
+och `STEPS` i 7.2, `PREMISES_TITLE` och `PREMISES` i 7.3, `FOR_BOARD` i
+7.4, D90, D92, D101, D107). `SECTION_IDS` läggs till först när någon kod
 använder den (D92). Sektionskomponenterna hämtar all synlig text härifrån. Texterna står
 ordagrant i avsnitt 7. Testerna skriver de förväntade texterna som litteraler i
 testfilen och importerar dem **inte** från `content.ts` (annars testar testet
@@ -1701,9 +1716,10 @@ och färgjämförelsen och SHA256 i 4.5 ("Utfall i 1.8"), och resten i avsnitt
 
 **Beviset för UI-paketen 1.9, 1.10 och 1.11 (D79).** Gäller varje uppgift
 som skapar komponenter i avsnitt 6, och dessutom 1.5b (5.7, D87), 1.12
-(7.1, D90), 1.13 (6.9, 7.2, D92) och 1.14 (6.9, 7.3, avsnitt 8, D101).
+(7.1, D90), 1.13 (6.9, 7.2, D92), 1.14 (6.9, 7.3, avsnitt 8, D101) och
+1.15 (7.4, D107).
 `<U>` är uppgiftens nummer (`1.9`, `1.10`, `1.11`, `1.5b`, `1.12`, `1.13`,
-`1.14`). Inga mätningar i webbläsare och inga negativa prov utöver
+`1.14`, `1.15`). Inga mätningar i webbläsare och inga negativa prov utöver
 mutationerna. Allt körs i Git Bash.
 
 - Loggar: `logrun` från "Beviset för 1.8, tredje varvet" med samma
@@ -1786,6 +1802,11 @@ mutationerna. Allt körs i Git Bash.
     `src/features/landing/LazySection.tsx`, `src/App.tsx` och
     `src/features/errors/RouteErrorPage.tsx`, alltså `N=7`, med samma
     diffbas. (Första varvet hade `N=4`.)
+  - 1.15: `src/features/landing/sections/ForBoard.tsx`,
+    `src/features/landing/content.ts` och
+    `src/features/landing/LandingPage.tsx`, alltså `N=3` (D107).
+    Diffbasen för mutationerna är 1.14:s sista kodcommit
+    4ce258c721d7921ec17eec0b1404bfd48d7ea9a0 (andra varvet, D105).
 - Mutationer: i en kopia av `web/` under `.scratch/<U>/`, en i taget mot en
   ren kopia, med skriptet `.scratch/<U>/mutate.mjs`. Alla punkter under
   "Krav på skriptet och loggen" i "Mutationerna i 1.8" gäller, med de här
@@ -2343,6 +2364,56 @@ mutationerna. Allt körs i Git Bash.
   `public/media`, `media-src` eller `scripts/media`; `media-sha` visade
   samma summor som `k22`. Loggarna mot affaa14 är ersatta (avsnitt 12,
   "Lokalerna 1.14").
+
+  Bara i 1.15 (D107). `U=1.15`. Skripten `ankare.mjs` och `chunkfel.mjs`
+  kopieras från `.scratch/1.14/` till `.scratch/1.15/` och utökas enligt
+  nedan; allt annat i dem är oförändrat.
+
+  | Id | Katalog | Kommando | Krav |
+  |----|---------|----------|------|
+  | `oforandrade` | roten | `git diff --quiet 4ce258c721d7921ec17eec0b1404bfd48d7ea9a0 <k> -- web/src/App.tsx web/src/components web/src/features/errors web/src/features/landing/LazySection.tsx web/src/features/landing/sections/Hero.tsx web/src/features/landing/sections/HowItWorks.tsx web/src/features/landing/sections/Premises.tsx web/src/features/landing/heroMedia.ts web/index.html web/scripts web/src/styles web/public web/media-src` | EXIT=0 |
+  | `ankare` | `web/` | `timeout 300 node ../.scratch/1.15/ankare.mjs`, efter `k10` | 26 rader `FÖNSTER <w>x<h> FALL <namn> … ok`: de 24 från 1.14 och `ny-flik-for-styrelsen` i två fönster; sista raden `FEL: 0`; EXIT=0 |
+  | `chunkfel` | `web/` | `timeout 300 node ../.scratch/1.15/chunkfel.mjs`, efter `k10` | en rad `FALL <namn> … ok` för vart och ett av de sju fallen från 1.14 och fallet `forboard`; sista raden `FEL: 0`; EXIT=0 |
+  | `anvandarnamn` | roten | samma kommando som i "Bara i 1.12" | EXIT=0 |
+  | `detektor-prov` | roten | `PROBE=1 timeout 120 node .scratch/1.15/mutate.mjs --regel` | provets extra rad är `<i id="for-styrelsen-rubrik" />` i `ForBoard.tsx`; en rad som slutar med `-> SAKNAR ID` och raden `REGEL UTAN ID: 1`; EXIT=0 |
+  | `d-id` | roten | `node .scratch/d-id-jamforelse.mjs 1.15` | `BARA I PLAN: -` och `BARA I ARKITEKTUR: -`; EXIT=0 |
+
+  Utökningen av `ankare.mjs`:
+  - **Väntan:** efter h2 `Lokalerna` väntar skriptet också på h2
+    `För styrelsen`, före `document.fonts.ready`.
+  - **Nytt fall** `ny-flik-for-styrelsen`: `/#for-styrelsen`, mål
+    `#for-styrelsen`; `ok` när `<n>` = 1, `Math.abs(<top> - <m>) <= 1` och
+    `<f>` = 0. Fallet körs bara i fönstren `1280x400` och `390x700`, sist
+    i respektive fönster: `För styrelsen` är sista sektionen på sidan
+    tills 1.16, och det är inte mätt att sektionen är högre än 800 px vid
+    1280 px bredd (två kolumner), så kravet `top` = `scroll-margin-top`
+    ställs bara där målet kan nå överkanten med marginal (LARDOMAR
+    2026-11-25, P5, 1.13 andra varvet). Ger fallet `fel` i något av de två fönstren, lämnas
+    det till arkitekten med raden; ingen höjd eller tolerans ändras.
+  - Övriga fall och krav är desamma som i 1.14.
+
+  Utökningen av `chunkfel.mjs`:
+  - **Mönster:** `**/assets/ForBoard-*.js`.
+  - **Väntan:** som i 1.14.
+  - **Nytt fall** `forboard`, sist före `aldrig`: `/`, `ForBoard`
+    avbruten; `ok` när `<h1>` = 1, `<b>` = 1, `<e>` = 1 (i
+    `#for-styrelsen`), h2 `Så fungerar det` och h2 `Lokalerna` finns,
+    `<u>` = 0, `<busy>` = 0 och `<f>` = 0.
+  - Övriga fall och krav är desamma som i 1.14, också `aldrig` (D106).
+
+  `ankare-fore` och `chunkfel-fore` körs inte i 1.15. De är negativa
+  prov av felen från 1.13 och 1.14 och kördes mot 7b2a0a9 och affaa14,
+  och fallen de prövar är oförändrade i skripten. Byggen före 1.15 har
+  ingen `För styrelsen`, så de nya fallen skulle bara ge `fel` för att
+  sektionen saknas. `k18`, `k22`, `k22-utan-kalla` och `media-sha` körs
+  inte, eftersom 1.15 inte ändrar något under `public`, `media-src` eller
+  `scripts` (`oforandrade`).
+
+  Ordningen efter commit: `kod-oforandrad`, `oforandrade`, `k8`, `k9`,
+  `k10`, `ankare`, `chunkfel`, `k11`, `k29`, `k8b`, `k9b`,
+  `anvandarnamn`, `detektor-prov`, `d-id` och `mutationer`, med samma
+  `HEAD`. Datorn hålls vaken under `mutationer` med `mut-vaken.sh` och
+  `vaken.ps1` (D100, D104), kopierade till `.scratch/1.15/`.
 
   Bara i 1.12 (D90). Utfallen från båda varven 2026-11-24 står i avsnitt
   12, "Hero 1.12".
@@ -3211,7 +3282,8 @@ Undantag i 1.14 (D101, D102, D103, D105): inga, också i andra varvet.
 Regel 1 ger de två `if` i `LandingPage.tsx` (P51, P53; `if` har en träff
 per villkor, och grenarna är `return`-satser, inga `?:`) och, från D105,
 de tre träffarna för `?:` i `LoadErrorBoundary` (P67–P69).
-`App.tsx` och `RouteErrorPage.tsx` har inga villkor, klasser eller ARIA. `'[aria-busy="true"]'` i
+`App.tsx` och `RouteErrorPage.tsx` har inga villkor, klasser eller ARIA.
+`'[aria-busy="true"]'` i
 `querySelector` ger ingen regel 5-träff, eftersom den står i en sträng
 (5.1, "Detektorn i skriptet", regel 5, D103); loggen `mutationer` ska
 alltså inte ha någon rad `REGEL 5 … aria-busy`. Regel 2, 4, 6, 7, 8 och 9 ger
@@ -3220,6 +3292,67 @@ inga träffar: ingen av filerna har standardvärden, `buttonClassName`,
 `LOCAL_SIZES`, `PREMISES_TITLE` och fälten i `PREMISES` ger
 `INGEN KLASS (D91)`. `className={className}` i `ResponsiveImage.tsx` är en
 prop och ingen klasssträng. Ger detektorn ändå en träff som listan inte
+täcker, lämnas den till arkitekten.
+
+**Mutationerna i 1.15 (D79, D82, D83, D85, D91, D98, D103, D107).** Skriptet
+är `.scratch/1.15/mutate.mjs`, en kopia av 1.14:s skript med listan nedan
+och diffbasen 1.14:s sista kodcommit
+4ce258c721d7921ec17eec0b1404bfd48d7ea9a0. Reglerna från D98 och D103
+gäller. Står ankaret på flera rader efter Prettier, matchar skriptets
+ankare filens text, och beskrivningen nedan avgör vilken förekomst som
+avses. Diffens filer är K29-urvalet för 1.15. Testnamnen står i 7.4,
+"Testerna i 1.15". Testfilen för `ForBoard.tsx` är `ForBoard.test.tsx`.
+
+| Id | Fil | Mutation (regel) | Körs med | Fall |
+|----|-----|------------------|----------|------|
+| B1 | `ForBoard.tsx` | `mx-auto ` tas bort ur `BOARD_SECTION` (3) | vitest | `sektionen har sina klasser` |
+| B2 | `ForBoard.tsx` | ` text-primary-900` tas bort ur `BOARD_TITLE` (3, D107) | vitest | `rubriken har sina klasser` |
+| B3 | `ForBoard.tsx` | ` text-neutral-600` tas bort ur `BOARD_INTRO` (3, D107) | vitest | `ingressen har sina klasser` |
+| B4 | `ForBoard.tsx` | ` text-primary-900` tas bort ur `BOARD_LIST` (3, D107) | vitest | `listan har sina klasser` |
+| B5 | `ForBoard.tsx` | `'flex flex-col gap-8'` -> `'flex-col gap-8'` (3) | vitest | `figurlistan har sina klasser` |
+| B6 | `ForBoard.tsx` | `'flex flex-col items-start gap-3'` -> `'flex-col items-start gap-3'` (3) | vitest | `figurerna har sina klasser` |
+| B7 | `ForBoard.tsx` | `w-full ` tas bort ur `BOARD_PANEL` (3) | vitest | `illustrationerna har sina klasser` |
+| B8 | `ForBoard.tsx` | ` text-white` tas bort ur `BOARD_PANEL_TITLE` (3, D107) | vitest | `illustrationsrubrikerna har sina klasser` |
+| B9 | `ForBoard.tsx` | `'flex flex-col divide-y divide-neutral-300'` -> `'flex-col divide-y divide-neutral-300'` (3) | vitest | `radlistorna har sina klasser` |
+| B10 | `ForBoard.tsx` | ` text-primary-900` tas bort ur `BOARD_PANEL_ROW` (3, D107) | vitest | `raderna har sina klasser` |
+| B11 | `ForBoard.tsx` | ` text-neutral-600` tas bort ur `BOARD_CAPTION` (3, D107) | vitest | `bildtexterna har sina klasser` |
+| B12 | `ForBoard.tsx` | `aria-labelledby="for-styrelsen-rubrik"` tas bort (5) | vitest | `sektionen heter som rubriken` |
+| B13 | `ForBoard.tsx` | `id="for-styrelsen-rubrik"` tas bort (5) | vitest | `sektionen heter som rubriken` |
+| B14 | `ForBoard.tsx` | `role="img"` tas bort (5) | vitest | `två illustrationer med role img och aria-label` |
+| B15 | `ForBoard.tsx` | `aria-label={illustration.label}` tas bort (5) | vitest | `två illustrationer med role img och aria-label` |
+| B16 | `ForBoard.tsx` | `<figcaption` -> `<p` och `</figcaption>` -> `</p>` (extra) | vitest | `figurerna har bildtexten sist` |
+| B17 | `ForBoard.tsx` | `<figure` -> `<div` och `</figure>` -> `</div>` (extra) | vitest | `båda illustrationerna har Badge Illustration` |
+| B18 | `ForBoard.tsx` | raden `<Badge>{FOR_BOARD.badge}</Badge>` flyttas in i ytan, före `<p className={BOARD_PANEL_TITLE}>` (extra) | vitest | `Badge Illustration står utanför illustrationsytan` |
+| B19 | `ForBoard.tsx` | `<Badge>` -> `<Badge variant="accent">` (extra) | vitest | `Badge har sina klasser` |
+| B20 | `ForBoard.tsx` | `<h2` -> `<h3` och `</h2>` -> `</h3>` (extra) | vitest | `rubriken är h2 För styrelsen` |
+| B21 | `ForBoard.tsx` | `<ul` -> `<ol` och `</ul>` -> `</ol>` (extra) | vitest | `funktionerna i en punktlista i rätt ordning` |
+| B22 | `ForBoard.tsx` | `{illustration.title}` -> `{illustration.label}` (extra) | vitest | `illustrationen för tvättstugan visar sina texter` |
+| B23 | `ForBoard.tsx` | `{row}` -> `{illustration.title}` (extra) | vitest | `illustrationen för tvättstugan visar sina texter` |
+| B24 | `ForBoard.tsx` | `{FOR_BOARD.badge}` -> `{FOR_BOARD.caption}` (extra) | vitest | `båda illustrationerna har Badge Illustration` |
+| B25 | `ForBoard.tsx` | `<p className={BOARD_INTRO}>{FOR_BOARD.intro}</p>` tas bort (extra) | vitest | `visar ingressen` |
+| B26 | `ForBoard.tsx` | en `<img alt="" src="/x.png" />` läggs till efter `<p className={BOARD_INTRO}>{FOR_BOARD.intro}</p>` (extra) | vitest | `ingen img i sektionen` |
+| B27 | `content.ts` | `title: 'För styrelsen'` -> `title: 'Styrelsen'` (extra) | vitest | `FOR_BOARD har texterna i 7.4` |
+| B28 | `content.ts` | `'Illustration. Bilden visar` -> `'Bilden visar` (extra) | vitest | `FOR_BOARD har texterna i 7.4` |
+| B29 | `content.ts` | `'Festlokal, Lgh 1104'` -> `'Festlokal, Lgh 1103'` (extra) | vitest | `FOR_BOARD har texterna i 7.4` |
+| B30 | `LandingPage.tsx` | raden med `<LazySection id="for-styrelsen" … />` tas bort (extra) | vitest | `För styrelsen laddas via LazySection` |
+| B31 | `LandingPage.tsx` | `id="for-styrelsen"` -> `id="mobilappen"` (5) | vitest | `reservytan för För styrelsen har min-h-[50rem]` |
+| B32 | `LandingPage.tsx` | `minHeightClass="min-h-[50rem]"` -> `minHeightClass="min-h-0"` (extra) | vitest | `reservytan för För styrelsen har min-h-[50rem]` |
+| B33 | `LandingPage.tsx` | raderna med `<LazySection id="lokalerna" … />` och `<LazySection id="for-styrelsen" … />` byter plats (extra) | vitest | `För styrelsen ligger efter Lokalerna i main` |
+| B34 | `LandingPage.tsx` | konstanten `ForBoard` med `lazy(…)` ersätts med `import { ForBoard } from './sections/ForBoard';` (extra) | vitest | `För styrelsen laddas via LazySection` |
+
+`m` för 1.15 är antalet rader i tabellen, alltså m = 34 (≤ 119, D82).
+Ingen post har `tsc`. B34 ger ett typfel (`ForBoard` är ingen
+`LazyExoticComponent`) men körs med vitest, som i P50. Regel 3 ger en
+träff per konstant i `ForBoard.tsx` (B1–B11), regel 5 fyra träffar i
+`ForBoard.tsx` (B12–B15) och en i `LandingPage.tsx` (B31). Regel 1, 2,
+4, 6, 7, 8 och 9 ger inga träffar: `.map` är inget villkor, och ingen av
+filerna har standardvärden, `buttonClassName`, `cn`, `{...rest}`,
+`ui/index.ts` eller `??`. `variant` på `Badge` och fälten i `FOR_BOARD`
+är inga klasssträngar (D91). Ankarna i B27–B29 ger en träff var i
+`content.ts`: `'Festlokal, Lgh 1104'` och `'Illustration. Bilden visar`
+står bara i `FOR_BOARD`, och `title: 'För styrelsen'` bara där.
+
+Undantag i 1.15 (D107): inga. Ger detektorn en träff som listan inte
 täcker, lämnas den till arkitekten.
 
 **Kontrollen av skripten i 1.5** (arbetskatalog `web/`, Git Bash):
@@ -6844,6 +6977,228 @@ och kör `vi.doUnmock('./features/errors/NotFoundPage')` i `finally`:
     visar rubriken `Väntar på godkännande` och raden `Festlokal, Lgh 1104`.
   - Gemensam `<figcaption>`: `Illustration. Bilden visar hur adminpanelen är tänkt att se ut.`
 - Tester: texterna, `Badge` och figcaption på båda, att ingen `<img>` finns i sektionen.
+  Se "Testerna i 1.15" nedan (D107).
+
+Från D107 är filerna nedan facit för 1.15, ordagrant utom radbrytningar
+och indrag. Gemensamt som i 7.1–7.3: klasserna ordagrant, klasslistor
+som mängder (`split(' ').sort()`) mot literaler i testfilen, och
+testnamnen innehåller fallsträngarna i "Mutationerna i 1.15" (5.1).
+"Gemensam `<figcaption>`" betyder samma text i båda figurerna; varje
+`<figure>` har en egen `Badge` och en egen `<figcaption>` (testraden
+ovan: "`Badge` och figcaption på båda"). Illustrationerna har bara
+texterna ovan, inga knappar och inga andra etiketter.
+
+**`content.ts`** får, efter `PREMISES`:
+
+```ts
+export interface BoardIllustration {
+  label: string;
+  title: string;
+  rows: readonly string[];
+}
+
+export interface ForBoardContent {
+  title: string;
+  intro: string;
+  features: readonly string[];
+  badge: string;
+  caption: string;
+  illustrations: readonly BoardIllustration[];
+}
+
+export const FOR_BOARD: ForBoardContent = {
+  title: 'För styrelsen',
+  intro:
+    'Styrelsen ställer in reglerna för varje lokal, godkänner bokningar av festlokalen och når alla boende med utskick.',
+  features: [
+    'Regler per lokal: kvoter, bokningsfönster och avbokningstid',
+    'Godkännande av bokningar av festlokalen',
+    'Bilder per lokal',
+    'Utskick till alla boende',
+  ],
+  badge: 'Illustration',
+  caption: 'Illustration. Bilden visar hur adminpanelen är tänkt att se ut.',
+  illustrations: [
+    {
+      label: 'Illustration av adminpanelen: regler för tvättstugan',
+      title: 'Regler: Tvättstuga',
+      rows: ['Max 2 pass/vecka per lägenhet', 'Senast 1 h innan'],
+    },
+    {
+      label: 'Illustration av adminpanelen: bokningar som väntar på godkännande',
+      title: 'Väntar på godkännande',
+      rows: ['Festlokal, Lgh 1104'],
+    },
+  ],
+};
+```
+
+`BoardIllustration` och `ForBoardContent` läggs till i 3.1.
+
+**`web/src/features/landing/sections/ForBoard.tsx`**:
+
+```tsx
+import type { JSX } from 'react';
+import { Badge } from '../../../components/ui';
+import { FOR_BOARD, type BoardIllustration } from '../content';
+
+const BOARD_SECTION = 'mx-auto grid max-w-content gap-10 px-4 py-16 md:px-8 md:py-24 lg:grid-cols-2';
+const BOARD_TITLE = 'font-heading text-3xl font-semibold text-primary-900 md:text-4xl';
+const BOARD_INTRO = 'mt-4 text-lg text-neutral-600';
+const BOARD_LIST = 'mt-6 list-disc space-y-2 pl-5 text-primary-900';
+const BOARD_FIGURES = 'flex flex-col gap-8';
+const BOARD_FIGURE = 'flex flex-col items-start gap-3';
+const BOARD_PANEL = 'w-full overflow-hidden rounded-lg border border-neutral-300 bg-white';
+const BOARD_PANEL_TITLE = 'bg-primary-900 px-4 py-3 font-medium text-white';
+const BOARD_PANEL_ROWS = 'flex flex-col divide-y divide-neutral-300';
+const BOARD_PANEL_ROW = 'px-4 py-3 text-primary-900';
+const BOARD_CAPTION = 'text-sm text-neutral-600';
+
+function AdminIllustration({ illustration }: { illustration: BoardIllustration }): JSX.Element {
+  return (
+    <figure className={BOARD_FIGURE}>
+      <Badge>{FOR_BOARD.badge}</Badge>
+      <div role="img" aria-label={illustration.label} className={BOARD_PANEL}>
+        <p className={BOARD_PANEL_TITLE}>{illustration.title}</p>
+        <div className={BOARD_PANEL_ROWS}>
+          {illustration.rows.map((row) => (
+            <p key={row} className={BOARD_PANEL_ROW}>
+              {row}
+            </p>
+          ))}
+        </div>
+      </div>
+      <figcaption className={BOARD_CAPTION}>{FOR_BOARD.caption}</figcaption>
+    </figure>
+  );
+}
+
+export function ForBoard(): JSX.Element {
+  return (
+    <section aria-labelledby="for-styrelsen-rubrik" className={BOARD_SECTION}>
+      <div>
+        <h2 id="for-styrelsen-rubrik" className={BOARD_TITLE}>
+          {FOR_BOARD.title}
+        </h2>
+        <p className={BOARD_INTRO}>{FOR_BOARD.intro}</p>
+        <ul className={BOARD_LIST}>
+          {FOR_BOARD.features.map((feature) => (
+            <li key={feature}>{feature}</li>
+          ))}
+        </ul>
+      </div>
+      <div className={BOARD_FIGURES}>
+        {FOR_BOARD.illustrations.map((illustration) => (
+          <AdminIllustration key={illustration.label} illustration={illustration} />
+        ))}
+      </div>
+    </section>
+  );
+}
+```
+
+- `AdminIllustration` exporteras inte och prövas i `ForBoard.test.tsx`.
+- `Badge` står i `<figure>` före illustrationsytan, inte i den: allt
+  inuti `role="img"` är presentationellt, så en `Badge` där skulle inte
+  läsas upp. `aria-label` på ytan bär innehållet för skärmläsare, och
+  `<figcaption>` står sist i `<figure>`.
+- Ingen `<img>`, ingen rasterbild och ingen SVG i sektionen (A5, 7.4).
+  Raderna i ytan är `<p>`, inte `<li>`, så att sektionens enda lista är
+  funktionslistan.
+- `list-disc` står utan `flex` på `<ul>`, så att punkterna visas.
+- Kontrast (4.2): rubriken och listan T1 (`primary-900` på
+  `neutral-50`), ingressen och bildtexten T3 (`neutral-600` på
+  `neutral-50`), `Badge` `neutral` T11, ytans rubrikrad T5 (`white` på
+  `primary-900`), raderna T2 (`primary-900` på `white`). Kanterna
+  `border-neutral-300` och `divide-neutral-300` är dekorativa, som
+  kanten på `Card` `default`, och bär ingen information. Inget nytt
+  kontrastpar behövs.
+- Regel 3 pekar ut `text-primary-900` i `BOARD_TITLE`, `BOARD_LIST` och
+  `BOARD_PANEL_ROW`, `text-neutral-600` i `BOARD_INTRO` och
+  `BOARD_CAPTION` och `text-white` i `BOARD_PANEL_TITLE` (D107); övriga
+  konstanter får sin första klass borttagen.
+
+**`LandingPage.tsx`** efter 1.15 (D107): som i 7.3, med två tillägg och
+inget annat ändrat. Efter konstanten `Premises`:
+
+```tsx
+const ForBoard = lazy(() =>
+  import('./sections/ForBoard').then((module) => ({ default: module.ForBoard })),
+);
+```
+
+och i `<main>`, direkt efter `<LazySection id="lokalerna" … />`:
+
+```tsx
+<LazySection id="for-styrelsen" component={ForBoard} minHeightClass="min-h-[50rem]" />
+```
+
+`min-h-[50rem]` är en uppskattning av text och två illustrationer på en
+smal skärm och justeras i 1.22. Värdet skiljer sig från
+`min-h-[40rem]` och `min-h-[60rem]`, så att varje reservyta prövas av
+sitt eget test.
+
+**Filer som 1.15 inte ändrar:** `App.tsx`, `components/*` (också
+`ui/Badge.tsx` och `ui/index.ts`), `features/errors/*`,
+`LazySection.tsx`, `Hero.tsx`, `HowItWorks.tsx`, `Premises.tsx`,
+`heroMedia.ts`, `index.html`, `scripts/`, `styles/`, `public/` och
+`media-src/`. Kontrolleras med loggen `oforandrade` i 5.1, "Bara i
+1.15".
+
+**Testerna i 1.15 (D107), namnen ordagrant**
+
+`content.test.ts` (utökas): `FOR_BOARD har texterna i 7.4` (`toEqual`
+mot hela objektet som literal).
+
+`ForBoard.test.tsx` (ny; renderar `<ForBoard />` utan router):
+- `rubriken är h2 För styrelsen`;
+- `sektionen heter som rubriken` (`getByRole('region', { name: 'För styrelsen' })`);
+- `visar ingressen` (`getByText` med hela ingressen som literal);
+- `funktionerna i en punktlista i rätt ordning` (sektionens enda lista är
+  `UL`, och `getAllByRole('listitem')` ger de fyra texterna i 7.4 i
+  ordning, som literal);
+- `två illustrationer med role img och aria-label`
+  (`getAllByRole('img')` har längden 2, och deras `aria-label` är i
+  ordning de två etiketterna i 7.4);
+- `illustrationen för tvättstugan visar sina texter` (första ytans
+  barns `textContent`, rubriken följd av raderna, är
+  `['Regler: Tvättstuga', 'Max 2 pass/vecka per lägenhet', 'Senast 1 h innan']`:
+  `[ytan.firstElementChild.textContent, ...Array.from(ytan.lastElementChild.children, (p) => p.textContent)]`);
+- `illustrationen för festlokalen visar sina texter` (andra ytan:
+  `['Väntar på godkännande', 'Festlokal, Lgh 1104']`);
+- `båda illustrationerna har Badge Illustration` (`getAllByRole('figure')`
+  har längden 2, och i varje ger `within(figure).getByText('Illustration', { exact: true })`
+  ett `SPAN`, som är figurens `firstElementChild`);
+- `Badge Illustration står utanför illustrationsytan` (för varje figur:
+  `ytan.contains(badge)` är `false`);
+- `figurerna har bildtexten sist` (för varje figur: `lastElementChild`
+  har `tagName` `FIGCAPTION` och texten
+  `Illustration. Bilden visar hur adminpanelen är tänkt att se ut.`);
+- `ingen img i sektionen` (`section.querySelectorAll('img')` har längden 0);
+- klasserna, varje gång för alla element av slaget, med mängderna som
+  literaler: `sektionen har sina klasser`, `rubriken har sina klasser`,
+  `ingressen har sina klasser`, `listan har sina klasser`,
+  `figurlistan har sina klasser`, `figurerna har sina klasser`,
+  `illustrationerna har sina klasser`,
+  `illustrationsrubrikerna har sina klasser`,
+  `radlistorna har sina klasser`, `raderna har sina klasser`,
+  `bildtexterna har sina klasser` och `Badge har sina klasser`
+  (`inline-block rounded-sm px-2 py-0.5 text-sm font-medium bg-primary-100 text-primary-900`).
+
+`LandingPage.test.tsx` (utökas):
+- `För styrelsen laddas via LazySection` (med `renderFreshPage`: direkt
+  efter `render` finns ingen h2 `För styrelsen`; `findByRole` hittar den);
+- `reservytan för För styrelsen har min-h-[50rem]` (med
+  `renderFreshPage`, direkt efter `render`:
+  `document.getElementById('for-styrelsen')?.firstElementChild` har
+  klassen);
+- `För styrelsen ligger efter Lokalerna i main` (`compareDocumentPosition`
+  mellan regionerna `Lokalerna` och `För styrelsen`, båda hittade med
+  `findByRole` inom `main`).
+- "Efter laddningen" i rullningstesten (7.3) betyder från 1.15 att h2
+  `Så fungerar det`, `Lokalerna` och `För styrelsen` har hittats med
+  `findByRole`; hjälparen `afterLoading` utökas med den tredje. Inga
+  andra test i filen ändras.
 
 ### 7.5 Mobilappen (1.16) - `id="mobilappen"`
 
@@ -7534,7 +7889,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.12 | **Hero med användarens video.** Kördes efter att 1.5b var godkänd. Avsnitt 7.1 med filerna och "Testerna i 1.12" (D90); avsnitt 8 bara för hero-filerna (`hero-drone.webm`, `hero-drone.mp4`, `hero-poster.jpg`), som konverteras från användarens video (A16, D81) med `make-hero.mjs` ("Hero-videon, skriptet" i avsnitt 8, med `-map_metadata -1` enligt D90), och `media-files.test.ts` och README:n för 1.12 (avsnitt 8, D90). K18, K21, K31. Originalet checkas inte in. `ffmpeg-static` installeras med `--save-exact` som devDependency, och skriptet `media:hero` läggs till. 5.1, "Beviset för UI-paketen" (gäller också 1.12), "Bara i 1.12", "Mutationerna i 1.12" och "Undantag i 1.12" (D79, D82, D83, D85, D89, D90). D91: blanktecken normaliseras i testet av preload-raden, regel 3 gäller bara strängar som används som klasser, H66 och H67 för leden i `??`, och `-pix_fmt yuv420p`, källans relativa sökväg och filordningen i `make-hero.mjs`. Byggaren lämnade tillbaka 1.12 före commit 2026-11-24, och K31 och hela beviset kördes efter D91: kodcommit 3ebdf6f, alla loggar gröna med `KÖRDA: 67 AV 67`, och användaren godkände loopen 2026-11-24 (avsnitt 12, "Hero 1.12"). Granskningen av 3ebdf6f underkände 1.12 på en blockerande bugg: pausknappen fastnade på `Pausa bakgrundsvideon` när videon monterades om (LARDOMAR 2026-11-24, P5, 1.12). **Andra varvet (D93)** rättade den (`HeroVideo` äger `paused`), tog användarens beslut A17 (`Logga in` i heron och sidhuvudet i stället för `Testa demon`; `/demo` och `DemoPlaceholderPage` togs bort), granskningens fynd märkta `nästa uppgift` (testet för `matchMedia` i första tillståndet, H68; förladdningen godtogs som kostnad) och de som flyttades hit från 1.13: autoplay (`muted` som attribut och `play()` vid montering) och fynden från 1.5b (lat 404, `fallback`, `variant`, ingen `<nav>`). Andra varvets bevis kördes 2026-11-24 med `<k>` 0595c9e och `<H>` 90c409d: alla loggar var gröna med `K29-FILER EXIT=0` (`N=10`) och `KÖRDA: 91 AV 91`, och `media-sha` gav samma summor som `k31-20261124T115447.log` (avsnitt 12, "Hero 1.12"). Första varvet är ersatt. Omgranskningen av andra varvet underkände 1.12 på ett tillgänglighetsfel (WCAG 1.4.10): vid 320×640 i Chrome gav `/` och `/finns-inte` `scrollWidth` 327, eftersom `Logga in` i sidhuvudet stod direkt mot logotypen, bröts över två rader och klipptes; specen var orsaken (LARDOMAR 2026-11-24, P5, 1.12 andra varvet). **Tredje varvet (D95)** ändrar bara klasser och tester: `gap-4` i `HEADER_BASE`, `shrink-0` i `LOGO_LINK_BASE` och `LOGIN_WRAPPER`, `LOGO_SIZE = 'max-sm:h-8'` på logotypen och `whitespace-nowrap` i `LOGIN_INACTIVE` (5.7, 7.1); testet av tabbordningen på `/` (7.1, fyndet märkt `nästa uppgift`); H94 och H95; och loggarna `bredd-320` och `bredd-320-fore` (5.1, "Bara i 1.12"). Andra varvets bevis är därmed ersatt. Tredje varvets bevis kördes 2026-11-24 med `<k>` och `<H>` 43115bc, efter rättelserna i D96 och D97: alla loggar var gröna med `FEL: 0` i `bredd-320`, `FEL: 8` och `EXIT=1` i `bredd-320-fore`, `Tests  395 passed (395)`, `K29-FILER EXIT=0` och `KÖRDA: 94 AV 94` (avsnitt 12, "Hero 1.12"). Villkoren nedan gällde tredje varvet. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `content.ts` (bara `HERO`, utan `primaryCta`), `heroMedia.ts`, `sections/Hero.tsx`, `PauseIcon.tsx`, `PlayIcon.tsx`, `LandingPage.tsx`, `src/test/stubMatchMedia.ts`, `components/layout/LoginButton.tsx`, `SiteHeader.tsx`, `App.tsx` (utan `/demo`) och preload-raden i `index.html` har innehållet i 5.7 och 7.1 ordagrant, med klasserna från tredje varvet; `DemoPlaceholderPage.tsx` och dess testfil finns inte; `MessagePage.tsx` och `Logo.tsx` är oförändrade; (2) `content.test.ts`, `heroMedia.test.ts`, `Hero.test.tsx`, `PauseIcon.test.tsx`, `PlayIcon.test.tsx`, `stubMatchMedia.test.ts`, `LoginButton.test.tsx`, `SiteHeader.test.tsx`, `MessagePage.test.tsx`, `LandingPage.test.tsx`, `App.test.tsx` och `tests/media-files.test.ts` innehåller testen i 5.7, 7.1, "Testerna i 1.12" (med tilläggen i andra och tredje varvet, bland dem `logotypen är mindre under sm`, `Tab går i specens ordning genom sidhuvudet och heron` och, i `Hero.test.tsx`, `Logga in kommer före Se hur det fungerar` (D97)), och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna `kod-oforandrad`, `k8`, `k9`, `k10`, `css-gradient`, `bredd-320`, `k11`, `k29`, `k8b`, `k9b`, `media-sha`, `anvandarnamn` och `mutationer` från tredje varvet finns i `.scratch/1.12/` och uppfyller kraven i "Beviset för UI-paketen" och "Bara i 1.12", med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gäller med `<k>` = tredje varvets sista commit under `web/`; `bredd-320` har `ok` på varje rad för `/` och `/finns-inte` vid 320 px och `FEL: 0`, och `bredd-320-fore` (bygget av 0595c9e, undantaget från kravet på samma `HEAD`) har `SCROLLWIDTH` över 320 för båda sidorna, `FEL:` minst 1 och `EXIT=1`; `media-sha` ger samma tre summor som `k31-20261124T115447.log`, så `k18`, `k31`, `k31-utan-kalla`, `k31-fel-fil` och `k21` från första varvet gäller och kördes inte om (mediefilerna ändrades inte); (4) `k29` har en `--coverage.include` för var och en av de tio filerna i urvalet för 1.12 andra varvet i 5.1 (urvalet är detsamma i tredje varvet), `k29_filer` (D89) med `N=10` gav `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 09585fd, `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.12", undantagstabellen läst enligt D92, `ÖVERLEVDE: 0`, `KÖRDA: 94 AV 94` (H1–H96 utan H17 och H18, D95, D96), och egen testfil och `FALL "<fallsträng>": ja` för varje post (H95 med fallet `Logga in kommer före Se hur det fungerar` i `Hero.test.tsx`, D97); körd med `timeout 240` per post och `timeout 28800` för skriptet, utan någon post med EXIT=124 (5.1, "Tidsgränser", D97); en körning med 124 är ogiltig och körs om i sin helhet; (6) användaren har sett loopen med K24 och godtagit övergången, och svaret finns i `.scratch/1.12/loop-besked-<tidsstämpel>.txt` (avsnitt 8, D90; uppfyllt 2026-11-24, gäller också andra och tredje varvet, eftersom videon och filerna inte ändrades); (7) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar) och en rad "Hero 1.12", och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.12 utom den här raden. Commit gjord. | `sections/Hero.tsx` (+ test), `heroMedia.ts` (+ test), `content.ts` (+ test; bara `HERO`), `icons/PauseIcon.tsx` och `icons/PlayIcon.tsx` (+ test), `src/test/stubMatchMedia.ts` (+ test), `components/layout/LoginButton.tsx` (+ test, andra varvet), `scripts/media/make-hero.mjs`, skriptet `media:hero`, `scripts/media/README.md`, `tests/media-files.test.ts`, hero-filerna, paketet `ffmpeg-static`; tar bort `features/demo/DemoPlaceholderPage.tsx` (+ test) | `LandingPage`, `SiteHeader`, `MessagePage` och `App.tsx` (1.5b, `SiteHeader` och `App.tsx` ändrades här), `Button`/`ButtonLink` (1.9), `tokens.css` (1.7), användarens video (A16, utanför repot) |
 | 1.13 | **Så fungerar det, lazy-laddad.** Kördes efter att 1.12 var godkänd. Första varvets bevis kördes 2026-11-25 med `<k>` och `<H>` 861ea17: alla loggar var gröna med `Tests  432 passed (432)`, `K29-FILER EXIT=0` (`N=7`), fem rätta rader i `k29-kontroll-prov` och `KÖRDA: 42 AV 42` (avsnitt 12, "Så fungerar det 1.13"). Granskningen av 861ea17 underkände 1.13 på ett fel i specen: en ny flik i Chrome med `/#sa-fungerar-det` öppnade sidan högst upp (`scrollY` 0, omslaget vid `top` 800), eftersom webbläsaren försöker rulla till fragmentet innan React har skapat omslaget, och D92 hade tagit bort omrullningen (LARDOMAR 2026-11-25, P5, 1.13). Granskaren hittade inte heller någon logg för självtestet `PROBE=1` som D98 kräver. **Andra varvet (D99):** `LandingPage` rullar en gång vid montering till elementet med `id` lika med hashen (7.2, "Rullningen till ankaret"); fyra nya test i `LandingPage.test.tsx` (7.2, "Testerna i 1.13"); S53–S58, alltså m = 48; loggarna `detektor-prov` (D98), `ankare`, `ankare-fore`, `d-id` och `d-id-fore` (5.1, "Bara i 1.13"); och ankarlänkarna i footern som vanliga `<a>` (7.8, gäller 1.19). Diffbasen för mutationerna var fortfarande 43115bc. Andra varvets bevis kördes 2026-11-25 med `<k>` och `<H>` 36dc8cb: alla loggar var gröna med `Tests  436 passed (436)`, `K29-FILER EXIT=0` (`N=7`), `ankare` med `FEL: 0`, `ankare-fore` med `FEL: 2` och `EXIT=1`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0`, `d-id-fore` med `EXIT=1` och `KÖRDA: 48 AV 48` i `mutationer-20261125T221631.log`; två tidigare mutationsloggar samma dag var ogiltiga (vänteläge respektive stoppad före första posten) och ersattes (avsnitt 12, "Så fungerar det 1.13"). Första varvets bevis är ersatt. Villkoren nedan gällde andra varvet. Avsnitt 6.9 (`LazySection` ordagrant) och 7.2 med filerna och "Testerna i 1.13" (D92): `content.ts` fick `SectionId`, `Step`, `HOW_IT_WORKS_TITLE` och `STEPS` (inte `SECTION_IDS`), `HowItWorks.tsx`, stegikonerna och `LandingPage` med `LazySection`. Granskningens fynd från 1.5b märkta `nästa uppgift` (LARDOMAR 2026-11-24): `k29_filer` med `files?` och provet med N = 1 (5.1, "Provet i 1.13"). Autoplayen och testen för lat laddning, `fallback`, `variant` och "ingen `<nav>`" flyttades till 1.12 andra varvet (D93). 5.1, "Beviset för UI-paketen", "Mutationerna i 1.13" och "Undantag i 1.13", och läsningen av undantagstabellen (D92). Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när (andra varvet, D99): (1) `LazySection.tsx`, `HowItWorks.tsx`, `content.ts`, `LoginIcon.tsx`, `ChoosePremiseIcon.tsx`, `BookIcon.tsx` och `LandingPage.tsx` hade innehållet i 6.9 och 7.2 ordagrant, `LandingPage.tsx` med effekten från D99; `App.tsx`, `MessagePage.tsx`, `SiteHeader.tsx` och `Hero.tsx` var oförändrade; (2) testfilerna innehöll testen i 7.2, "Testerna i 1.13", med de fyra testen från D99 i `LandingPage.test.tsx`, med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" samt `k29-n1`, `k29-kontroll-prov`, `detektor-prov`, `ankare`, `d-id` och `d-id-fore` från andra varvet fanns i `.scratch/1.13/` med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och Kodkravet gällde med `<k>` = andra varvets sista commit under `web/` (36dc8cb); `ankare` hade `ok` i alla fem fallen och `FEL: 0`, och `ankare-fore` (bygget av 861ea17, undantagen från kravet på samma `HEAD`) hade `fel` i fallet `ny-flik`, `FEL: 2` och `EXIT=1`; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.13 i 5.1, `k29_filer` med `N=7` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; `k29-kontroll-prov` uppfyllde kraven i "Provet i 1.13"; (5) `mutationer` hade diffbasen 1.12:s sista kodcommit (tredje varvet, 43115bc, D95), `REGEL UTAN ID: 0` med bara undantagen i "Undantag i 1.13", `UNDANTAGSTABELL: 3 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 48 AV 48` (S1–S42 och S53–S58), ingen post med EXIT=124 (D97), och egen testfil och `FALL "<fallsträng>": ja` för varje post; skriptet följde reglerna från D98, och `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; (6) `d-id` gav `BARA I PLAN: -`, `BARA I ARKITEKTUR: -` och EXIT=0, och `d-id-fore` gav `D97` på raden `BARA I ARKITEKTUR:` och EXIT=1; (7) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar), raden "Så fungerar det 1.13" har andra varvets bevis som gällande och första varvets märkt som ersatt, och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.13 utom den här raden. Commit gjord. | `LazySection.tsx` (+ test), `sections/HowItWorks.tsx` (+ test), `icons/LoginIcon.tsx`, `icons/ChoosePremiseIcon.tsx` och `icons/BookIcon.tsx` (+ test), `SectionId`, `Step`, `HOW_IT_WORKS_TITLE` och `STEPS` i `content.ts` | `LandingPage` (1.5b, 1.12), `Skeleton` (1.10), `content.ts` och `Hero` (1.12 tredje varvet) |
 | 1.14 | **Lokalerna, lazy-laddad, med lokalbilderna.** Kördes efter att 1.13 var godkänd. Beviset kördes 2026-11-25 med `<k>` och `<H>` affaa14 (`k18`, `k18-muxer` och `k22` före commit, mot 9804ac4): alla loggar var gröna med `Tests  517 passed (517)`, `K29-FILER EXIT=0` (`N=4`), 27 bilder under 153600 byte och samma 27 summor i `media-sha`, `ankare` med 24 `ok` och `FEL: 0`, `ankare-fore` med `FEL: 9` och `EXIT=1`, `k22-utan-kalla` med `EXIT=1`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 66 AV 66` i `mutationer-20261125T235505.log`, med datorn vaken under körningen (avsnitt 12, "Lokalerna 1.14"). Granskningen av affaa14 (2026-11-26) underkände 1.14 på ett fel i specen: i Chrome gav `route.abort()` på `Premises-*.js` (och `HowItWorks-*.js`) React Routers `Unexpected Application Error!` med en `TypeError` på engelska, och heron, sidhuvudet och `<h1>` försvann (LARDOMAR 2026-11-26, P5, 1.14, blockerande). Första varvets bevis är därmed underkänt. **Andra varvet (D105):** `LazySection` får felgränsen `LoadErrorBoundary` och felrutan (6.9), `App.tsx` får `errorElement: <RouteErrorPage />` och `RouteErrorPage.tsx` skapas (5.7, 7.9), `LandingPage.tsx` får `SCROLL_WAIT_MS` (7.3); testen i 7.3, "Testerna i 1.14" (andra varvet); P67–P89, alltså m = 89; K29-urvalet med `N=7`; loggarna `chunkfel` och `chunkfel-fore` och den ändrade `oforandrade` (5.1, "Bara i 1.14"). Diffbasen för mutationerna var fortfarande 36dc8cb. Byggarens förprov av `chunkfel` gav `fel` i fallet `aldrig`, eftersom räkningen också tog med Playwrights egna lyssnare; räkningen begränsades till appens observatör och lyssnare (D106). Andra varvets bevis kördes 2026-11-26 med `<k>` 4ce258c och `<H>` 822bdbe: alla loggar var gröna med `Tests  535 passed (535)`, `K29-FILER EXIT=0` (`N=7`), `ankare` med 24 `ok`, `chunkfel` med 7 `ok` och `FEL: 0`, `chunkfel-fore` med `FEL: 7` och `EXIT=1`, `ankare-fore` med `FEL: 9`, `k22-utan-kalla` med `EXIT=1`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 89 AV 89` i `mutationer-20261126T103359.log`, med datorn vaken under körningen (avsnitt 12, "Lokalerna 1.14"). Första varvets bevis är ersatt. Villkoren nedan gällde andra varvet. Första bygget (kodcommit 7b2a0a9) stoppades av byggaren 2026-11-25: i `ankare` stod `#lokalerna` vid `TOP -100` (1280×800), eftersom D99 rullade innan `Så fungerar det` ovanför hade laddat, och fallet blev `ok` bara genom ledet `SCROLLY` = `MAX`. `LandingPage` rullar därför när inget omslag har `aria-busy="true"`, och avbryter om användaren hinner rulla, tabba eller klicka först (7.3, "Rullningen till ankaret från 1.14", D102); `ankare` mäter i tre fönster med kravet `top` = `scroll-margin-top` ±1, och `ankare-fore` körs mot 7b2a0a9. Loggarna mot 7b2a0a9 är ersatta. Koden för D102 (68df7dc) stoppade i beviset på två punkter (D103): regel 5 träffade strängen `'[aria-busy="true"]'`, och P53 överlevde, eftersom båda lata modulerna laddade i samma omgång i jsdom. Detektorn hoppar därför över strängar för regel 5, och testet `rullar först när de lata sektionerna har laddat` håller tillbaka `Så fungerar det` med en grind; `LandingPage.tsx` ändrades inte, men testfilen gjorde det, så `<k>` blev affaa14675fc8ff393a1a0055e657354a5af7e34, commiten med det ändrade testet. Avsnitt 6.9 (`ResponsiveImage` ordagrant), 7.3 med filerna och "Testerna i 1.14" (värdena enligt D28), avsnitt 8 för lokalbilderna ("Platshållarna i 1.14", SVG-källorna ordagrant och "Lokalbilderna i `media-files.test.ts`") och README:n för 1.14 (D101). K18, K22. 5.1, "Beviset för UI-paketen", "Bara i 1.14", "Mutationerna i 1.14" och "Undantag i 1.14" (D79, D82, D98, D101, D102, D103, D105, D106), med `timeout 240` per post och `timeout 28800` för skriptet (D97) och datorn vaken under `mutationer` (D100). Diffbasen för mutationerna är 1.13:s sista kodcommit 36dc8cb1f50994a2fe051e4b56306aad3878e00a. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när (andra varvet, D105): (1) `ResponsiveImage.tsx`, `Premises.tsx`, `content.ts` (typerna och `PREMISES_TITLE` och `PREMISES`), `LandingPage.tsx` (hela filen i 7.3: lat `Premises`, `<LazySection id="lokalerna" …>` efter `sa-fungerar-det`, `scrollToHashWhenLoaded` i stället för D99:s effekt och `SCROLL_WAIT_MS`), `LazySection.tsx` (hela filen i 6.9, med `LoadErrorBoundary` och felrutan), `App.tsx` (5.7, med `errorElement: <RouteErrorPage />`), `RouteErrorPage.tsx` (5.7), `make-placeholders.mjs`, skriptet `media:placeholders` i `package.json`, de tre SVG-källorna och avsnittet `## make-placeholders.mjs` i `scripts/media/README.md` hade innehållet i 5.7, 6.9, 7.3 och avsnitt 8 ordagrant; loggen `oforandrade` gav EXIT=0 för filerna som 7.3 räknar upp som oförändrade; (2) `ResponsiveImage.test.tsx`, `Premises.test.tsx`, det utökade `content.test.ts`, `LazySection.test.tsx`, `LandingPage.test.tsx`, `App.test.tsx`, `RouteErrorPage.test.tsx` och `tests/media-files.test.ts` innehöll testen i 6.9, 7.3 ("Testerna i 1.14", med andra varvets test) och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.14" fanns i `.scratch/1.14/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist, och uppfyllde kraven där; alla utom `k18`, `k18-muxer`, `k22` (före commit i första varvet), `k22-utan-kalla`, `ankare-fore` och `chunkfel-fore` (i kopiorna) hade samma `HEAD` (822bdbe) och `ÄNDRADE: 0`, och Kodkravet gällde med `<k>` = 4ce258c721d7921ec17eec0b1404bfd48d7ea9a0; `media-sha` gav samma 27 summor som `k22` i första varvet; `k22-utan-kalla` hade felraden för `sauna.svg`, ingen rad från `git status` och EXIT=1; `ankare` hade 24 rader `ok` (8 fall i 3 fönster) och `FEL: 0`; `ankare-fore` hade `fel` för `ny-flik-lokalerna` och `langsam` vid 1280×800, `FEL: 9` och EXIT=1; `chunkfel` hade `ok` i alla sju fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`, D106), `FEL: 0` och EXIT=0; `chunkfel-fore` (bygget av affaa14) hade `fel` för `premises`, `howitworks` och `404`, `FEL: 7` och EXIT=1; `d-id` hade EXIT=0; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.14 andra varvet i 5.1, `k29_filer` med `N=7` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (5) `mutationer` hade diffbasen 36dc8cb, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.14": inga), `ÖVERLEVDE: 0`, `KÖRDA: 89 AV 89` (P1–P89), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29 med andra varvets utfall, och raden "Lokalerna 1.14" med andra varvets bevis som gällande och första varvets märkt som underkänt och ersatt; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.14 utom den här raden. Commit gjord. | `sections/Premises.tsx` (+ test), `components/media/ResponsiveImage.tsx` (+ test), `PremiseId`, `PremiseRule`, `Premise`, `PREMISES_TITLE` och `PREMISES` i `content.ts`, `media-src/premises/*.svg`, `public/media/premises/*` (27 filer), `scripts/media/make-placeholders.mjs`, skriptet `media:placeholders`, `features/errors/RouteErrorPage.tsx` (+ test, andra varvet) | `LazySection` och `LandingPage` (1.13, båda ändras här), `App.tsx`, `App.test.tsx` och `MessagePage` (1.5b, `App.tsx` och `App.test.tsx` ändras här), `Card` (1.10), `content.ts`, `media-files.test.ts`, `scripts/media/README.md` och `ffmpeg-static` (1.12, ändras här), Playwright (1.8), `readColorTokens` och `parseHex` (1.7) |
-| 1.15 | Avsnitt 7.4. | `sections/ForBoard.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
+| 1.15 | **För styrelsen, lazy-laddad.** Körs efter att 1.14 är godkänd. Avsnitt 7.4 med filerna och "Testerna i 1.15", och `BoardIllustration` och `ForBoardContent` i 3.1 (D107). 5.1, "Beviset för UI-paketen", "Bara i 1.15", "Mutationerna i 1.15" och "Undantag i 1.15" (D79, D82, D83, D97, D98, D100, D103, D107), med `timeout 240` per post och `timeout 28800` för skriptet (D97) och datorn vaken under `mutationer` (D100). `ankare` (D102) och `chunkfel` (D105, D106) utökas med `För styrelsen` (D107). Diffbasen för mutationerna är 1.14:s sista kodcommit 4ce258c721d7921ec17eec0b1404bfd48d7ea9a0. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `ForBoard.tsx`, `content.ts` (`BoardIllustration`, `ForBoardContent` och `FOR_BOARD`) och `LandingPage.tsx` (lat `ForBoard` och `<LazySection id="for-styrelsen" … minHeightClass="min-h-[50rem]" />` direkt efter `lokalerna`) har innehållet i 7.4 ordagrant, och loggen `oforandrade` ger EXIT=0 för filerna som 7.4 räknar upp som oförändrade; (2) `ForBoard.test.tsx`, det utökade `content.test.ts` och det utökade `LandingPage.test.tsx` innehåller testen i 7.4, "Testerna i 1.15", med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.15" finns i `.scratch/1.15/` med `logrun`:s rubrikrader, samma `HEAD`, `ÄNDRADE: 0` och `EXIT=<kod>` sist, och uppfyller kraven där; Kodkravet gäller med `<k>` = 1.15:s sista commit under `web/`; `ankare` har 26 rader `ok` (de 24 från 1.14 och `ny-flik-for-styrelsen` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` har `ok` i alla åtta fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` har EXIT=0; (4) `k29` har en `--coverage.include` för var och en av filerna i urvalet för 1.15 i 5.1, `k29_filer` med `N=3` ger `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (5) `mutationer` har diffbasen 4ce258c, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.15": inga), `ÖVERLEVDE: 0`, `KÖRDA: 34 AV 34` (B1–B34), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` har en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyller kraven i 5.1 ("Vänteläge"); (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29, och en rad "För styrelsen 1.15"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.15 utom den här raden. Commit gjord. | `sections/ForBoard.tsx` (+ test), `BoardIllustration`, `ForBoardContent` och `FOR_BOARD` i `content.ts` | `LazySection` (1.13, 1.14), `LandingPage` och `content.ts` (1.14, ändras här), `Badge` (1.10) |
 | 1.16 | Avsnitt 7.5. | `sections/MobileApp.tsx` (+ test) | `LazySection` (1.13), `Badge` (1.10) |
 | 1.17 | Avsnitt 7.6 (innehållet enligt F6). Nivåerna har ingen knapp och ingen länk (A17, D93). | `sections/Pricing.tsx` (+ test) | `LazySection` (1.13), `Card`, `Badge` (1.10) |
 | 1.18 | Avsnitt 7.7. Svaret på `logga-in` nämner BankID och att demo-inloggningen (boende eller styrelse) kommer med inloggningen, utan länk (F10 besvarad med (a), A17, D93). | `sections/Faq.tsx` (+ test) | `LazySection` (1.13), `Accordion` (1.11) |
@@ -9869,3 +10224,46 @@ Kvar är förutsättningar som inte är öppna frågor:
     oförändrad kod är ett fel" och 2026-11-25 (P5, 1.13 andra varvet)
     om en mätning som måste mäta det kravet avser, här appens lyssnare
     och inte verktygets.)
+- D107: 1.15 (För styrelsen, lazy-laddad) specas fullt i förväg, som
+  1.12–1.14 (D90, D92, D101), eftersom rad 1.15 i avsnitt 11 bara
+  hänvisade till 7.4.
+  - **Underlaget var avgjort:** texterna, de två illustrationerna, deras
+    `aria-label`, rubriker och rader, `Badge` `Illustration` och
+    bildtexten står i 7.4, och A5 säger att de är illustrativa
+    platshållare. Ingen fråga till användaren. Illustrationerna har
+    bara texterna i 7.4: inga knappar, etiketter eller statusord som
+    7.4 inte nämner.
+  - **"Gemensam `<figcaption>`"** tolkas som samma text i båda
+    figurerna, eftersom testraden i 7.4 kräver "figcaption på båda".
+    Bortvalt: en yttre `<figure>` runt båda ytorna (då har bara en figur
+    en bildtext, och "på båda" går inte att uppfylla).
+  - **En fil:** `ForBoard.tsx` med en intern `AdminIllustration`, som
+    används två gånger. Bortvalt: en delad komponent för figur, `Badge`
+    och bildtext inför mobilappen (1.16). Det vore att bygga för
+    framtiden; blir mönstret tre kopior i 1.16, flyttas det då till en
+    delad komponent (LARDOMAR, "Skriv ingen tredje kopia").
+  - **`Badge` utanför `role="img"`:** innehållet i en `role="img"` är
+    presentationellt, så en `Badge` där läses inte upp. Ytans text bärs
+    av `aria-label`.
+  - **Kontrast:** bara befintliga par (T1, T2, T3, T5, T11). Kanterna
+    är dekorativa som på `Card`. Inget nytt par i 4.2.
+  - **Reservytan `min-h-[50rem]`:** en uppskattning som justeras i 1.22
+    och skiljer sig från de andra sektionernas värden, så att
+    mutationen av värdet har en enda träff (B32).
+  - **`ankare` och `chunkfel` utökas:** `ny-flik-for-styrelsen` i
+    `1280x400` och `390x700`, där målet bör kunna nå överkanten, och
+    `forboard`, där chunken avbryts (LARDOMAR 2026-11-26, P5, 1.14,
+    blockerande: varje `lazy()` prövas i Chrome med `route.abort()`).
+    Bortvalt: att köra `ny-flik-for-styrelsen` vid 1280×800, där
+    sektionen är sist på sidan och det inte är mätt att den är högre
+    än fönstret; att köra om `ankare-fore` och `chunkfel-fore`, som
+    prövar felen från 1.13 och 1.14 med oförändrade fall.
+  - **Mutationer:** B1–B34, m = 34, diffbas 4ce258c, inga undantag,
+    `N=3`.
+  - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-26 (P5, 1.14,
+    blockerande) om felgräns och Chrome-prov för varje `lazy()`;
+    2026-11-25 (P5, 1.13 andra varvet) om mätning i ett fönster där
+    målet kan nå överkanten; 2026-11-24 (P5, 1.5b) om lat laddning,
+    props till delade komponenter och element som inte ska finnas
+    (B19, B26, B34); 2026-11-23 (P5, 1.10) om klasslistor som literaler;
+    "Skriv ingen tredje kopia".)
