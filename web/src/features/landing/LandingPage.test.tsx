@@ -289,6 +289,40 @@ describe('LandingPage', () => {
     ).toBeTruthy();
   });
 
+  it('Vanliga frågor laddas via LazySection', async () => {
+    await renderFreshPage();
+    expect(
+      screen.queryByRole('heading', { level: 2, name: 'Vanliga frågor' }),
+    ).toBeNull();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Vanliga frågor' }),
+    ).toBeInTheDocument();
+  });
+
+  it('reservytan för Vanliga frågor har min-h-[55rem]', async () => {
+    await renderFreshPage();
+    const skeleton =
+      document.getElementById('vanliga-fragor')?.firstElementChild;
+    expect(skeleton).toHaveClass('min-h-[55rem]');
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Vanliga frågor' }),
+    ).toBeInTheDocument();
+  });
+
+  it('Vanliga frågor ligger efter Prisplan i main', async () => {
+    renderPage();
+    const main = screen.getByRole('main');
+    const pricing = await within(main).findByRole('region', {
+      name: 'Prisplan',
+    });
+    const faq = await within(main).findByRole('region', {
+      name: 'Vanliga frågor',
+    });
+    expect(
+      pricing.compareDocumentPosition(faq) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('Se hur det fungerar pekar på ett element som finns', () => {
     renderPage();
     expect(document.getElementById('sa-fungerar-det')).not.toBeNull();
@@ -313,14 +347,16 @@ describe('LandingPage', () => {
 
   // Rullningen till ankaret (7.3, "Rullningen till ankaret från 1.14", D102).
   // "Efter laddningen": h2 Så fungerar det, h2 Lokalerna, h2 För styrelsen,
-  // h2 Mobilappen och h2 Prisplan har hittats (från 1.15, D107; Mobilappen
-  // från 1.16, D108; Prisplan från 1.17, D110).
+  // h2 Mobilappen, h2 Prisplan och h2 Vanliga frågor har hittats (från 1.15,
+  // D107; Mobilappen från 1.16, D108; Prisplan från 1.17, D110; Vanliga
+  // frågor från 1.18, D114).
   async function afterLoading() {
     await screen.findByRole('heading', { level: 2, name: 'Så fungerar det' });
     await screen.findByRole('heading', { level: 2, name: 'Lokalerna' });
     await screen.findByRole('heading', { level: 2, name: 'För styrelsen' });
     await screen.findByRole('heading', { level: 2, name: 'Mobilappen' });
     await screen.findByRole('heading', { level: 2, name: 'Prisplan' });
+    await screen.findByRole('heading', { level: 2, name: 'Vanliga frågor' });
   }
 
   const pause = () => new Promise((r) => setTimeout(r, 50));

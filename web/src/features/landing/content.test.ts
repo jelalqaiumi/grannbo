@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  FAQ,
   FOR_BOARD,
   HERO,
   HOW_IT_WORKS_TITLE,
@@ -186,6 +187,68 @@ describe('content', () => {
           name: 'Fastighetsägare',
           price: 'Pris på förfrågan',
           features: ['Flera föreningar', 'Gemensam administration'],
+        },
+      ],
+    });
+  });
+  it('FAQ har texterna i 7.7', () => {
+    expect(FAQ).toEqual({
+      title: 'Vanliga frågor',
+      items: [
+        {
+          id: 'vad-ar-grannbo',
+          question: 'Vad är Grannbo?',
+          answer:
+            'Grannbo är ett bokningssystem där boende i en bostadsrättsförening bokar gemensamma lokaler: tvättstuga, bastu och festlokal. Det är ett portfolioprojekt, och demoföreningen Brf Solgläntan är fiktiv.',
+        },
+        {
+          id: 'logga-in',
+          question: 'Hur loggar jag in?',
+          answer:
+            'Med BankID. Inloggningen öppnar i en senare version av Grannbo, och då kan den som vill prova utan BankID logga in som boende eller som styrelse i demoföreningen.',
+        },
+        {
+          id: 'nasta-vecka',
+          question:
+            'När kan jag boka nästa veckas pass i tvättstugan och bastun?',
+          answer:
+            'Tvättstuga och bastu bokas en vecka i taget, måndag till söndag. Bokningen för nästa vecka öppnar på söndagen innan veckan börjar, i demoföreningen söndag kl. 00:00. Styrelsen kan ändra veckodag och klockslag.',
+        },
+        {
+          id: 'samma-pass',
+          question: 'Kan två boende boka samma pass?',
+          answer:
+            'Nej. Ett pass kan bara bokas en gång. Försöker två boka samma pass samtidigt lyckas bara den ena bokningen.',
+        },
+        {
+          id: 'per-lagenhet',
+          question: 'Gäller kvoterna per person?',
+          answer:
+            'Nej, kvoter och regler gäller per lägenhet. I demoföreningen får varje lägenhet till exempel boka högst 2 tvättpass per vecka.',
+        },
+        {
+          id: 'festlokalen',
+          question: 'Hur bokar jag festlokalen?',
+          answer:
+            'Festlokalen bokas högst 3 månader och minst 7 dagar i förväg, och styrelsen behöver godkänna bokningen. Avbokning går senast 14 dagar innan.',
+        },
+        {
+          id: 'andra-regler',
+          question: 'Kan styrelsen ändra reglerna?',
+          answer:
+            'Ja. Styrelsen ställer in reglerna per lokal i adminpanelen, till exempel kvoter, bokningsfönster och avbokningstid.',
+        },
+        {
+          id: 'kostnad',
+          question: 'Kostar det något?',
+          answer:
+            'Grannbo är ett portfolioprojekt. Prisplanen på sidan är ett exempel för en fiktiv produkt, och det går inte att betala för något.',
+        },
+        {
+          id: 'appen',
+          question: 'Finns det en app?',
+          answer:
+            'Ja, en mobilapp för boende med bokning, avbokning och push-notiser, till exempel en påminnelse 30 min innan passet.',
         },
       ],
     });
