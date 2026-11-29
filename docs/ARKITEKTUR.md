@@ -1837,10 +1837,15 @@ mutationerna. Allt körs i Git Bash.
     för mutationerna är 1.15:s sista kodcommit
     0d35070ba905af367dfa1faf109f033f733c443f.
   - 1.17: `src/features/landing/sections/Pricing.tsx`,
-    `src/features/landing/content.ts` och
-    `src/features/landing/LandingPage.tsx`, alltså `N=3` (D110).
-    `LandingPage.test.tsx` ändras (testet med tidsgränsen och de nya
-    testen), men testfiler ingår inte i urvalet. Diffbasen för
+    `src/features/landing/content.ts`,
+    `src/features/landing/LandingPage.tsx` och `src/test/setup.ts`,
+    alltså `N=4` (D110, D111; `N=3` före D111). `LandingPage.test.tsx`
+    ändras (testet med tidsgränsen och de nya testen), men testfiler
+    ingår inte i urvalet. `vite.config.ts` ligger utanför `src/` och mäts
+    inte; dess gräns prövas av `setup.test.ts` och Q38. Ger K29 ingen
+    rad för `src/test/setup.ts` (till exempel för att setupfiler inte
+    mäts), lämnas det till arkitekten; `src/test/stubMatchMedia.ts` i
+    samma katalog mättes i 1.12. Diffbasen för
     mutationerna är 1.16:s sista kodcommit
     15cfc5be82e5c7825456ad66bdcdbd526ec53b30.
 - Mutationer: i en kopia av `web/` under `.scratch/<U>/`, en i taget mot en
@@ -2512,8 +2517,9 @@ mutationerna. Allt körs i Git Bash.
   i "Tidsgränser" (D109). Avvikelserna i 1.15 och 1.16 står i avsnitt
   12, "För styrelsen 1.15" och "Mobilappen 1.16".
 
-  Bara i 1.17 (D110). `U=1.17`. K29-urvalet har `N=3` (`Pricing.tsx`,
-  `content.ts`, `LandingPage.tsx`; "Täckning, K29" ovan). Skripten
+  Bara i 1.17 (D110, D111). `U=1.17`. K29-urvalet har `N=4`
+  (`Pricing.tsx`, `content.ts`, `LandingPage.tsx`, `src/test/setup.ts`;
+  "Täckning, K29" ovan). Skripten
   `ankare.mjs`, `chunkfel.mjs`, `mut-vaken.sh`, `vaken.ps1` och
   `run-logs.sh` kopieras från `.scratch/1.16/` till `.scratch/1.17/` och
   utökas enligt nedan (i `run-logs.sh` byts `U`, `oforandrade`, K29-urvalet,
@@ -2527,7 +2533,7 @@ mutationerna. Allt körs i Git Bash.
   | `oforandrade` | roten | `git diff --quiet 15cfc5be82e5c7825456ad66bdcdbd526ec53b30 <k> -- web/src/App.tsx web/src/components web/src/features/errors web/src/features/landing/LazySection.tsx web/src/features/landing/IllustrationFigure.tsx web/src/features/landing/sections/Hero.tsx web/src/features/landing/sections/HowItWorks.tsx web/src/features/landing/sections/Premises.tsx web/src/features/landing/sections/ForBoard.tsx web/src/features/landing/sections/MobileApp.tsx web/src/features/landing/heroMedia.ts web/index.html web/scripts web/src/styles web/public web/media-src` | EXIT=0 |
   | `ankare` | `web/` | `timeout 300 node ../.scratch/1.17/ankare.mjs`, efter `k10` | 30 rader `FÖNSTER <w>x<h> FALL <namn> … ok`: de 28 från 1.16 och `ny-flik-prisplan` i två fönster; sista raden `FEL: 0`; EXIT=0 |
   | `chunkfel` | `web/` | `timeout 300 node ../.scratch/1.17/chunkfel.mjs`, efter `k10` | en rad `FALL <namn> … ok` för vart och ett av de nio fallen från 1.16 och fallet `pricing`; sista raden `FEL: 0`; EXIT=0 |
-  | `instabil` | `web/` | `timeout 3600 node ../.scratch/1.17/instabil.mjs 10`, efter `k11` | raden `BASELINE … ok`, tio rader `KÖRNING <i> … ok` (i = 1–10), ingen rad `FALLERAT`, sista raden `FEL: 0`; EXIT=0 |
+  | `instabil` | `web/` | `timeout 3600 node ../.scratch/1.17/instabil.mjs 10`, efter `k11` | raden `BASELINE … ok`, tio rader `KÖRNING <i> … FAILED 0 … ok` (i = 1–10), alltså inget test i hela sviten fallerat i någon av de tio körningarna under last (D111), ingen rad `FALLERAT`, sista raden `FEL: 0`; EXIT=0 |
   | `instabil-fore` | `.scratch/1.17/fore/web/` | `node ../../fordroj.mjs src/features/landing/LandingPage.test.tsx && timeout 300 node node_modules/vitest/vitest.mjs run src/features/landing/LandingPage.test.tsx -t "ger upp efter 10 s om en sektion aldrig laddar"` mot 15cfc5b | raden `FÖRDRÖJNING INSATT: 1`, en rad som innehåller `Unable to find role="heading"`, en rad `Tests` som innehåller `1 failed`; EXIT=1 |
   | `instabil-fordrojd` | `.scratch/1.17/fore/web/` | samma kommando som `instabil-fore`, mot `<k>` | raden `FÖRDRÖJNING INSATT: 1`, en rad `Tests` som innehåller `1 passed` och ingen rad som innehåller `failed`; EXIT=0 |
   | `anvandarnamn` | roten | samma kommando som i "Bara i 1.12" | EXIT=0 |
@@ -2584,6 +2590,15 @@ mutationerna. Allt körs i Git Bash.
   | `web/src/features/landing/content.test.ts` | `it('MOBILE_APP har texterna i 7.5', () => {` | 1 |
   | `web/src/features/landing/content.test.ts` | `PRICING` | 0 |
   | `web/src/features/landing/sections/Pricing.tsx` | - | `SAKNAS` |
+  | `web/src/test/setup.ts` | `afterEach(cleanup);` | 1 |
+  | `web/src/test/setup.ts` | `configure` | 0 |
+  | `web/vite.config.ts` | `setupFiles: ['./src/test/setup.ts'],` | 1 |
+  | `web/vite.config.ts` | `testTimeout` | 0 |
+  | `web/src/test/setup.test.ts` | - | `SAKNAS` |
+
+  (De fem sista posterna tillkom i D111; `finns` körs om med hela
+  listan. Loggen läser bara 15cfc5b, så den kan köras efter kodningen
+  utan att utfallet ändras.)
 
   (`\|` i tabellen är tabellens escape för `|`; strängen har ett `|`.)
   Facit: arkitekten har inget skal och kunde inte köra `git show`.
@@ -2676,7 +2691,8 @@ mutationerna. Allt körs i Git Bash.
   och `FÖRDRÖJNING INSATT: 1` och avslutar med EXIT=0. Fördröjningen
   läggs alltså efter grinden, där testet i 15cfc5b väntar med
   `findByRole`:s standardgräns 1000 ms och testet från 1.17 med
-  `LATE_LOAD_TIMEOUT_MS` (7.6, "Testerna i 1.17"). Kopian skapas från
+  testmiljöns `ASYNC_UTIL_TIMEOUT_MS` = 5000 ms (7.6, "Testmiljöns
+  tidsgränser", D111; före D111 `LATE_LOAD_TIMEOUT_MS`). Kopian skapas från
   roten med `git worktree add --detach .scratch/1.17/fore 15cfc5b`, följt
   av `npm ci` i `.scratch/1.17/fore/web`; efter `instabil-fore` tas den
   bort med `git worktree remove --force .scratch/1.17/fore`, och samma
@@ -2698,6 +2714,21 @@ mutationerna. Allt körs i Git Bash.
   avsikt och körs därför inte samtidigt med någon annan logg. Datorn hålls
   vaken under `mutationer` (D100, D104). Belastning från annat under
   `mutationer` hanteras enligt "Tidsgränser" (D109).
+
+  Efter D111 körs alla loggar efter commit om mot den nya kodcommiten
+  (`<k>` är då commiten med `setup.ts`, `setup.test.ts`, `vite.config.ts`
+  och det ändrade `LandingPage.test.tsx`), i samma ordning, och
+  `instabil-fordrojd` i kopian av den commiten. `instabil-fore` mot
+  15cfc5b gäller oförändrad och körs inte om, om den redan är grön
+  enligt kraven ovan. Loggarna mot f0bb40f är ersatta.
+
+  **Bevakningsskriptet** `.scratch/1.17/bevaka.sh` ingår inte i beviset
+  och inte i specen (D111). Det räknade byggarens egna processer som
+  "andra", eftersom de startas med relativa sökvägar, så dess tal säger
+  inget om annan last. Beviset står på kraven i "Tidsgränser" (D109),
+  som gäller med eller utan annan last, och på `instabil`, som skapar
+  lasten själv. Avsnitt 12 citerar inga tal från `bevaka.sh`; pågick
+  annat på datorn, skriver byggaren det som iakttagelse, utan antal.
 
   Bara i 1.12 (D90). Utfallen från båda varven 2026-11-24 står i avsnitt
   12, "Hero 1.12".
@@ -3730,7 +3761,7 @@ standardvärden, `buttonClassName`, `cn`, `{...rest}`, `ui/index.ts` eller
 Undantag i 1.16 (D108): inga. Ger detektorn en träff som listan inte
 täcker, lämnas den till arkitekten.
 
-**Mutationerna i 1.17 (D79, D82, D83, D85, D91, D98, D103, D110).** Skriptet
+**Mutationerna i 1.17 (D79, D82, D83, D85, D91, D98, D103, D110, D111).** Skriptet
 är `.scratch/1.17/mutate.mjs`, en kopia av 1.16:s skript med listan nedan
 och diffbasen 1.16:s sista kodcommit
 15cfc5be82e5c7825456ad66bdcdbd526ec53b30. Reglerna från D98 och D103
@@ -3739,7 +3770,7 @@ DIFFEN`, som i 1.16). Står ankaret på flera rader efter Prettier, matchar
 skriptets ankare filens text, och beskrivningen nedan avgör vilken
 förekomst som avses. Diffens filer är K29-urvalet för 1.17. Testnamnen
 står i 7.6, "Testerna i 1.17". Testfilerna är `Pricing.test.tsx`,
-`content.test.ts` och `LandingPage.test.tsx`.
+`content.test.ts`, `LandingPage.test.tsx` och `setup.test.ts` (D111).
 
 | Id | Fil | Mutation (regel) | Körs med | Fall |
 |----|-----|------------------|----------|------|
@@ -3778,9 +3809,22 @@ står i 7.6, "Testerna i 1.17". Testfilerna är `Pricing.test.tsx`,
 | Q33 | `LandingPage.tsx` | `minHeightClass="min-h-[35rem]"` -> `minHeightClass="min-h-0"` (extra) | vitest | `reservytan för Prisplan har min-h-[35rem]` |
 | Q34 | `LandingPage.tsx` | raderna med `<LazySection id="mobilappen" … />` och `<LazySection id="prisplan" … />` byter plats (extra) | vitest | `Prisplan ligger efter Mobilappen i main` |
 | Q35 | `LandingPage.tsx` | konstanten `Pricing` med `lazy(…)` ersätts med `import { Pricing } from './sections/Pricing';` (extra) | vitest | `Prisplan laddas via LazySection` |
+| Q36 | `setup.ts` | `const ASYNC_UTIL_TIMEOUT_MS = 5_000;` -> `const ASYNC_UTIL_TIMEOUT_MS = 1_000;` (extra, D111) | vitest | `find och waitFor väntar högst 5000 ms` |
+| Q37 | `setup.ts` | raden `configure({ asyncUtilTimeout: ASYNC_UTIL_TIMEOUT_MS });` tas bort (extra, D111) | vitest | `find och waitFor väntar högst 5000 ms` |
+| Q38 | `vite.config.ts` | raden `testTimeout: TEST_TIMEOUT_MS,` tas bort (extra, D111; egen testfil `setup.test.ts`) | vitest | `ett test får högst 20000 ms` |
 
-`m` för 1.17 är antalet rader i tabellen, alltså m = 35 (≤ 119, D82;
-35 × 240 = 8 400 s < 28 800 s). Ingen post har `tsc`; Q31 och Q35 ger
+`m` för 1.17 är antalet rader i tabellen, alltså m = 38 (Q1–Q38; m = 35
+före D111; ≤ 119, D82; 38 × 240 = 9 120 s < 28 800 s). **Egen testfil
+för Q36–Q38 (D111):** `setup.ts` -> `setup.test.ts` följer regeln.
+`vite.config.ts` har ingen egen testfil, och dess gräns prövas av
+`src/test/setup.test.ts`; skriptet får därför tabellen
+`EGEN_TESTFIL = { 'vite.config.ts': 'src/test/setup.test.ts' }`, som går
+före namnregeln, och Q38 kräver `EGEN TESTFIL setup.test.ts: ja`. Q38
+körs i kopian av `web/` som de andra posterna (`vite.config.ts` finns
+där). Regel 1–9 ger inga träffar i `setup.ts` (inga villkor,
+standardvärden, klasser eller ARIA), så Q36 och Q37 är extra-poster.
+Under Q36 och Q37 kan också andra test falla, eftersom gränsen gäller
+hela sviten; de räknas som test som mutationen kan påverka (D109). Ingen post har `tsc`; Q31 och Q35 ger
 typ- eller lintfel (oanvänd eller fel typ på `Pricing`) men körs med
 vitest, som P50, B34 och M53. Regel 3 ger en träff per konstant i
 `Pricing.tsx` (Q1–Q9), eftersom alla står på nya rader och varje namn
@@ -8146,7 +8190,10 @@ filen är oförändrat.
 `media-src/`. Kontrolleras med loggen `oforandrade` i 5.1, "Bara i
 1.17". Testfilerna för de filerna ändras inte heller; de enda testfiler
 som ändras är `content.test.ts` och `LandingPage.test.tsx`, och
-`Pricing.test.tsx` är ny.
+`Pricing.test.tsx` och `src/test/setup.test.ts` är nya. Från D111 ändras
+också `src/test/setup.ts` och `vite.config.ts` ("Testmiljöns
+tidsgränser"); ingen av dem står i listan ovan eller i `oforandrade`,
+så listan och loggen är oförändrade.
 
 **Testerna i 1.17 (D110), namnen ordagrant**
 
@@ -8246,21 +8293,19 @@ Testen:
   `// h2 Mobilappen och h2 Prisplan har hittats (från 1.15, D107; Mobilappen`
   `// från 1.16, D108; Prisplan från 1.17, D110).`
 - Testet `ger upp efter 10 s om en sektion aldrig laddar` byts mot
-  blocket nedan (D110). Namnet, stegen med falska timers och alla
+  blocket nedan (D110, D111). Namnet, stegen med falska timers och alla
   förväntningar är oförändrade; det som ändras är att `Premises` laddas
-  **före** grinden i stället för efter den, att väntan efter grinden har
-  en namngiven gräns, och att testet har en egen, namngiven tidsgräns.
+  **före** grinden i stället för efter den. Väntan efter grinden och
+  testet har gränserna från testmiljön (`ASYNC_UTIL_TIMEOUT_MS` och
+  `TEST_TIMEOUT_MS`, "Testmiljöns tidsgränser" nedan, D111), inga egna.
+  (Första versionen i f0bb40f hade egna konstanter,
+  `LATE_LOAD_TIMEOUT_MS` och `GIVE_UP_TEST_TIMEOUT_MS`; de tas bort i
+  D111, så att varje gräns har ett enda facit.)
 
 ```tsx
-  // Tidsgränserna för testet nedan (1.17, D110). Premises laddas före
-  // grinden, så att inget efter release() väntar på att en modul ska laddas.
-  const LATE_LOAD_TIMEOUT_MS = 5_000;
-  const GIVE_UP_TEST_TIMEOUT_MS = 20_000;
-
-  it(
-    'ger upp efter 10 s om en sektion aldrig laddar',
-    { timeout: GIVE_UP_TEST_TIMEOUT_MS },
-    async () => {
+  // Premises laddas före grinden, så att inget efter release() väntar på att
+  // en modul ska laddas (1.17, D110). Gränserna står i testmiljön (D111).
+  it('ger upp efter 10 s om en sektion aldrig laddar', async () => {
       window.history.pushState({}, '', '/#lokalerna');
       let release!: () => void;
       const gate = new Promise<void>((r) => {
@@ -8303,26 +8348,101 @@ Testen:
         expect(disconnect).toHaveBeenCalled();
         vi.useRealTimers();
         release();
-        await screen.findByRole(
-          'heading',
-          { level: 2, name: 'Lokalerna' },
-          { timeout: LATE_LOAD_TIMEOUT_MS },
-        );
+        await screen.findByRole('heading', { level: 2, name: 'Lokalerna' });
         await pause();
         expect(scrollIntoView).not.toHaveBeenCalled();
       } finally {
         vi.useRealTimers();
         vi.doUnmock('./sections/Premises');
       }
-    },
-  );
+  });
 ```
 
-- Formen `it(name, { timeout }, fn)` finns i Vitest 5.1.1
-  (`TestCollectorCallable` i `node_modules/vitest/dist/chunks/config.d.BpJq6tRA.d.ts`:
-  `(name: string | Function, options?: TestCollectorOptions, fn?: TestFunction<ExtraContext>): void;`,
-  och `TestOptions` har `timeout?: number`), läst 2026-11-29.
+  (Kroppen mellan `window.history.pushState` och `finally` är i övrigt
+  densamma som i f0bb40f; bara indraget ändras när `it` får två
+  argument.)
 - Inga andra test i filen ändras.
+
+**Testmiljöns tidsgränser (D111).** I `instabil` mot f0bb40f föll, i
+körning 6 och 9 av tio under last, sex respektive två andra test än
+målet, alla med `Unable to find role="heading"` efter 1,2–2,3 s, och
+`rullar först när de lata sektionerna har laddat` efter 5 186 ms
+(`instabil-20261129T141135.log`, `instabil/20261129T131136-6.json` och
+`-9.json`). Gränserna höjs därför för hela sviten, på ett ställe var:
+
+`web/src/test/setup.ts` (ändras; ordagrant):
+
+```ts
+import '@testing-library/jest-dom/vitest';
+import { cleanup, configure } from '@testing-library/react';
+import { afterEach } from 'vitest';
+
+// Vitest körs utan globals (vite.config.ts), så Testing Library registrerar
+// ingen städning själv. Den görs här, en gång för alla testfiler.
+afterEach(cleanup);
+
+// Gränsen för find* och waitFor (1.17, D111). Lata moduler laddas i verklig
+// tid och tog under last mer än standardgränsen 1000 ms.
+const ASYNC_UTIL_TIMEOUT_MS = 5_000;
+configure({ asyncUtilTimeout: ASYNC_UTIL_TIMEOUT_MS });
+```
+
+`web/vite.config.ts` (ändras; ordagrant):
+
+```ts
+/// <reference types="vitest/config" />
+import tailwindcss from '@tailwindcss/vite';
+import react from '@vitejs/plugin-react';
+import { defineConfig } from 'vite';
+
+// Gränsen per test (1.17, D111). Ett test med flera väntor på lata moduler
+// tog under last över Vitests standard 5000 ms.
+const TEST_TIMEOUT_MS = 20_000;
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  test: {
+    environment: 'jsdom',
+    setupFiles: ['./src/test/setup.ts'],
+    include: ['src/**/*.test.{ts,tsx}', 'tests/**/*.test.ts'],
+    testTimeout: TEST_TIMEOUT_MS,
+  },
+});
+```
+
+`web/src/test/setup.test.ts` (ny; ordagrant, värdena som literaler):
+
+```ts
+import { getConfig } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+
+describe('setup', () => {
+  it('find och waitFor väntar högst 5000 ms', () => {
+    expect(getConfig().asyncUtilTimeout).toBe(5000);
+  });
+
+  it('ett test får högst 20000 ms', ({ task }) => {
+    expect(task.timeout).toBe(20000);
+  });
+});
+```
+
+- `configure` och `getConfig` exporteras av `@testing-library/react`
+  16.3.3 (`export { act, cleanup, configure, fireEvent, getConfig, render, renderHook };`
+  i `node_modules/@testing-library/react/dist/@testing-library/react.esm.js`),
+  och `configure` skickar `asyncUtilTimeout` vidare till
+  `@testing-library/dom`. `task.timeout` är `Test.timeout` i Vitest 5.1.1
+  ("The test timeout in milliseconds", `config.d.BpJq6tRA.d.ts`), och
+  runnern sätter den till `options.timeout ?? runner.config.testTimeout`
+  (`node_modules/vitest/dist/chunks/run.zBhXlcZQ.js`). Läst 2026-11-29.
+- Inget test i sviten anger egna gränser med `timeout:` eller väntar på
+  att `find*` ska ge upp (`rejects`): sökningen
+  `rejects|asyncUtilTimeout|testTimeout|timeout:` i `web/src` gav
+  2026-11-29 bara de två raderna med konstanterna från D110 i
+  `LandingPage.test.tsx`, som tas bort ovan.
+- Ett `find*` eller `waitFor` som aldrig lyckas ger nu fel efter 5 s i
+  stället för 1 s. Det gäller felande test, inte gröna. Se D111 för
+  kostnaden i mutationerna.
 
 ### 7.7 Vanliga frågor (1.18) - `id="vanliga-fragor"`
 
@@ -8978,7 +9098,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.14 | **Lokalerna, lazy-laddad, med lokalbilderna.** Kördes efter att 1.13 var godkänd. Beviset kördes 2026-11-25 med `<k>` och `<H>` affaa14 (`k18`, `k18-muxer` och `k22` före commit, mot 9804ac4): alla loggar var gröna med `Tests  517 passed (517)`, `K29-FILER EXIT=0` (`N=4`), 27 bilder under 153600 byte och samma 27 summor i `media-sha`, `ankare` med 24 `ok` och `FEL: 0`, `ankare-fore` med `FEL: 9` och `EXIT=1`, `k22-utan-kalla` med `EXIT=1`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 66 AV 66` i `mutationer-20261125T235505.log`, med datorn vaken under körningen (avsnitt 12, "Lokalerna 1.14"). Granskningen av affaa14 (2026-11-26) underkände 1.14 på ett fel i specen: i Chrome gav `route.abort()` på `Premises-*.js` (och `HowItWorks-*.js`) React Routers `Unexpected Application Error!` med en `TypeError` på engelska, och heron, sidhuvudet och `<h1>` försvann (LARDOMAR 2026-11-26, P5, 1.14, blockerande). Första varvets bevis är därmed underkänt. **Andra varvet (D105):** `LazySection` får felgränsen `LoadErrorBoundary` och felrutan (6.9), `App.tsx` får `errorElement: <RouteErrorPage />` och `RouteErrorPage.tsx` skapas (5.7, 7.9), `LandingPage.tsx` får `SCROLL_WAIT_MS` (7.3); testen i 7.3, "Testerna i 1.14" (andra varvet); P67–P89, alltså m = 89; K29-urvalet med `N=7`; loggarna `chunkfel` och `chunkfel-fore` och den ändrade `oforandrade` (5.1, "Bara i 1.14"). Diffbasen för mutationerna var fortfarande 36dc8cb. Byggarens förprov av `chunkfel` gav `fel` i fallet `aldrig`, eftersom räkningen också tog med Playwrights egna lyssnare; räkningen begränsades till appens observatör och lyssnare (D106). Andra varvets bevis kördes 2026-11-26 med `<k>` 4ce258c och `<H>` 822bdbe: alla loggar var gröna med `Tests  535 passed (535)`, `K29-FILER EXIT=0` (`N=7`), `ankare` med 24 `ok`, `chunkfel` med 7 `ok` och `FEL: 0`, `chunkfel-fore` med `FEL: 7` och `EXIT=1`, `ankare-fore` med `FEL: 9`, `k22-utan-kalla` med `EXIT=1`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 89 AV 89` i `mutationer-20261126T103359.log`, med datorn vaken under körningen (avsnitt 12, "Lokalerna 1.14"). Första varvets bevis är ersatt. Villkoren nedan gällde andra varvet. Första bygget (kodcommit 7b2a0a9) stoppades av byggaren 2026-11-25: i `ankare` stod `#lokalerna` vid `TOP -100` (1280×800), eftersom D99 rullade innan `Så fungerar det` ovanför hade laddat, och fallet blev `ok` bara genom ledet `SCROLLY` = `MAX`. `LandingPage` rullar därför när inget omslag har `aria-busy="true"`, och avbryter om användaren hinner rulla, tabba eller klicka först (7.3, "Rullningen till ankaret från 1.14", D102); `ankare` mäter i tre fönster med kravet `top` = `scroll-margin-top` ±1, och `ankare-fore` körs mot 7b2a0a9. Loggarna mot 7b2a0a9 är ersatta. Koden för D102 (68df7dc) stoppade i beviset på två punkter (D103): regel 5 träffade strängen `'[aria-busy="true"]'`, och P53 överlevde, eftersom båda lata modulerna laddade i samma omgång i jsdom. Detektorn hoppar därför över strängar för regel 5, och testet `rullar först när de lata sektionerna har laddat` håller tillbaka `Så fungerar det` med en grind; `LandingPage.tsx` ändrades inte, men testfilen gjorde det, så `<k>` blev affaa14675fc8ff393a1a0055e657354a5af7e34, commiten med det ändrade testet. Avsnitt 6.9 (`ResponsiveImage` ordagrant), 7.3 med filerna och "Testerna i 1.14" (värdena enligt D28), avsnitt 8 för lokalbilderna ("Platshållarna i 1.14", SVG-källorna ordagrant och "Lokalbilderna i `media-files.test.ts`") och README:n för 1.14 (D101). K18, K22. 5.1, "Beviset för UI-paketen", "Bara i 1.14", "Mutationerna i 1.14" och "Undantag i 1.14" (D79, D82, D98, D101, D102, D103, D105, D106), med `timeout 240` per post och `timeout 28800` för skriptet (D97) och datorn vaken under `mutationer` (D100). Diffbasen för mutationerna är 1.13:s sista kodcommit 36dc8cb1f50994a2fe051e4b56306aad3878e00a. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när (andra varvet, D105): (1) `ResponsiveImage.tsx`, `Premises.tsx`, `content.ts` (typerna och `PREMISES_TITLE` och `PREMISES`), `LandingPage.tsx` (hela filen i 7.3: lat `Premises`, `<LazySection id="lokalerna" …>` efter `sa-fungerar-det`, `scrollToHashWhenLoaded` i stället för D99:s effekt och `SCROLL_WAIT_MS`), `LazySection.tsx` (hela filen i 6.9, med `LoadErrorBoundary` och felrutan), `App.tsx` (5.7, med `errorElement: <RouteErrorPage />`), `RouteErrorPage.tsx` (5.7), `make-placeholders.mjs`, skriptet `media:placeholders` i `package.json`, de tre SVG-källorna och avsnittet `## make-placeholders.mjs` i `scripts/media/README.md` hade innehållet i 5.7, 6.9, 7.3 och avsnitt 8 ordagrant; loggen `oforandrade` gav EXIT=0 för filerna som 7.3 räknar upp som oförändrade; (2) `ResponsiveImage.test.tsx`, `Premises.test.tsx`, det utökade `content.test.ts`, `LazySection.test.tsx`, `LandingPage.test.tsx`, `App.test.tsx`, `RouteErrorPage.test.tsx` och `tests/media-files.test.ts` innehöll testen i 6.9, 7.3 ("Testerna i 1.14", med andra varvets test) och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.14" fanns i `.scratch/1.14/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist, och uppfyllde kraven där; alla utom `k18`, `k18-muxer`, `k22` (före commit i första varvet), `k22-utan-kalla`, `ankare-fore` och `chunkfel-fore` (i kopiorna) hade samma `HEAD` (822bdbe) och `ÄNDRADE: 0`, och Kodkravet gällde med `<k>` = 4ce258c721d7921ec17eec0b1404bfd48d7ea9a0; `media-sha` gav samma 27 summor som `k22` i första varvet; `k22-utan-kalla` hade felraden för `sauna.svg`, ingen rad från `git status` och EXIT=1; `ankare` hade 24 rader `ok` (8 fall i 3 fönster) och `FEL: 0`; `ankare-fore` hade `fel` för `ny-flik-lokalerna` och `langsam` vid 1280×800, `FEL: 9` och EXIT=1; `chunkfel` hade `ok` i alla sju fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`, D106), `FEL: 0` och EXIT=0; `chunkfel-fore` (bygget av affaa14) hade `fel` för `premises`, `howitworks` och `404`, `FEL: 7` och EXIT=1; `d-id` hade EXIT=0; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.14 andra varvet i 5.1, `k29_filer` med `N=7` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (5) `mutationer` hade diffbasen 36dc8cb, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.14": inga), `ÖVERLEVDE: 0`, `KÖRDA: 89 AV 89` (P1–P89), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29 med andra varvets utfall, och raden "Lokalerna 1.14" med andra varvets bevis som gällande och första varvets märkt som underkänt och ersatt; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.14 utom den här raden. Commit gjord. | `sections/Premises.tsx` (+ test), `components/media/ResponsiveImage.tsx` (+ test), `PremiseId`, `PremiseRule`, `Premise`, `PREMISES_TITLE` och `PREMISES` i `content.ts`, `media-src/premises/*.svg`, `public/media/premises/*` (27 filer), `scripts/media/make-placeholders.mjs`, skriptet `media:placeholders`, `features/errors/RouteErrorPage.tsx` (+ test, andra varvet) | `LazySection` och `LandingPage` (1.13, båda ändras här), `App.tsx`, `App.test.tsx` och `MessagePage` (1.5b, `App.tsx` och `App.test.tsx` ändras här), `Card` (1.10), `content.ts`, `media-files.test.ts`, `scripts/media/README.md` och `ffmpeg-static` (1.12, ändras här), Playwright (1.8), `readColorTokens` och `parseHex` (1.7) |
 | 1.15 | **För styrelsen, lazy-laddad.** Kördes efter att 1.14 var godkänd. Beviset kördes 2026-11-26 med `<k>` och `<H>` 0d35070: alla loggar var gröna med `Tests  562 passed (562)`, `K29-FILER EXIT=0` (`N=3`), `ankare` med 26 `ok` och `FEL: 0`, `chunkfel` med 8 `ok` och `FEL: 0`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 34 AV 34` i `mutationer-20261126T115057.log`, med datorn vaken under körningen. Andra sessioner körde tester på datorn under `mutationer`; avvikelsen godtogs utan omkörning, med skälen i avsnitt 12, "För styrelsen 1.15". Villkoren nedan gällde den körningen. Avsnitt 7.4 med filerna och "Testerna i 1.15", och `BoardIllustration` och `ForBoardContent` i 3.1 (D107). 5.1, "Beviset för UI-paketen", "Bara i 1.15", "Mutationerna i 1.15" och "Undantag i 1.15" (D79, D82, D83, D97, D98, D100, D103, D107), med `timeout 240` per post och `timeout 28800` för skriptet (D97) och datorn vaken under `mutationer` (D100). `ankare` (D102) och `chunkfel` (D105, D106) utökas med `För styrelsen` (D107). Diffbasen för mutationerna är 1.14:s sista kodcommit 4ce258c721d7921ec17eec0b1404bfd48d7ea9a0. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `ForBoard.tsx`, `content.ts` (`BoardIllustration`, `ForBoardContent` och `FOR_BOARD`) och `LandingPage.tsx` (lat `ForBoard` och `<LazySection id="for-styrelsen" … minHeightClass="min-h-[50rem]" />` direkt efter `lokalerna`) hade innehållet i 7.4 ordagrant, och loggen `oforandrade` gav EXIT=0 för filerna som 7.4 räknar upp som oförändrade; (2) `ForBoard.test.tsx`, det utökade `content.test.ts` och det utökade `LandingPage.test.tsx` innehöll testen i 7.4, "Testerna i 1.15", med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.15" fanns i `.scratch/1.15/` med `logrun`:s rubrikrader, samma `HEAD` (0d35070), `ÄNDRADE: 0` och `EXIT=<kod>` sist, och uppfyllde kraven där; Kodkravet gällde med `<k>` = 0d35070ba905af367dfa1faf109f033f733c443f; `ankare` hade 26 rader `ok` (de 24 från 1.14 och `ny-flik-for-styrelsen` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` hade `ok` i alla åtta fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` hade EXIT=0; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.15 i 5.1, `k29_filer` med `N=3` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (5) `mutationer` hade diffbasen 4ce258c, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.15": inga), `ÖVERLEVDE: 0`, `KÖRDA: 34 AV 34` (B1–B34), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyllde kraven i 5.1 ("Vänteläge"); (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29, och en rad "För styrelsen 1.15"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.15 utom den här raden. Commit gjord. | `sections/ForBoard.tsx` (+ test), `BoardIllustration`, `ForBoardContent` och `FOR_BOARD` i `content.ts` | `LazySection` (1.13, 1.14), `LandingPage` och `content.ts` (1.14, ändras här), `Badge` (1.10) |
 | 1.16 | **Mobilappen, lazy-laddad, och den delade illustrationen.** Kördes efter att 1.15 var godkänd. Beviset kördes 2026-11-26 med `<k>` och `<H>` 15cfc5b: alla loggar var gröna med `Tests  590 passed (590)`, `K29-FILER EXIT=0` (`N=5`), `ankare` med 28 `ok` och `FEL: 0`, `chunkfel` med 9 `ok` och `FEL: 0`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 53 AV 53` i `mutationer-20261126T142508.log`, med datorn vaken under körningen. Ett annat projekt belastade datorn under `mutationer`, och användaren valde att köra ändå (regeln ändrades efteråt, D109). Ett test som mutationen inte kunde påverka fallerade vid M16 och lämnades till granskaren som instabilt; det var inte fall för någon post. Båda står i avsnitt 12, "Mobilappen 1.16". Under körningen visade sig två saker i specen vara fel och rättades efteråt: `NotificationExample` fanns inte i `content.ts` och lades in enligt 3.1, och ForBoards oförändrade konstanter gav inga regel 3-träffar (`INTE I DIFFEN`), så M40–M48 är extra-poster. Villkoren nedan gällde den körningen. Avsnitt 7.5 med "Den delade illustrationen", filerna och "Testerna i 1.16", och `MobileAppContent` i 3.1 (D108). `ForBoard.tsx` skrivs om till `IllustrationFigure`, och `ForBoard.test.tsx` ändras uttryckligen enligt 7.5. Granskarens fynd från 1.15 rättas: ytans innehåll och `Badge` får `aria-hidden="true"` (D108). 5.1, "Beviset för UI-paketen", "Bara i 1.16", "Mutationerna i 1.16" och "Undantag i 1.16" (D79, D82, D83, D97, D98, D100, D103, D108), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och, enligt regeln före D109, inget annat tungt på datorn under tiden. `ankare` (D102) och `chunkfel` (D105, D106) utökas med `Mobilappen`, som i 1.15 (D107). Diffbasen för mutationerna är 1.15:s sista kodcommit 0d35070ba905af367dfa1faf109f033f733c443f. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `IllustrationFigure.tsx`, `MobileApp.tsx`, `ForBoard.tsx` (versionen i 7.5), `content.ts` (`MobileAppContent` och `MOBILE_APP`) och `LandingPage.tsx` (lat `MobileApp` och `<LazySection id="mobilappen" … minHeightClass="min-h-[45rem]" />` direkt efter `for-styrelsen`) hade innehållet i 7.5 ordagrant, och loggen `oforandrade` gav EXIT=0 för filerna som 7.5 räknar upp som oförändrade; (2) `IllustrationFigure.test.tsx`, `MobileApp.test.tsx`, det ändrade `ForBoard.test.tsx` (bara hjälparen `body` och bytena i 7.5; testnamnen och de förväntade värdena oförändrade), det utökade `content.test.ts` och det utökade `LandingPage.test.tsx` innehöll testen i 7.5, "Testerna i 1.16", med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.16" fanns i `.scratch/1.16/` med `logrun`:s rubrikrader, samma `HEAD` (15cfc5b), `ÄNDRADE: 0` och `EXIT=<kod>` sist, och uppfyllde kraven där; Kodkravet gällde med `<k>` = 15cfc5be82e5c7825456ad66bdcdbd526ec53b30; `ankare` hade 28 rader `ok` (de 26 från 1.15 och `ny-flik-mobilappen` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` hade `ok` i alla nio fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` hade EXIT=0; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.16 i 5.1, `k29_filer` med `N=5` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (5) `mutationer` hade diffbasen 0d35070, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.16": inga), `ÖVERLEVDE: 0`, `KÖRDA: 53 AV 53` (M1–M53), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyllde kraven i 5.1 ("Vänteläge"); (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29, och en rad "Mobilappen 1.16"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.16 utom den här raden. Commit gjord. | `sections/MobileApp.tsx` (+ test), `IllustrationFigure.tsx` (+ test), `MobileAppContent` och `MOBILE_APP` i `content.ts` | `LazySection` (1.13, 1.14), `LandingPage`, `content.ts` och `ForBoard.tsx` med test (1.15, ändras här), `Badge` (1.10) |
-| 1.17 | **Prisplan, lazy-laddad, och det instabila testet från 1.16.** Körs efter att 1.16 är godkänd. Avsnitt 7.6 med "Det som finns och det som läggs till", filerna och "Testerna i 1.17", och `PricingTier` och `PricingContent` i 3.1 (D110). Innehållet enligt F6, märkt som exempel och utan betalningsväg (A10, D27). Nivåerna har ingen knapp och ingen länk (A17, D93). Testet `ger upp efter 10 s om en sektion aldrig laddar` i `LandingPage.test.tsx`, som fallerade vid M16 i `mutationer-20261126T142508.log` fast mutationen inte kunde påverka det (D109), görs stabilt enligt 7.6 (D110): `Premises` laddas före grinden, väntan efter grinden har `LATE_LOAD_TIMEOUT_MS`, och testet har `GIVE_UP_TEST_TIMEOUT_MS`. Varje typ, konstant, funktion och klass som specen säger finns är sökt i diffbasen med loggen `finns` (LARDOMAR 2026-11-29), och en lucka som byggaren hittar lämnas till arkitekten i stället för att fyllas i. 5.1, "Beviset för UI-paketen", "Bara i 1.17", "Mutationerna i 1.17" och "Undantag i 1.17" (D79, D82, D83, D97, D98, D100, D103, D110), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och belastning från annat hanterad enligt "Tidsgränser" (D109). `ankare` (D102) och `chunkfel` (D105, D106) utökas med `Prisplan`, som i 1.15 och 1.16 (D107, D108). Diffbasen för mutationerna är 1.16:s sista kodcommit 15cfc5be82e5c7825456ad66bdcdbd526ec53b30. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `finns` kördes före kodningen och gav en rad `ok` per post i listan i 5.1, "Bara i 1.17", `FEL: 0` och EXIT=0, och ingen definition lades till utanför blocken i 7.6; (2) `Pricing.tsx`, `content.ts` (`PricingTier`, `PricingContent` och `PRICING` efter `MOBILE_APP`) och `LandingPage.tsx` (lat `Pricing` och `<LazySection id="prisplan" … minHeightClass="min-h-[35rem]" />` direkt efter `mobilappen`) har innehållet i 7.6 ordagrant, och loggen `oforandrade` gav EXIT=0 för filerna som 7.6 räknar upp som oförändrade; (3) `Pricing.test.tsx`, det utökade `content.test.ts` och det ändrade `LandingPage.test.tsx` (de tre nya testen, `afterLoading` med `Prisplan` och testet `ger upp efter 10 s om en sektion aldrig laddar` enligt blocket i 7.6; inga andra test ändrade) innehåller testen i 7.6, "Testerna i 1.17", med namnen ordagrant och klasslistorna som literaler; (4) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.17" finns i `.scratch/1.17/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist och uppfyller kraven där; alla utom `finns`, `instabil-fore` och `instabil-fordrojd` har samma `HEAD` och `ÄNDRADE: 0`, och Kodkravet gäller med `<k>` = 1.17:s sista commit under `web/`; `ankare` har 30 rader `ok` (de 28 från 1.16 och `ny-flik-prisplan` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` har `ok` i alla tio fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` har EXIT=0; (5) det instabila testet: `instabil` har `BASELINE … ok`, tio rader `KÖRNING <i> LAST <t> … GER-UPP passed … ok` med `<t>` = `os.availableParallelism()` och `SVIT` längre än baslinjens, ingen rad `FALLERAT`, `FEL: 0` och EXIT=0; `instabil-fore` (testet i 15cfc5b med 1 500 ms fördröjning efter grinden) har `FÖRDRÖJNING INSATT: 1`, `Unable to find role="heading"`, `1 failed` och EXIT=1; `instabil-fordrojd` (testet i `<k>` med samma fördröjning) har `FÖRDRÖJNING INSATT: 1`, `1 passed`, ingen rad med `failed` och EXIT=0; (6) `k29` har en `--coverage.include` för var och en av filerna i urvalet för 1.17 i 5.1, `k29_filer` med `N=3` gav `K29-FILER EXIT=0`, och ingen rad är otäckt; (7) `mutationer` har diffbasen 15cfc5b, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.17": inga), `ÖVERLEVDE: 0`, `KÖRDA: 35 AV 35` (Q1–Q35), ingen post med EXIT=124 eller `EJ KÖRD`, egen testfil och `FALL "<fallsträng>": ja` för varje post, och varje `TESTNAMN` är ett test som postens mutation kan påverka (D109); `detektor-prov` har en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyller kraven i 5.1 ("Vänteläge"); pågick annat på datorn under `mutationer`, står det i avsnitt 12 (D109); (8) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29, och en rad "Prisplan 1.17"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.17 utom den här raden. Commit gjord. | `sections/Pricing.tsx` (+ test), `PricingTier`, `PricingContent` och `PRICING` i `content.ts`; skripten `finns.mjs`, `last.mjs`, `instabil.mjs` och `fordroj.mjs` i den ignorerade `.scratch/1.17/` | `LazySection` (1.13, 1.14), `LandingPage`, `LandingPage.test.tsx` och `content.ts` (1.16, ändras här), `Card`, `Badge` (1.10) |
+| 1.17 | **Prisplan, lazy-laddad, och det instabila testet från 1.16.** Körs efter att 1.16 är godkänd. Avsnitt 7.6 med "Det som finns och det som läggs till", filerna och "Testerna i 1.17", och `PricingTier` och `PricingContent` i 3.1 (D110). Innehållet enligt F6, märkt som exempel och utan betalningsväg (A10, D27). Nivåerna har ingen knapp och ingen länk (A17, D93). Testet `ger upp efter 10 s om en sektion aldrig laddar` i `LandingPage.test.tsx`, som fallerade vid M16 i `mutationer-20261126T142508.log` fast mutationen inte kunde påverka det (D109), görs stabilt enligt 7.6 (D110): `Premises` laddas före grinden. Första bygget (f0bb40f) klarade målet i alla tio körningarna i `instabil`, men i två körningar föll andra test med `Unable to find role="heading"` (`instabil-20261129T141135.log`). **Från D111** gäller därför testmiljöns gränser för hela sviten: `configure({ asyncUtilTimeout: 5_000 })` i `src/test/setup.ts` och `testTimeout: 20_000` i `vite.config.ts` (7.6, "Testmiljöns tidsgränser"), med testen i `src/test/setup.test.ts`, och testets egna konstanter från D110 tas bort. Loggarna mot f0bb40f är ersatta. Varje typ, konstant, funktion och klass som specen säger finns är sökt i diffbasen med loggen `finns` (LARDOMAR 2026-11-29), och en lucka som byggaren hittar lämnas till arkitekten i stället för att fyllas i. 5.1, "Beviset för UI-paketen", "Bara i 1.17", "Mutationerna i 1.17" och "Undantag i 1.17" (D79, D82, D83, D97, D98, D100, D103, D110, D111), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och belastning från annat hanterad enligt "Tidsgränser" (D109). `ankare` (D102) och `chunkfel` (D105, D106) utökas med `Prisplan`, som i 1.15 och 1.16 (D107, D108). Diffbasen för mutationerna är 1.16:s sista kodcommit 15cfc5be82e5c7825456ad66bdcdbd526ec53b30. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `finns` kördes före kodningen och gav en rad `ok` per post i listan i 5.1, "Bara i 1.17", `FEL: 0` och EXIT=0, och ingen definition lades till utanför blocken i 7.6; (2) `Pricing.tsx`, `content.ts` (`PricingTier`, `PricingContent` och `PRICING` efter `MOBILE_APP`) och `LandingPage.tsx` (lat `Pricing` och `<LazySection id="prisplan" … minHeightClass="min-h-[35rem]" />` direkt efter `mobilappen`) har innehållet i 7.6 ordagrant, `src/test/setup.ts` och `vite.config.ts` har innehållet i 7.6, "Testmiljöns tidsgränser" (D111), och loggen `oforandrade` gav EXIT=0 för filerna som 7.6 räknar upp som oförändrade; (3) `Pricing.test.tsx`, `src/test/setup.test.ts` (D111), det utökade `content.test.ts` och det ändrade `LandingPage.test.tsx` (de tre nya testen, `afterLoading` med `Prisplan` och testet `ger upp efter 10 s om en sektion aldrig laddar` enligt blocket i 7.6, utan egna gränser; inga andra test ändrade) innehåller testen i 7.6, "Testerna i 1.17", med namnen ordagrant och klasslistorna som literaler; (4) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.17" finns i `.scratch/1.17/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist och uppfyller kraven där; alla utom `finns`, `instabil-fore` och `instabil-fordrojd` har samma `HEAD` och `ÄNDRADE: 0`, och Kodkravet gäller med `<k>` = 1.17:s sista commit under `web/`; `ankare` har 30 rader `ok` (de 28 från 1.16 och `ny-flik-prisplan` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` har `ok` i alla tio fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` har EXIT=0; (5) det instabila testet och hela sviten under last (D111): `instabil` mot `<k>` har `BASELINE … ok`, tio rader `KÖRNING <i> LAST <t> … FAILED 0 GER-UPP passed … ok` med `<t>` = `os.availableParallelism()` och `SVIT` längre än baslinjens, alltså inget test i sviten fallerat i någon av de tio körningarna, ingen rad `FALLERAT`, `FEL: 0` och EXIT=0; `instabil-fore` (testet i 15cfc5b med 1 500 ms fördröjning efter grinden) har `FÖRDRÖJNING INSATT: 1`, `Unable to find role="heading"`, `1 failed` och EXIT=1; `instabil-fordrojd` (testet i `<k>` med samma fördröjning) har `FÖRDRÖJNING INSATT: 1`, `1 passed`, ingen rad med `failed` och EXIT=0; (6) `k29` har en `--coverage.include` för var och en av filerna i urvalet för 1.17 i 5.1, `k29_filer` med `N=4` gav `K29-FILER EXIT=0`, och ingen rad är otäckt; (7) `mutationer` har diffbasen 15cfc5b, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.17": inga), `ÖVERLEVDE: 0`, `KÖRDA: 38 AV 38` (Q1–Q38, D111), ingen post med EXIT=124 eller `EJ KÖRD`, egen testfil och `FALL "<fallsträng>": ja` för varje post, och varje `TESTNAMN` är ett test som postens mutation kan påverka (D109); `detektor-prov` har en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyller kraven i 5.1 ("Vänteläge"); pågick annat på datorn under `mutationer`, står det i avsnitt 12 (D109); (8) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29, och en rad "Prisplan 1.17"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.17 utom den här raden. Commit gjord. | `sections/Pricing.tsx` (+ test), `PricingTier`, `PricingContent` och `PRICING` i `content.ts`, `src/test/setup.test.ts` (D111); skripten `finns.mjs`, `last.mjs`, `instabil.mjs` och `fordroj.mjs` i den ignorerade `.scratch/1.17/` | `LazySection` (1.13, 1.14), `LandingPage`, `LandingPage.test.tsx` och `content.ts` (1.16, ändras här), `src/test/setup.ts` (1.5, 1.8) och `vite.config.ts` (1.5), båda ändras här (D111), `Card`, `Badge` (1.10) |
 | 1.18 | Avsnitt 7.7. Svaret på `logga-in` nämner BankID och att demo-inloggningen (boende eller styrelse) kommer med inloggningen, utan länk (F10 besvarad med (a), A17, D93). | `sections/Faq.tsx` (+ test) | `LazySection` (1.13), `Accordion` (1.11) |
 | 1.19 | Avsnitt 7.8, 7.9 (raden enligt F1, A6). Sidan `/integritet` och dess route skapas här. `SiteFooter` läggs till på alla sidor: på `/` i `<LazySection id="sidfot">`, på 404 i `MessagePage` (5.7, D87), på `/integritet` direkt. `/demo` finns inte (A17, D93). | `components/layout/SiteFooter.tsx`, `features/legal/PrivacyPage.tsx` (+ tester) | `App.tsx` (1.5), `LandingPage`, `MessagePage`, `NotFoundPage` (1.5b), `SiteHeader` med `Logga in` (1.12 andra varvet), `LazySection` (1.13), `Logo` (1.8) |
 | 1.20 | Avsnitt 8 (`media-credits.md`: `## Media` och `## Typsnitt`), 4.3 (licensen). Klar när: varje mediafil under `web/public/media` har en rad under `## Media` och varje rad har en fil; varje `@fontsource-variable/*`-paket i `dependencies` i `web/package.json` har en rad under `## Typsnitt` med licensen `OFL-1.1` och varje rad har ett paket; båda kontrolleras av `media-credits.test.ts`. Commit gjord. | `docs/media-credits.md`, `tests/media-credits.test.ts` | mediefilerna (1.12, 1.14), typsnittspaketen i `web/package.json` (1.7) |
@@ -11573,3 +11693,84 @@ Kvar är förutsättningar som inte är öppna frågor:
     element som inte ska finnas (Q12, Q13, Q21–Q24); 2026-11-23 (P5,
     1.10) om klasslistor som literaler; 2026-11-23 (P4, 1.8 tredje
     varvet) om `String.raw` i skript med `\` (`fordroj.mjs`).)
+  - (Ändrat i D111: `LATE_LOAD_TIMEOUT_MS` och `GIVE_UP_TEST_TIMEOUT_MS`
+    tas bort ur testet; gränserna gäller hela sviten från `setup.ts` och
+    `vite.config.ts`. N = 4 och m = 38.)
+- D111: Testmiljöns tidsgränser höjs för hela sviten (1.17, efter
+  `instabil` mot f0bb40f).
+  - **Utfallet:** i `instabil-20261129T141135.log` passerade målet från
+    D110 alla tio körningar under last (`GER-UPP passed`, högst 825 ms).
+    Körning 6 (`FAILED 6`, sviten 134 141 ms mot baslinjens 19 845 ms)
+    och körning 9 (`FAILED 2`) fällde andra test:
+    `App /demo ger Sidan finns inte`, `Så fungerar det laddas via
+    LazySection`, `rullar inte om användaren har börjat rulla med`
+    `touchstart`, `keydown` och `pointerdown`, `en ny rendering startar
+    inte om en avbruten rullning` och `rullar först när de lata
+    sektionerna har laddat`. Alla med
+    `Unable to find role="heading"`, efter 1 158–2 274 ms, och det sista
+    efter 5 186 ms (JSON-filerna `20261129T131136-6.json` och `-9.json`).
+    Alla väntade med standardgränsen 1000 ms på en sektion eller sida som
+    laddas med `lazy()` i verklig tid. Det är samma orsak som i D110, och
+    den är inte begränsad till ett test: varje `find*` efter en lat
+    modul har den.
+  - **Beslutet:** `configure({ asyncUtilTimeout: ASYNC_UTIL_TIMEOUT_MS })`
+    med `ASYNC_UTIL_TIMEOUT_MS = 5_000` i `src/test/setup.ts`, och
+    `testTimeout: TEST_TIMEOUT_MS` med `TEST_TIMEOUT_MS = 20_000` i
+    `vite.config.ts` (7.6, "Testmiljöns tidsgränser"). Gränserna gäller
+    varje `find*`, `waitFor` och test i sviten, också de som läggs till
+    senare (1.18, 1.19). Testets egna konstanter från D110 tas bort, så
+    att varje gräns har ett enda facit. `Premises` laddas fortfarande före
+    grinden (D110). Ett nytt test `setup.test.ts` kräver båda värdena som
+    literaler.
+  - **Värdena:** 5 000 ms är fem gånger standardgränsen. Sviten tog
+    under last som mest 6,8 gånger baslinjen (134 141 / 19 845 ms), men
+    väntorna som föll var en liten del av sina gränser när datorn var
+    obelastad (målet tog 413 ms totalt i baslinjen). 20 000 ms är fyra
+    `find*`-gränser, eftersom ett test som `rullar först när de lata
+    sektionerna har laddat` väntar i flera steg och tog 5 186 ms, alltså
+    över Vitests standard 5 000 ms. Värdena är inte påståenden om körtid;
+    `instabil` är beviset, och räcker de inte där, lämnas det till
+    arkitekten i stället för att höjas på egen hand.
+  - **Kostnaden:** ett `find*` eller `waitFor` som aldrig lyckas, alltså
+    ett test som ändå ska bli rött, ger fel efter 5 s i stället för 1 s.
+    Gröna test påverkas inte, eftersom väntan slutar när villkoret
+    uppfylls. I mutationerna är den dyraste posten i 1.17 Q31 (raden med
+    `prisplan` borttagen): ungefär tio test i `LandingPage.test.tsx`
+    väntar förgäves på h2 `Prisplan` (de tre testen för Prisplan och
+    testen som använder `afterLoading`), alltså cirka 40 s mer än med
+    1 s, under gränsen 240 s per post. Uppskattat, inte mätt; ger en post
+    124, gäller "Tidsgränser" (D97).
+  - **Bortvalt:** riktade gränser per test (det är så D110 gjorde, och
+    nästa test med en lat modul hade fallit på samma sätt: vi skulle
+    jaga test ett i taget); `retry` i Vitest (döljer instabilitet och
+    kan låta ett fel som bara syns ibland gå igenom, LARDOMAR "Har ett
+    osäkert utfall en omförsöksväg ska den ha ett tak som asserteras");
+    att köra sviten med färre trådar (lasten kommer också utifrån);
+    `vi.setConfig({ testTimeout })` i `setup.ts` (att det påverkar
+    insamlade test är inte utrett, medan `test.testTimeout` i
+    `vite.config.ts` är det dokumenterade stället och läses av runnern,
+    `options.timeout ?? runner.config.testTimeout`).
+  - **Följder:** K29-urvalet får `src/test/setup.ts`, `N=4`.
+    `vite.config.ts` ligger utanför urvalet men prövas av Q38 med
+    `setup.test.ts` som egen testfil (tabellen `EGEN_TESTFIL` i
+    skriptet). Q36–Q38, m = 38. `oforandrade` ändras inte, eftersom
+    ingen av de två filerna står där. `finns` får fem poster för
+    `setup.ts`, `vite.config.ts` och `setup.test.ts`. Alla loggar efter
+    commit körs om mot den nya kodcommiten, och `instabil` kräver
+    `FAILED 0` i alla tio körningarna under last, för hela sviten.
+  - **Bevakningsskriptet** `.scratch/1.17/bevaka.sh` tas inte in i
+    specen. Det räknade byggarens egna processer som andra projekts,
+    eftersom de startas med relativa sökvägar. Ett rättat skript skulle
+    ändå inte skydda beviset: D109 bygger på krav som gäller med eller
+    utan annan last, och `instabil` skapar lasten själv. Bortvalt: att
+    rätta igenkänningen (beror på kommandorader som varierar mellan
+    verktyg och kan inte prövas mot ett facit).
+  - (påverkat av lärdom: ja, LARDOMAR.md "Ett test som kan bli rött på
+    oförändrad kod är ett fel", "Skriv ingen tredje kopia av ett mönster
+    eller en hjälpare; gör en gemensam" (en gräns i testmiljön i stället
+    för en per test), "Tidsgränser är namngivna konstanter, inte
+    literaler", "Jämför svaret mot en literal i testfilen" och "Varje ny
+    modul/klass får en egen testfil" (`setup.test.ts`), "Har ett osäkert
+    utfall en omförsöksväg ska den ha ett tak" (inget `retry`), och
+    "`docs/ARKITEKTUR.md` har exakt ett facit per fråga" (konstanterna
+    från D110 tas bort).)
