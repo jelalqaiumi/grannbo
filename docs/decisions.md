@@ -80,6 +80,10 @@ byggd kod, git-historik eller något som redan är publicerat.
   riktiga skärmdumpar när adminpanelen (Fas 4) och appen (Fas 5) finns.
 - **Skäl:** Adminpanelen byggs först i Fas 4 och appen först i Fas 5.
 - **Svårt att ändra i efterhand:** Nej.
+- **Delvis ersatt av A18 (2026-11-29):** Det blir ingen app, så app-mockupen
+  och sektionen Mobilappen tas bort. Beslutet gäller bara illustrationen i
+  För styrelsen, som byts mot riktiga skärmdumpar när adminpanelen (Fas 4)
+  finns.
 
 ### A6 – Footerns rad om portfolioprojektet
 - **Datum:** 2026-11-20
@@ -92,8 +96,8 @@ byggd kod, git-historik eller något som redan är publicerat.
 
 ### A7 – Mobile-mappen i Fas 1
 - **Datum:** 2026-11-20
-- **Beslut:** `/mobile` skapas i Fas 1 med bara en README. Expo sätts upp i
-  Fas 5.
+- **Beslut:** Ersatt av A18 (2026-11-29). Ursprungligt beslut: `/mobile`
+  skapas i Fas 1 med bara en README. Expo sätts upp i Fas 5.
 - **Skäl:** Specen kräver mappen i monorepot, men appen hör till Fas 5. Ett
   tidigt Expo-projekt skulle åldras och belasta CI utan nytta.
 - **Svårt att ändra i efterhand:** Nej.
@@ -106,6 +110,8 @@ byggd kod, git-historik eller något som redan är publicerat.
 - **Skäl:** Regeln i `LARDOMAR.md`: "Ett kommando får skrivas in ... först när
   det har körts i den här miljön med exit 0."
 - **Svårt att ändra i efterhand:** Nej.
+- **Delvis ersatt av A18 (2026-11-29):** Fas 5 är struken, så Expo
+  verifieras inte. Regeln gäller fortfarande för .NET, Node och Docker.
 
 ### A9 – Granskning per arbetspaket
 - **Datum:** 2026-11-20
@@ -119,8 +125,9 @@ byggd kod, git-historik eller något som redan är publicerat.
 
 ### A10 – Prisplanen är ett exempel
 - **Datum:** 2026-11-20
-- **Beslut:** Prisplanen (Bas / Förening / Fastighetsägare) visas som ett
-  exempel för en fiktiv produkt. Inga knappar leder till riktig betalning.
+- **Beslut:** Ersatt av A19 (2026-11-29). Ursprungligt beslut: Prisplanen
+  (Bas / Förening / Fastighetsägare) visas som ett exempel för en fiktiv
+  produkt. Inga knappar leder till riktig betalning.
 - **Skäl:** Specen säger "exempel för fiktiv produkt" och "inga riktiga
   betalningar".
 - **Svårt att ändra i efterhand:** Nej.
@@ -233,6 +240,56 @@ byggd kod, git-historik eller något som redan är publicerat.
   avsnitt 6) gäller inte längre.
 - **Svårt att ändra i efterhand:** Nej.
 
+### A18 – Ingen mobilapp
+- **Datum:** 2026-11-29
+- **Beslut (användarens beslut):** "Plocka bort de, de kommer ingen
+  mobilapp." Användaren valde "Allt om appen".
+  - Sektionen Mobilappen på startsidan (1.16) tas bort.
+  - Frågan "Finns det en app?" (`appen`) tas bort ur Vanliga frågor (1.18).
+  - Fas 5, alltså själva appen, stryks ur planen. Mappen `/mobile`, som
+    bara har en README om Expo-appen i Fas 5 (A7), tas bort.
+  - Inget annat på startsidan får lova en app, till exempel länkar i
+    footern (1.19), metatexter (1.21) eller andra texter.
+  - För styrelsen behåller sin illustration (A5).
+  - **Genomförandet:** uppgift 1.18b i `docs/plan.md`, specad av arkitekten
+    i `docs/ARKITEKTUR.md`.
+- **Skäl:** Användarens beslut. Specens Fas 5 och sektionen Mobilappen på
+  landningssidan gäller inte längre.
+- **Svårt att ändra i efterhand:** Nej. Koden som tas bort ligger kvar i
+  git-historiken och kan tas tillbaka.
+
+### A19 – Ingen prisplan
+- **Datum:** 2026-11-29
+- **Beslut (användarens beslut):** "ta bort prisplan."
+  - Sektionen Prisplan på startsidan (1.17) tas bort, med innehållet från
+    F6 och märket "Exempel" (A10).
+  - Inget annat på startsidan får hänvisa till prisplanen, till exempel
+    svaret på "Kostar det något?" (`kostnad`) i Vanliga frågor, länkar i
+    footern (1.19) och metatexter (1.21).
+  - Kravet att sidan inte har några riktiga betalningar gäller fortfarande.
+  - **Genomförandet:** uppgift 1.18b i `docs/plan.md`, tillsammans med A18,
+    specad av arkitekten i `docs/ARKITEKTUR.md`.
+- **Skäl:** Användarens beslut. Specens prisplan på landningssidan gäller
+  inte längre.
+- **Svårt att ändra i efterhand:** Nej. Koden som tas bort ligger kvar i
+  git-historiken och kan tas tillbaka.
+
+### A20 – Diskretare pausknapp i heron
+- **Datum:** 2026-11-29
+- **Beslut (användarens beslut):** Pausknappen för bakgrundsvideon i heron
+  ligger kvar, men görs diskretare: en liten, halvgenomskinlig ikon i ett
+  hörn av videon.
+  - Knappen behövs för att WCAG 2.2.2 (Paus, stopp, dölj) ska vara
+    uppfyllt, eftersom videon startar själv och loopar (A16).
+  - Kraven som står kvar: knappen syns tydligt vid fokus, har ett
+    tillgängligt namn och klarar kontrastkravet för icke-textinnehåll,
+    3:1 (WCAG 1.4.11).
+  - Storlek, placering och kontrast bestämmer arkitekten.
+  - **Genomförandet:** uppgift 1.18c i `docs/plan.md`, specad av arkitekten
+    i `docs/ARKITEKTUR.md`.
+- **Skäl:** Användarens önskan att knappen ska synas mindre.
+- **Svårt att ändra i efterhand:** Nej.
+
 ## Frågor
 
 ### F1 – Namnet i footern
@@ -268,6 +325,8 @@ byggd kod, git-historik eller något som redan är publicerat.
   kräver mätbara kriterier. Behöver besvaras senast när respektive fas
   planeras. Blockerar ingenting i Fas 1.
 - **Svårt att ändra i efterhand:** Nej.
+- **Ändrat 2026-11-29 (A18):** Fas 5 är struken, så frågan gäller Fas 3, 4
+  och 6.
 
 ### F4 – Fjärrepo för CI och vad som checkas in
 - **Datum:** 2026-11-20
@@ -306,6 +365,8 @@ byggd kod, git-historik eller något som redan är publicerat.
   Sektionen märks tydligt som ett exempel för en fiktiv produkt, och inga
   knappar leder till betalning (A10).
 - **Svårt att ändra i efterhand:** Nej.
+- **Ersatt av A19 (2026-11-29):** Prisplanen tas bort, så innehållet ovan
+  används inte längre.
 
 ### F7 – Riktig drönarfilm och riktiga foton
 - **Datum:** 2026-11-20
@@ -374,3 +435,17 @@ byggd kod, git-historik eller något som redan är publicerat.
   plus "Logga in som boende" och "Logga in som styrelse". Svaret i Vanliga
   frågor (`logga-in`, 1.18) nämner demo-inloggningen
   (`docs/ARKITEKTUR.md` 7.7, D93).
+
+### F11 – Hur når notiserna de boende utan app
+- **Datum:** 2026-11-29
+- **Fråga:** Specen beskriver notiser till de boende, till exempel en
+  påminnelse 30 min innan passet och ett besked när ett tvättpass blir
+  ledigt, och utskick från styrelsen (Fas 4). Utan app (A18) finns inga
+  push-notiser. Ska notiserna
+  - (a) skickas på annat sätt, till exempel e-post (användaren väljer
+    kanal), eller
+  - (b) strykas, så att bara utskicken i adminpanelen finns kvar?
+- **Skäl:** Svaret avgör vad Fas 2 och Fas 4 ska bygga. Det går inte att
+  hitta på en kanal.
+- **Blockerar:** inget i Fas 1. Behöver besvaras senast när Fas 2 planeras.
+- **Svårt att ändra i efterhand:** Nej, så länge det avgörs före Fas 2.
