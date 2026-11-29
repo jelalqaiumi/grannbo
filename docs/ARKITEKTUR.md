@@ -307,6 +307,11 @@ export interface FaqItem {       // alla fält obligatoriska
   answer: string;
 }
 
+export interface FaqContent {    // alla fält obligatoriska; innehåll i 7.7 (1.18, D114)
+  title: string;
+  items: readonly FaqItem[];     // i tabellens ordning i 7.7
+}
+
 export interface NotificationExample { // alla fält obligatoriska
   title: 'Grannbo';
   body: string;
@@ -316,14 +321,14 @@ export interface NotificationExample { // alla fält obligatoriska
 Typerna ovan är specen; varje typ läggs in i `content.ts` ordagrant (utan
 kommentarerna) av den uppgift som först använder den, inte tidigare
 (`NotificationExample` i 1.16, D108; `PricingTier` och `PricingContent` i
-1.17, D110; `FaqItem` i 1.18).
+1.17, D110; `FaqItem` och `FaqContent` i 1.18, D114).
 
 `content.ts` exporterar konstanterna `HERO`, `HOW_IT_WORKS_TITLE`, `STEPS`,
 `PREMISES_TITLE`, `PREMISES`, `FOR_BOARD`, `MOBILE_APP`, `PRICING`, `FAQ`, `FOOTER` och
 `PRIVACY`. Varje konstant läggs till av den uppgift som först använder den,
 och formen står i uppgiftens avsnitt i 7 (`HERO` i 7.1, `HOW_IT_WORKS_TITLE`
 och `STEPS` i 7.2, `PREMISES_TITLE` och `PREMISES` i 7.3, `FOR_BOARD` i
-7.4, `MOBILE_APP` i 7.5, `PRICING` i 7.6, D90, D92, D101, D107, D108, D110). `SECTION_IDS` läggs till först när någon kod
+7.4, `MOBILE_APP` i 7.5, `PRICING` i 7.6, `FAQ` i 7.7, D90, D92, D101, D107, D108, D110, D114). `SECTION_IDS` läggs till först när någon kod
 använder den (D92). Sektionskomponenterna hämtar all synlig text härifrån. Texterna står
 ordagrant i avsnitt 7. Testerna skriver de förväntade texterna som litteraler i
 testfilen och importerar dem **inte** från `content.ts` (annars testar testet
@@ -1852,6 +1857,13 @@ mutationerna. Allt körs i Git Bash.
     (D113). (Från D111 till D113 stod här `N=4` med `setup.ts`.) Diffbasen för
     mutationerna är 1.16:s sista kodcommit
     15cfc5be82e5c7825456ad66bdcdbd526ec53b30.
+  - 1.18: `src/features/landing/sections/Faq.tsx`,
+    `src/features/landing/content.ts` och
+    `src/features/landing/LandingPage.tsx`, alltså `N=3` (D114).
+    `Faq.test.tsx`, `content.test.ts` och `LandingPage.test.tsx` är
+    testfiler och ingår inte. Inga andra filer under `web/` ändras
+    (`oforandrade` i "Bara i 1.18"). Diffbasen för mutationerna är 1.17:s
+    sista kodcommit 9dd51e59792564413c024b49e2d169e89b8daa86.
 - Mutationer: i en kopia av `web/` under `.scratch/<U>/`, en i taget mot en
   ren kopia, med skriptet `.scratch/<U>/mutate.mjs`. Alla punkter under
   "Krav på skriptet och loggen" i "Mutationerna i 1.8" gäller, med de här
@@ -2753,6 +2765,230 @@ mutationerna. Allt körs i Git Bash.
   som gäller med eller utan annan last, och på `instabil`, som skapar
   lasten själv. Avsnitt 12 citerar inga tal från `bevaka.sh`; pågick
   annat på datorn, skriver byggaren det som iakttagelse, utan antal.
+
+  Bara i 1.18 (D114). `U=1.18`. K29-urvalet har `N=3` (`Faq.tsx`,
+  `content.ts`, `LandingPage.tsx`; "Täckning, K29" och urvalet för 1.18
+  ovan). Kodkravet gäller med `<k>` = 1.18:s sista kodcommit och
+  diffbasen 9dd51e59792564413c024b49e2d169e89b8daa86. Skripten
+  `ankare.mjs`, `chunkfel.mjs`, `finns.mjs`, `instabil.mjs`, `last.mjs`,
+  `mut-vaken.sh`, `vaken.ps1` och `run-logs.sh` kopieras från
+  `.scratch/1.17/` till `.scratch/1.18/` och ändras enligt nedan (i alla
+  byts `1.17` mot `1.18` i sökvägarna; i `run-logs.sh` dessutom `U`,
+  `oforandrade`, K29-urvalet och `N`); allt annat i dem är oförändrat.
+  `faq.mjs` är nytt, med kontraktet nedan. `fordroj.mjs` kopieras inte.
+
+  | Id | Katalog | Kommando | Krav |
+  |----|---------|----------|------|
+  | `finns` | roten | `timeout 120 node .scratch/1.18/finns.mjs`, före kodningen | en rad `FINNS … ok` eller `SAKNAS … ok` per post i listan nedan, sista raden `FEL: 0`; EXIT=0 |
+  | `oforandrade` | roten | `git diff --name-only 9dd51e59792564413c024b49e2d169e89b8daa86 <k> -- web` | exakt raderna i blocket nedan, i den ordningen, och inga andra; EXIT=0 |
+  | `ankare` | `web/` | `timeout 300 node ../.scratch/1.18/ankare.mjs`, efter `k10` | 33 rader `FÖNSTER <w>x<h> FALL <namn> … ok`: de 30 från 1.17, `ny-flik-prisplan` också i `1280x800`, och `ny-flik-vanliga-fragor` i två fönster; sista raden `FEL: 0`; EXIT=0 |
+  | `chunkfel` | `web/` | `timeout 300 node ../.scratch/1.18/chunkfel.mjs`, efter `k10` | en rad `FALL <namn> … ok` för vart och ett av de tio fallen från 1.17 och fallet `faq`; sista raden `FEL: 0`; EXIT=0 |
+  | `faq` | `web/` | `timeout 300 node ../.scratch/1.18/faq.mjs`, efter `chunkfel` | en rad `FALL <namn> … ok` för vart och ett av fallen nedan; sista raden `FEL: 0`; EXIT=0 |
+  | `faq-prov` | `.scratch/1.18/neg/web/` | `sed -i "s/hidden={!open}/hidden={false}/" src/components/ui/Accordion.tsx && grep -c "hidden={false}" src/components/ui/Accordion.tsx && timeout 600 npm run build && timeout 300 node ../../faq.mjs` mot `<k>` | raden `1` från `grep -c`, raden `FALL stangd …` slutar med `fel`, sista raden före `EXIT=` är `FEL: <n>` med `<n>` ≥ 1; EXIT=1 |
+  | `instabil` | `web/` | `timeout 3600 node ../.scratch/1.18/instabil.mjs 10`, efter `k11` | samma krav som i "Bara i 1.17": raden `BASELINE … ok`, tio rader `KÖRNING <i> … FAILED 0 … ok` (i = 1–10), ingen rad `FALLERAT`, sista raden `FEL: 0`; EXIT=0 |
+  | `anvandarnamn` | roten | samma kommando som i "Bara i 1.12" | EXIT=0 |
+  | `detektor-prov` | roten | `PROBE=1 timeout 120 node .scratch/1.18/mutate.mjs --regel` | provets extra rad är `<i id="vanliga-fragor-rubrik" />` i `Faq.tsx`; en rad som slutar med `-> SAKNAR ID` och raden `REGEL UTAN ID: 1`; EXIT=0 |
+  | `d-id` | roten | `node .scratch/d-id-jamforelse.mjs 1.18` | `BARA I PLAN: -` och `BARA I ARKITEKTUR: -`; EXIT=0 |
+
+  `oforandrade` i 1.18 är listan över ändrade filer, inte en lista över
+  oförändrade kataloger som i 1.14–1.17: allt under `web/` utom raderna
+  nedan ska vara oförändrat (7.7, "Filer som 1.18 inte ändrar"). Väntad
+  utdata, ordagrant och i Gits ordning (bytevis):
+
+  ```
+  web/src/features/landing/LandingPage.test.tsx
+  web/src/features/landing/LandingPage.tsx
+  web/src/features/landing/content.test.ts
+  web/src/features/landing/content.ts
+  web/src/features/landing/sections/Faq.test.tsx
+  web/src/features/landing/sections/Faq.tsx
+  ```
+
+  Ger `oforandrade` en annan rad, lämnas det till arkitekten.
+
+  **`finns` (LARDOMAR 2026-11-29).** Kontraktet är det i "Bara i 1.17",
+  med diffbasen 9dd51e59792564413c024b49e2d169e89b8daa86 i stället för
+  15cfc5b i `git show`, och med listan nedan ordagrant som array av
+  `[fil, sträng, väntat]`. Listan är varje typ, konstant, funktion,
+  prop och klass som specen för 1.18 (7.7, "Testerna i 1.18" och denna
+  tabell) säger finns före 1.18, och varje namn som specen säger läggs
+  till i 1.18 (väntat 0). Loggen körs före kodningen och är undantagen
+  från kravet på samma `HEAD`. Ger en rad `fel`, lämnas det till
+  arkitekten innan någon kod skrivs.
+
+  | Fil | Sträng | Väntat |
+  |-----|--------|--------|
+  | `web/src/components/ui/index.ts` | `export { Accordion } from './Accordion';` | 1 |
+  | `web/src/components/ui/index.ts` | `export type { AccordionItem, AccordionProps } from './Accordion';` | 1 |
+  | `web/src/components/ui/Accordion.tsx` | `export function Accordion({` | 1 |
+  | `web/src/components/ui/Accordion.tsx` | `id: string;` | 1 |
+  | `web/src/components/ui/Accordion.tsx` | `title: string;` | 1 |
+  | `web/src/components/ui/Accordion.tsx` | `content: React.ReactNode;` | 1 |
+  | `web/src/components/ui/Accordion.tsx` | `items: readonly AccordionItem[];` | 1 |
+  | `web/src/components/ui/Accordion.tsx` | `headingLevel: 2 \| 3 \| 4;` | 1 |
+  | `web/src/components/ui/Accordion.tsx` | `aria-expanded={open}` | 1 |
+  | `web/src/components/ui/Accordion.tsx` | `aria-controls={panelId}` | 1 |
+  | `web/src/components/ui/Accordion.tsx` | `hidden={!open}` | 1 |
+  | `web/src/components/ui/Accordion.tsx` | `const ACCORDION_PANEL = 'pb-5';` | 1 |
+  | `web/src/features/landing/content.ts` | `\| 'vanliga-fragor';` | 1 |
+  | `web/src/features/landing/content.ts` | `export const PRICING: PricingContent = {` | 1 |
+  | `web/src/features/landing/content.ts` | `FaqItem` | 0 |
+  | `web/src/features/landing/content.ts` | `FaqContent` | 0 |
+  | `web/src/features/landing/content.ts` | `FAQ` | 0 |
+  | `web/src/features/landing/LazySection.tsx` | `export function LazySection({` | 1 |
+  | `web/src/features/landing/LazySection.tsx` | `minHeightClass: string;` | 1 |
+  | `web/src/features/landing/LandingPage.tsx` | `const Pricing = lazy(() =>` | 1 |
+  | `web/src/features/landing/LandingPage.tsx` | `id="prisplan"` | 1 |
+  | `web/src/features/landing/LandingPage.tsx` | `Faq` | 0 |
+  | `web/src/features/landing/LandingPage.tsx` | `vanliga-fragor` | 0 |
+  | `web/src/features/landing/LandingPage.tsx` | `min-h-[55rem]` | 0 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `async function renderFreshPage() {` | 1 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `async function afterLoading() {` | 1 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `await screen.findByRole('heading', { level: 2, name: 'Prisplan' });` | 1 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `it('Prisplan ligger efter Mobilappen i main', async () => {` | 1 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `// h2 Mobilappen och h2 Prisplan har hittats (från 1.15, D107; Mobilappen` | 1 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `// från 1.16, D108; Prisplan från 1.17, D110).` | 1 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `Vanliga frågor` | 0 |
+  | `web/src/features/landing/content.test.ts` | `it('PRICING har texterna i 7.6', () => {` | 1 |
+  | `web/src/features/landing/content.test.ts` | `FAQ` | 0 |
+  | `web/src/features/landing/sections/Faq.tsx` | - | `SAKNAS` |
+  | `web/src/features/landing/sections/Faq.test.tsx` | - | `SAKNAS` |
+  | `web/src/test/setup.ts` | `const ASYNC_UTIL_TIMEOUT_MS = 5_000;` | 1 |
+  | `web/vite.config.ts` | `const TEST_TIMEOUT_MS = 20_000;` | 1 |
+
+  (`\|` i tabellen är tabellens escape för `|`; strängen har ett `|`.)
+  Facit: arkitekten har inget skal och kunde inte köra `git show`.
+  Talen ovan räknades 2026-11-29 med sökverktyget (ripgrep, en sökning
+  per fil och sträng) i arbetsträdets filer, och
+  `web/src/features/landing/sections/Faq*` gav ingen fil; sökningen
+  `vanliga-fragor|FaqItem|FaqContent|\bFAQ\b|\bFaq\b|min-h-\[55rem\]|Vanliga frågor`
+  i hela `web/` utom `node_modules` gav bara
+  `web/src/features/landing/content.ts:15:  | 'vanliga-fragor';`.
+  Commitarna efter 9dd51e5 (57e41d6, 3f9b94b, 2cf812d, c551282) har
+  rubrikerna `docs(arkitektur)` och `docs(plan)`, och arbetsträdet var
+  rent. Att `web/` i arbetsträdet är lika med 9dd51e5 är ett antagande
+  som `finns` prövar: loggen är beviset mot själva commiten; skiljer sig
+  ett tal, gäller loggen, och det lämnas till arkitekten.
+
+  **`ankare.mjs`:**
+  - **Väntan:** efter h2 `Prisplan` väntar skriptet också på h2
+    `Vanliga frågor`, före `document.fonts.ready`.
+  - **`ny-flik-prisplan` körs nu i alla tre fönstren** (D114), sist i
+    `1280x800` och näst sist i `1280x400` och `390x700`; kravet är
+    oförändrat (`<n>` = 1, `Math.abs(<top> - <m>) <= 1`, `<f>` = 0).
+    Skälet är uträknat ur den gällande loggen från 1.17, inte uppmätt
+    med Vanliga frågor: `ankare-20261129T163145.log` gav vid `1280x400`
+    `MAX 3207` (alltså `scrollHeight` 3607) och för `ny-flik-prisplan`
+    `SCROLLY 3053` och `TOP 16.21875`, så `#prisplan` börjar 3069,2 px
+    ned och Prisplan är 537,8 px hög vid 1280 px bredd. För att målet
+    ska nå överkanten vid `1280x800` måste innehållet från målets
+    överkant vara minst 800 - 16 = 784 px, alltså måste Vanliga frågor
+    vara minst 246,2 px hög. Bara sektionens `md:py-24` (192 px) och
+    knapparnas `py-5` (9 × 40 = 360 px) ger 552 px, utan text och
+    rubrik. Ger fallet `fel` i `1280x800`, lämnas det till arkitekten
+    med raden; ingen höjd eller tolerans ändras.
+  - **Nytt fall** `ny-flik-vanliga-fragor`: `/#vanliga-fragor`, mål
+    `#vanliga-fragor`; `ok` när `<n>` = 1, `Math.abs(<top> - <m>) <= 1`
+    och `<f>` = 0. Fallet körs bara i fönstren `1280x400` och `390x700`,
+    sist i respektive fönster, eftersom `Vanliga frågor` är sista
+    sektionen på sidan tills 1.19 och det inte är mätt att den är högre
+    än 784 px vid 1280 px bredd (samma skäl som för
+    `ny-flik-for-styrelsen` i 1.15). Ger fallet `fel` i något av de två
+    fönstren, lämnas det till arkitekten med raden.
+  - Övriga fall och krav är desamma som i 1.17, också
+    `ny-flik-for-styrelsen` och `ny-flik-mobilappen` i sina två fönster
+    (de ändras inte i 1.18, D114).
+
+  **`chunkfel.mjs`:**
+  - **Mönster:** `**/assets/Faq-*.js`.
+  - **Nytt fall** `faq`, efter `pricing` och före `aldrig`: `/`, `Faq`
+    avbruten; `ok` när `<h1>` = 1, `<b>` = 1, `<e>` = 1 (i
+    `#vanliga-fragor`), h2 `Så fungerar det`, `Lokalerna`, `För
+    styrelsen`, `Mobilappen` och `Prisplan` finns, `<u>` = 0, `<busy>` =
+    0 och `<f>` = 0.
+  - Övriga fall och krav är desamma som i 1.17.
+
+  **`faq.mjs` (D114, Accordion i Chrome).** Bygger på
+  `.scratch/1.18/chunkfel.mjs` (start av preview, port 4199, `INFRA` och
+  EXIT=2 om porten redan svarar, högst 60 s väntan, `taskkill /T /F`,
+  `channel: 'chrome'` och räknaren `<f>` för `pageerror`). Varje fall
+  körs i en ny `browserContext` med `viewport: { width: 1280, height: 800 }`.
+  Efter `page.goto('/#vanliga-fragor', { waitUntil: 'domcontentloaded' })`
+  väntar skriptet på `<h1>`, på h2 `Vanliga frågor`, på
+  `document.fonts.ready` och sedan 500 ms; därefter görs fallets
+  handling, och efter varje `click()` och `keyboard.press(…)` väntar
+  skriptet 300 ms. Knapparna hämtas med
+  `page.getByRole('button', { name: <frågan>, exact: true })`.
+  Mätvärdena läses med `page.evaluate` i regionen
+  `section[aria-labelledby="vanliga-fragor-rubrik"]`:
+  - `<e>`: ett tecken per `button` i regionen, i DOM-ordning: `1` när
+    `aria-expanded` är `"true"`, `0` när det är `"false"`, annars `?`.
+    Är antalet knappar inte 9, är `<e>` `ANTAL-<antal>`.
+  - `<s>`: ett tecken per knapp: `1` när panelen
+    (`document.getElementById(<aria-controls>)`) ger `checkVisibility()`
+    `true`, `0` när den ger `false`, `?` när panelen saknas.
+  - `<fokus>`: `JSON.stringify(document.activeElement?.textContent ?? '')`.
+  - `<l>`: summan av `panel.querySelectorAll('a, button').length` för
+    alla paneler.
+  - `<svar>`: `ja` när varje panel med `1` i `<s>` har `textContent`
+    lika med svaret på samma plats i tabellen i 7.7 (skriptet har de
+    nio svaren som literaler, ordagrant ur tabellen), `nej` annars, och
+    `-` när ingen panel syns.
+  Raden: `FALL <namn> EXPANDED <e> SYNLIGA <s> FOKUS <fokus> LANKAR <l> SVAR <svar> SIDFEL <f> ok|fel`.
+  Fallen, i den här ordningen:
+  - `stangd`: ingen handling; `ok` när `<e>` = `000000000`, `<s>` =
+    `000000000`, `<l>` = 0 och `<f>` = 0.
+  - `klick`: `click()` på `Hur loggar jag in?`; `ok` när `<e>` =
+    `010000000`, `<s>` = `010000000`, `<l>` = 0, `<svar>` = `ja` och
+    `<f>` = 0.
+  - `klick-igen`: två `click()` på `Hur loggar jag in?`; `ok` när `<e>` =
+    `000000000`, `<s>` = `000000000` och `<f>` = 0.
+  - `enter`: `focus()` på `Vad är Grannbo?` och
+    `page.keyboard.press('Enter')`; `ok` när `<e>` = `100000000`, `<s>` =
+    `100000000`, `<fokus>` = `"Vad är Grannbo?"`, `<svar>` = `ja` och
+    `<f>` = 0.
+  - `mellanslag`: `focus()` på `Vad är Grannbo?` och
+    `page.keyboard.press('Space')`; samma krav som `enter`.
+  - `tab`: `focus()` på `Vad är Grannbo?` och
+    `page.keyboard.press('Tab')`; `ok` när `<e>` = `000000000`, `<s>` =
+    `000000000`, `<fokus>` = `"Hur loggar jag in?"` och `<f>` = 0.
+  - `flera`: `click()` på `Vad är Grannbo?` och sedan på
+    `Finns det en app?`; `ok` när `<e>` = `100000001`, `<s>` =
+    `100000001`, `<svar>` = `ja` och `<f>` = 0.
+  Sist `FEL: <antal rader med fel>`, EXIT=0 när det är 0, annars 1. Ett
+  fall som inte når sin väntan inom 10 s ger raden med `fel`, inte ett
+  avbrott.
+
+  `faq-prov` är det medvetet trasiga provet av `faq.mjs` (LARDOMAR, "Ett
+  test som startar en process … körs en gång medvetet trasigt"): med
+  `hidden={false}` syns alla paneler, och `stangd` ska ge `fel`. Kopian
+  skapas från roten med `git worktree add --detach .scratch/1.18/neg <k>`,
+  följt av `npm ci` i `.scratch/1.18/neg/web`, och tas bort med
+  `git worktree remove --force .scratch/1.18/neg` när loggen är skriven.
+  Loggen har `HEAD: <k>` och `ÄNDRADE: 0` (rubrikraderna skrivs innan
+  `sed` ändrar filen) och är undantagen från kravet på samma `HEAD`. Ger
+  `faq-prov` EXIT=0, mäter skriptet fel, och 1.18 lämnas tillbaka till
+  arkitekten. Ger `faq` `fel`, lämnas det också tillbaka.
+
+  **`instabil.mjs` och `last.mjs`** är 1.17:s med `1.17` utbytt mot
+  `1.18` i sökvägarna (`../.scratch/1.18/instabil/…` och
+  `../.scratch/1.18/last.mjs`); testet som raden `GER-UPP` läser är
+  fortfarande `ger upp efter 10 s om en sektion aldrig laddar`. Ger en
+  körning `FALLERAT` för något test, lämnas det till arkitekten med
+  loggen och JSON-filen. `instabil-fore` och `instabil-fordrojd` körs
+  inte i 1.18; de prövade rättningen i 1.17 mot 15cfc5b.
+
+  `ankare-fore`, `chunkfel-fore`, `k18`, `k22`, `k22-utan-kalla` och
+  `media-sha` körs inte, av skälen i "Bara i 1.15".
+
+  Ordningen: `finns` före kodningen. Efter commit `kod-oforandrad`,
+  `oforandrade`, `k8`, `k9`, `k10`, `ankare`, `chunkfel`, `faq`, `k11`,
+  `instabil`, `k29`, `k8b`, `k9b`, `anvandarnamn`, `detektor-prov`,
+  `d-id` och `mutationer`, med samma `HEAD` (D113: också när bara
+  `docs/` har ändrats körs alla om), och `faq-prov` i kopian.
+  `instabil` körs inte samtidigt med någon annan logg. Datorn hålls
+  vaken under `mutationer` (D100, D104). Belastning från annat under
+  `mutationer` hanteras enligt "Tidsgränser" (D109).
 
   Bara i 1.12 (D90). Utfallen från båda varven 2026-11-24 står i avsnitt
   12, "Hero 1.12".
@@ -3873,6 +4109,83 @@ och `{PRICING.badge}` en gång i `Pricing.tsx`. Q32 byter till ett
 mutanten och bara testet fäller den.
 
 Undantag i 1.17 (D110): inga. Ger detektorn en träff som listan inte
+täcker, lämnas den till arkitekten.
+
+**Mutationerna i 1.18 (D79, D82, D83, D85, D91, D98, D103, D114).** Skriptet
+är `.scratch/1.18/mutate.mjs`, en kopia av 1.17:s skript med listan nedan,
+diffbasen 1.17:s sista kodcommit
+9dd51e59792564413c024b49e2d169e89b8daa86 och `DIFF_FILES` för K29-urvalet
+för 1.18 (`Faq.tsx`, `content.ts`, `LandingPage.tsx`). Tabellen
+`EGEN_TESTFIL` från 1.17 behövs inte och tas bort, eftersom ingen post
+gäller `vite.config.ts`. Reglerna från D98 och D103 gäller, och detektorn
+läser bara tillagda rader för regel 3 (`INTE I DIFFEN`, som i 1.16 och
+1.17). Står ankaret på flera rader efter Prettier, matchar skriptets
+ankare filens text, och beskrivningen nedan avgör vilken förekomst som
+avses. Testnamnen står i 7.7, "Testerna i 1.18". Testfilerna är
+`Faq.test.tsx`, `content.test.ts` och `LandingPage.test.tsx`. Id-bokstaven
+är `Y`, som ingen tidigare tabell i filen använder (sökningen
+`\b(E|Y|Z|J|O|I)[0-9]{1,2}\b` i `docs/` gav 2026-11-29 inga träffar).
+
+| Id | Fil | Mutation (regel) | Körs med | Fall |
+|----|-----|------------------|----------|------|
+| Y1 | `Faq.tsx` | `mx-auto ` tas bort ur `FAQ_SECTION` (3) | vitest | `sektionen har sina klasser` |
+| Y2 | `Faq.tsx` | ` text-primary-900` tas bort ur `FAQ_HEADING` (3, D114) | vitest | `rubriken har sina klasser` |
+| Y3 | `Faq.tsx` | `const FAQ_ITEMS = 'mt-10';` -> `const FAQ_ITEMS = '';` (3) | vitest | `listan har sina klasser` |
+| Y4 | `Faq.tsx` | `const FAQ_ANSWER = 'text-neutral-600';` -> `const FAQ_ANSWER = '';` (3, D114) | vitest | `svaren har sina klasser` |
+| Y5 | `Faq.tsx` | `aria-labelledby="vanliga-fragor-rubrik"` tas bort (5) | vitest | `sektionen heter som rubriken` |
+| Y6 | `Faq.tsx` | `id="vanliga-fragor-rubrik"` tas bort (5) | vitest | `sektionen heter som rubriken` |
+| Y7 | `Faq.tsx` | `headingLevel={3}` -> `headingLevel={4}` (extra) | vitest | `frågorna är h3 i tabellens ordning` |
+| Y8 | `Faq.tsx` | `<h2` -> `<h3` och `</h2>` -> `</h3>` (extra) | vitest | `rubriken är h2 Vanliga frågor` |
+| Y9 | `Faq.tsx` | `title: item.question` -> `title: item.answer` (extra) | vitest | `frågorna är h3 i tabellens ordning` |
+| Y10 | `Faq.tsx` | `{item.answer}` -> `{item.question}` (extra) | vitest | `svaren i tabellens ordning` |
+| Y11 | `Faq.tsx` | `<p className={FAQ_ANSWER}>` -> `<span className={FAQ_ANSWER}>` och `</p>` -> `</span>` (extra) | vitest | `svaren i tabellens ordning` |
+| Y12 | `Faq.tsx` | `{item.answer}` -> `{item.answer}<a href="/demo">Prova demon</a>` (extra) | vitest | `sektionen har inga länkar och bara frågornas knappar` |
+| Y13 | `Faq.tsx` | en `<button type="button">Logga in</button>` läggs till direkt efter `</h2>` (extra) | vitest | `sektionen har inga länkar och bara frågornas knappar` |
+| Y14 | `Faq.tsx` | en `<form aria-label="Fråga" />` läggs till direkt efter `</h2>` (extra) | vitest | `ingen form och ingen input i sektionen` |
+| Y15 | `Faq.tsx` | en `<input aria-label="Sök" />` läggs till direkt efter `</h2>` (extra) | vitest | `ingen form och ingen input i sektionen` |
+| Y16 | `Faq.tsx` | `{FAQ.title}` -> `Frågor` (extra) | vitest | `rubriken är h2 Vanliga frågor` |
+| Y17 | `Faq.tsx` | `FAQ.items.map(` -> `FAQ.items.slice(1).map(` (extra) | vitest | `frågorna är h3 i tabellens ordning` |
+| Y18 | `content.ts` | `title: 'Vanliga frågor'` -> `title: 'Frågor'` (extra) | vitest | `FAQ har texterna i 7.7` |
+| Y19 | `content.ts` | `question: 'Hur loggar jag in?'` -> `question: 'Hur loggar jag in'` (extra) | vitest | `FAQ har texterna i 7.7` |
+| Y20 | `content.ts` | `'Med BankID. Inloggningen` -> `'Med e-legitimation. Inloggningen` (extra) | vitest | `FAQ har texterna i 7.7` |
+| Y21 | `content.ts` | `id: 'nasta-vecka'` -> `id: 'nasta-veckan'` (extra) | vitest | `FAQ har texterna i 7.7` |
+| Y22 | `content.ts` | `högst 2 tvättpass per vecka` -> `högst 3 tvättpass per vecka` (extra) | vitest | `FAQ har texterna i 7.7` |
+| Y23 | `content.ts` | `kl. 00:00` -> `kl. 08:00` (extra) | vitest | `FAQ har texterna i 7.7` |
+| Y24 | `content.ts` | `30 min innan passet` -> `1 h innan passet` (extra) | vitest | `FAQ har texterna i 7.7` |
+| Y25 | `LandingPage.tsx` | raden med `<LazySection id="vanliga-fragor" … />` tas bort (extra) | vitest | `Vanliga frågor laddas via LazySection` |
+| Y26 | `LandingPage.tsx` | `id="vanliga-fragor"` -> `id="prisplan"` (5) | vitest | `reservytan för Vanliga frågor har min-h-[55rem]` |
+| Y27 | `LandingPage.tsx` | `minHeightClass="min-h-[55rem]"` -> `minHeightClass="min-h-0"` (extra) | vitest | `reservytan för Vanliga frågor har min-h-[55rem]` |
+| Y28 | `LandingPage.tsx` | raderna med `<LazySection id="prisplan" … />` och `<LazySection id="vanliga-fragor" … />` byter plats (extra) | vitest | `Vanliga frågor ligger efter Prisplan i main` |
+| Y29 | `LandingPage.tsx` | konstanten `Faq` med `lazy(…)` ersätts med `import { Faq } from './sections/Faq';` (extra) | vitest | `Vanliga frågor laddas via LazySection` |
+
+`m` för 1.18 är antalet rader i tabellen, alltså m = 29 (Y1–Y29; ≤ 119,
+D82; 29 × 240 = 6 960 s < 28 800 s). Ingen post har `tsc`; Y25 och Y29
+ger typ- eller lintfel (oanvänd eller fel typ på `Faq`) men körs med
+vitest, som P50, B34, M53, Q31 och Q35. Regel 3 ger en träff per
+konstant i `Faq.tsx` (Y1–Y4), eftersom alla står på nya rader och varje
+namn står i ett `className={…}`; `FAQ_ITEMS` och `FAQ_ANSWER` har en
+enda klass, som tas bort (D84). Regel 5 ger `aria-labelledby` och `id` i
+`Faq.tsx` (Y5, Y6) och `id="vanliga-fragor"` i `LandingPage.tsx` (Y26).
+Regel 1, 2, 4, 6, 7, 8 och 9 ger inga träffar: `.map` är inget villkor,
+och ingen av filerna har standardvärden, `buttonClassName`, `cn`,
+`{...rest}`, `ui/index.ts` eller `??`. `headingLevel` och `items` på
+`Accordion` är props till en delad komponent och fälten i `FAQ` texter,
+inga klasssträngar (D91); `headingLevel` prövas av Y7 (LARDOMAR
+2026-11-24, P5, 1.5b, props till delade komponenter), och "ingen länk,
+ingen annan knapp än frågorna, ingen `<form>`, ingen `<input>`" av
+Y12–Y15 (element som inte ska finnas). `id: item.id` får ingen post:
+`id` är bara Reacts nyckel i `Accordion` (6.8, D85) och hamnar aldrig i
+DOM:en, så en mutant med en annan unik nyckel beter sig som koden, och
+regel 1–9 ger ingen träff på raden. Ankarna i Y18–Y24 ger en träff var i
+`content.ts`; i `Faq.tsx` står `{item.answer}`, `{FAQ.title}`,
+`FAQ.items.map(`, `title: item.question`, `headingLevel={3}`, `<h2`,
+`</h2>`, `<p className={FAQ_ANSWER}>` och `</p>` en gång var. Y12 och Y10
+har samma ankare men är var sin post, en i taget mot en ren kopia. Y26
+byter till ett `SectionId` som redan används, så att typen godtar
+mutanten: `document.getElementById('vanliga-fragor')` blir då `null`, och
+bara testet fäller den.
+
+Undantag i 1.18 (D114): inga. Ger detektorn en träff som listan inte
 täcker, lämnas den till arkitekten.
 
 **Kontrollen av skripten i 1.5** (arbetskatalog `web/`, Git Bash):
@@ -8543,6 +8856,365 @@ inloggningen byggs i Fas 3 skrivs svaret om till nutid (BankID, och
 "Logga in som boende" eller "Logga in som styrelse" för den som vill prova)
 och testet ändras i samma uppgift.
 
+Svaret på `logga-in`, ordagrant (D114; samma text som i tabellen, F10 (a)
+och A17): `Med BankID. Inloggningen öppnar i en senare version av Grannbo, och då kan den som vill prova utan BankID logga in som boende eller som styrelse i demoföreningen.`
+Det står i ett `<p>` i panelen, utan `<a>`, utan `<button>` och utan
+något annat element. Ordet "demo" står bara i "demoföreningen" och leder
+ingenstans.
+
+Från D114 är filerna nedan facit för 1.18, ordagrant utom radbrytningar
+och indrag. Gemensamt som i 7.1–7.6: klasserna ordagrant, klasslistor
+som mängder (`split(' ').sort()`) mot literaler i testfilen, och
+testnamnen innehåller fallsträngarna i "Mutationerna i 1.18" (5.1).
+Sektionen har bara rubriken och frågorna och svaren i tabellen: ingen
+ingress, inga länkar, inga andra knappar än frågornas, inga formulär och
+inga märken.
+
+**Det som finns och det som läggs till (LARDOMAR 2026-11-29).**
+`Accordion` och typerna `AccordionItem` och `AccordionProps` exporteras
+från `web/src/components/ui/index.ts`; `Accordion` har parameterlistan
+`{ items, headingLevel }`, `AccordionItem` fälten `id: string`,
+`title: string` och `content: React.ReactNode`, `AccordionProps` fälten
+`items: readonly AccordionItem[]` och `headingLevel: 2 | 3 | 4`, och
+knappen har `aria-expanded={open}` och `aria-controls={panelId}` och
+panelen `hidden={!open}` och `ACCORDION_PANEL = 'pb-5'` (6.8, 1.11).
+`content.ts` har `'vanliga-fragor'` i `SectionId` och `PRICING`;
+`LazySection` tar `minHeightClass: string`; `LandingPage.tsx` har den
+lata `Pricing` och `id="prisplan"`; testmiljön har
+`ASYNC_UTIL_TIMEOUT_MS = 5_000` och `TEST_TIMEOUT_MS = 20_000` (7.6,
+D111). `FaqItem`, `FaqContent`, `FAQ`, `Faq.tsx`, `Faq.test.tsx`,
+`vanliga-fragor` i `LandingPage.tsx` och `min-h-[55rem]` finns inte i
+9dd51e5 och läggs till i 1.18 enligt blocken nedan. Sökningarna och
+talen står i 5.1, "Bara i 1.18" (`finns`). Byggaren som hittar något
+annat som specen säger finns men som saknas, lämnar det till arkitekten
+och lägger inte till det själv.
+
+**`content.ts`** får, efter `PRICING`, ordagrant enligt 3.1 (utan
+kommentarerna):
+
+```ts
+export interface FaqItem {
+  id: string;
+  question: string;
+  answer: string;
+}
+
+export interface FaqContent {
+  title: string;
+  items: readonly FaqItem[];
+}
+
+export const FAQ: FaqContent = {
+  title: 'Vanliga frågor',
+  items: [
+    {
+      id: 'vad-ar-grannbo',
+      question: 'Vad är Grannbo?',
+      answer:
+        'Grannbo är ett bokningssystem där boende i en bostadsrättsförening bokar gemensamma lokaler: tvättstuga, bastu och festlokal. Det är ett portfolioprojekt, och demoföreningen Brf Solgläntan är fiktiv.',
+    },
+    {
+      id: 'logga-in',
+      question: 'Hur loggar jag in?',
+      answer:
+        'Med BankID. Inloggningen öppnar i en senare version av Grannbo, och då kan den som vill prova utan BankID logga in som boende eller som styrelse i demoföreningen.',
+    },
+    {
+      id: 'nasta-vecka',
+      question: 'När kan jag boka nästa veckas pass i tvättstugan och bastun?',
+      answer:
+        'Tvättstuga och bastu bokas en vecka i taget, måndag till söndag. Bokningen för nästa vecka öppnar på söndagen innan veckan börjar, i demoföreningen söndag kl. 00:00. Styrelsen kan ändra veckodag och klockslag.',
+    },
+    {
+      id: 'samma-pass',
+      question: 'Kan två boende boka samma pass?',
+      answer:
+        'Nej. Ett pass kan bara bokas en gång. Försöker två boka samma pass samtidigt lyckas bara den ena bokningen.',
+    },
+    {
+      id: 'per-lagenhet',
+      question: 'Gäller kvoterna per person?',
+      answer:
+        'Nej, kvoter och regler gäller per lägenhet. I demoföreningen får varje lägenhet till exempel boka högst 2 tvättpass per vecka.',
+    },
+    {
+      id: 'festlokalen',
+      question: 'Hur bokar jag festlokalen?',
+      answer:
+        'Festlokalen bokas högst 3 månader och minst 7 dagar i förväg, och styrelsen behöver godkänna bokningen. Avbokning går senast 14 dagar innan.',
+    },
+    {
+      id: 'andra-regler',
+      question: 'Kan styrelsen ändra reglerna?',
+      answer:
+        'Ja. Styrelsen ställer in reglerna per lokal i adminpanelen, till exempel kvoter, bokningsfönster och avbokningstid.',
+    },
+    {
+      id: 'kostnad',
+      question: 'Kostar det något?',
+      answer:
+        'Grannbo är ett portfolioprojekt. Prisplanen på sidan är ett exempel för en fiktiv produkt, och det går inte att betala för något.',
+    },
+    {
+      id: 'appen',
+      question: 'Finns det en app?',
+      answer:
+        'Ja, en mobilapp för boende med bokning, avbokning och push-notiser, till exempel en påminnelse 30 min innan passet.',
+    },
+  ],
+};
+```
+
+Texterna är tabellens ovan, tecken för tecken. Alla mellanslag är
+U+0020, bindestrecket i `push-notiser` är U+002D, och kolonet i
+`00:00` är U+003A; inga osynliga tecken. `FaqContent` är ny i 3.1
+(D114), av samma skäl som `PricingContent` (D110): sektionens texter i
+ett objekt.
+
+**`web/src/features/landing/sections/Faq.tsx`** (ny):
+
+```tsx
+import type { JSX } from 'react';
+import { Accordion } from '../../../components/ui';
+import { FAQ } from '../content';
+
+const FAQ_SECTION = 'mx-auto max-w-content px-4 py-16 md:px-8 md:py-24';
+const FAQ_HEADING =
+  'font-heading text-3xl font-semibold text-primary-900 md:text-4xl';
+const FAQ_ITEMS = 'mt-10';
+const FAQ_ANSWER = 'text-neutral-600';
+
+export function Faq(): JSX.Element {
+  const items = FAQ.items.map((item) => ({
+    id: item.id,
+    title: item.question,
+    content: <p className={FAQ_ANSWER}>{item.answer}</p>,
+  }));
+  return (
+    <section aria-labelledby="vanliga-fragor-rubrik" className={FAQ_SECTION}>
+      <h2 id="vanliga-fragor-rubrik" className={FAQ_HEADING}>
+        {FAQ.title}
+      </h2>
+      <div className={FAQ_ITEMS}>
+        <Accordion items={items} headingLevel={3} />
+      </div>
+    </section>
+  );
+}
+```
+
+- `Accordion` används som den är (6.8): alla stängda från början, flera
+  kan vara öppna, Tab mellan knapparna, Enter och mellanslag växlar.
+  `Accordion` tar ingen `className`, därför står avståndet till rubriken
+  på omslaget `FAQ_ITEMS`.
+- Panelen innehåller bara svarets `<p>`; frågan är knappens text i h3.
+  `item.id` blir bara Reacts nyckel i `Accordion` och hamnar inte i
+  DOM:en (6.8, D85). Sidans `id` är `vanliga-fragor` på `LazySection`s
+  omslag och `vanliga-fragor-rubrik` på h2; inget annat `id` sätts.
+- Ingen `role` utöver det elementen ger, ingen `<img>`, ingen `<a>`,
+  ingen `<form>`, ingen `<input>` och inga andra `<button>` än de nio i
+  `Accordion`.
+- Kontrast (4.2): rubriken T1 (`primary-900` på `neutral-50`),
+  frågeknapparna T1 och deras fokusring N3 (6.8), svaren T3
+  (`neutral-600` på `neutral-50`). Pilen ärver `primary-900` och är
+  dekorativ (`aria-hidden`), och avdelarna `neutral-300` bär ingen text
+  (4.1). Sektionen har ingen egen bakgrund och står på sidans
+  `neutral-50`. Inget nytt kontrastpar behövs.
+- Regel 3 pekar ut `text-primary-900` i `FAQ_HEADING` och
+  `text-neutral-600` i `FAQ_ANSWER` (D114); `FAQ_SECTION` får sin första
+  klass borttagen, och `FAQ_ITEMS`, som bara har en klass, blir tom.
+- Spärren i 7.11 (1.21) skannar filen och `content.ts`: inga ord ur
+  mönstren och ingen `<form`. Svaren ger ingen träff: "det går inte att
+  betala för något" matchar inte `betala\s*nu`, "en app?" och "en
+  mobilapp för" inte `app\s*-?\s*store`, och inget svar har `\d+ av 5`
+  eller `\d+ av 10`.
+
+**`LandingPage.tsx`** efter 1.18 (D114): som efter 1.17, med två
+tillägg och inget annat ändrat. Efter konstanten `Pricing`:
+
+```tsx
+const Faq = lazy(() =>
+  import('./sections/Faq').then((module) => ({ default: module.Faq })),
+);
+```
+
+och i `<main>`, direkt efter `<LazySection id="prisplan" … />`:
+
+```tsx
+<LazySection id="vanliga-fragor" component={Faq} minHeightClass="min-h-[55rem]" />
+```
+
+`min-h-[55rem]` (880 px) är en uppskattning av den stängda listan (h2,
+nio knappar med `py-5` och en rad `text-xl`, avdelarna och sektionens
+`py-24`), justeras i 1.22 och skiljer sig från `40rem`, `60rem`,
+`50rem`, `45rem` och `35rem`, så att Y27 har en enda träff.
+`SCROLL_WAIT_MS`, `scrollToHashWhenLoaded` och allt annat i filen är
+oförändrat.
+
+**Filer som 1.18 inte ändrar:** allt under `web/` utom
+`sections/Faq.tsx`, `sections/Faq.test.tsx`, `content.ts`,
+`content.test.ts`, `LandingPage.tsx` och `LandingPage.test.tsx`. Det
+gäller också `App.tsx`, `App.test.tsx`, `components/*` (också
+`ui/Accordion.tsx`, `ui/Accordion.test.tsx` och `ui/index.ts`),
+`features/errors/*`, `LazySection.tsx`, `IllustrationFigure.tsx`,
+`heroMedia.ts`, de andra sektionerna (`Hero.tsx`, `HowItWorks.tsx`,
+`Premises.tsx`, `ForBoard.tsx`, `MobileApp.tsx`, `Pricing.tsx`) med sina
+testfiler, `src/test/*` (också `setup.ts` och `setup.test.ts`),
+`src/lib/*`, `main.tsx`, `vite.config.ts`, `package.json`,
+`package-lock.json`, `index.html`, `scripts/`, `styles/`, `public/`,
+`media-src/` och `tests/`. Kontrolleras med loggen `oforandrade` i 5.1,
+"Bara i 1.18", som kräver att `git diff --name-only` mot 9dd51e5 ger
+exakt de sex filerna. Inget nytt beroende.
+
+**Testerna i 1.18 (D114), namnen ordagrant**
+
+`content.test.ts` (utökas; `FAQ` läggs till i importen, i
+bokstavsordning före `FOR_BOARD`): `FAQ har texterna i 7.7` (`toEqual`
+mot hela objektet som literal, med `title` och de nio posterna `id`,
+`question` och `answer` ur tabellen ovan, i tabellens ordning).
+
+`Faq.test.tsx` (ny; renderar `<Faq />` utan router). Konstanter och
+hjälpare i filen, med frågorna och svaren som literaler, tecken för
+tecken som i tabellen ovan:
+
+```ts
+const QUESTIONS = [
+  'Vad är Grannbo?',
+  'Hur loggar jag in?',
+  'När kan jag boka nästa veckas pass i tvättstugan och bastun?',
+  'Kan två boende boka samma pass?',
+  'Gäller kvoterna per person?',
+  'Hur bokar jag festlokalen?',
+  'Kan styrelsen ändra reglerna?',
+  'Kostar det något?',
+  'Finns det en app?',
+];
+
+const ANSWERS = [
+  'Grannbo är ett bokningssystem där boende i en bostadsrättsförening bokar gemensamma lokaler: tvättstuga, bastu och festlokal. Det är ett portfolioprojekt, och demoföreningen Brf Solgläntan är fiktiv.',
+  'Med BankID. Inloggningen öppnar i en senare version av Grannbo, och då kan den som vill prova utan BankID logga in som boende eller som styrelse i demoföreningen.',
+  'Tvättstuga och bastu bokas en vecka i taget, måndag till söndag. Bokningen för nästa vecka öppnar på söndagen innan veckan börjar, i demoföreningen söndag kl. 00:00. Styrelsen kan ändra veckodag och klockslag.',
+  'Nej. Ett pass kan bara bokas en gång. Försöker två boka samma pass samtidigt lyckas bara den ena bokningen.',
+  'Nej, kvoter och regler gäller per lägenhet. I demoföreningen får varje lägenhet till exempel boka högst 2 tvättpass per vecka.',
+  'Festlokalen bokas högst 3 månader och minst 7 dagar i förväg, och styrelsen behöver godkänna bokningen. Avbokning går senast 14 dagar innan.',
+  'Ja. Styrelsen ställer in reglerna per lokal i adminpanelen, till exempel kvoter, bokningsfönster och avbokningstid.',
+  'Grannbo är ett portfolioprojekt. Prisplanen på sidan är ett exempel för en fiktiv produkt, och det går inte att betala för något.',
+  'Ja, en mobilapp för boende med bokning, avbokning och push-notiser, till exempel en påminnelse 30 min innan passet.',
+];
+
+function classSet(element: Element | null): string[] {
+  if (element === null) throw new Error('Inget element.');
+  return (element.getAttribute('class') ?? '').split(' ').sort();
+}
+
+function sorted(list: string[]): string[] {
+  return [...list].sort();
+}
+
+function region(): HTMLElement {
+  return screen.getByRole('region', { name: 'Vanliga frågor' });
+}
+
+function questionButtons(): HTMLElement[] {
+  return within(region()).getAllByRole('button');
+}
+
+function panelOf(button: HTMLElement): HTMLElement {
+  const panel = document.getElementById(button.getAttribute('aria-controls') ?? '');
+  if (panel === null) throw new Error('Ingen panel.');
+  return panel;
+}
+```
+
+Importerna: `render`, `screen` och `within` från
+`@testing-library/react`, `userEvent` från `@testing-library/user-event`,
+`describe`, `expect` och `it` från `vitest`, och `Faq` från `./Faq`.
+
+Testen:
+- `rubriken är h2 Vanliga frågor`
+  (`getByRole('heading', { level: 2, name: 'Vanliga frågor' })` finns);
+- `sektionen heter som rubriken` (`region()` finns);
+- `frågorna är h3 i tabellens ordning`
+  (`screen.getAllByRole('heading', { level: 3 }).map((heading) => heading.textContent)`
+  är `QUESTIONS`);
+- `varje fråga är en knapp i sin rubrik`
+  (`screen.getAllByRole('heading', { level: 3 }).map((heading) => [heading.children.length, heading.children[0]?.tagName, heading.children[0]?.textContent])`
+  är `QUESTIONS.map((question) => [1, 'BUTTON', question])`);
+- `alla frågor är stängda från början`
+  (`questionButtons().map((button) => button.getAttribute('aria-expanded'))`
+  är `['false', 'false', 'false', 'false', 'false', 'false', 'false', 'false', 'false']`,
+  och för varje svar i `ANSWERS` är `screen.getByText(answer)`
+  `not.toBeVisible()`);
+- `svaren i tabellens ordning`
+  (`questionButtons().map((button) => { const panel = panelOf(button); return [panel.children.length, panel.children[0]?.tagName, panel.textContent]; })`
+  är `ANSWERS.map((answer) => [1, 'P', answer])`);
+- `klick på Hur loggar jag in? visar svaret` (`const user = userEvent.setup()`,
+  `await user.click(screen.getByRole('button', { name: 'Hur loggar jag in?' }))`;
+  sedan är `questionButtons().map((button) => button.getAttribute('aria-expanded'))`
+  `['false', 'true', 'false', 'false', 'false', 'false', 'false', 'false', 'false']`,
+  och `screen.getByText('Med BankID. Inloggningen öppnar i en senare version av Grannbo, och då kan den som vill prova utan BankID logga in som boende eller som styrelse i demoföreningen.')`
+  är `toBeVisible()`);
+- `sektionen har inga länkar och bara frågornas knappar`
+  (`region().querySelectorAll('a')` har längden 0, och
+  `Array.from(region().querySelectorAll('button'), (button) => button.textContent)`
+  är `QUESTIONS`; `querySelectorAll` räknar också det som står i stängda
+  paneler, vilket `queryAllByRole` inte gör);
+- `ingen form och ingen input i sektionen`
+  (`region().querySelectorAll('form')` och
+  `region().querySelectorAll('input')` har längden 0);
+- klasserna, med mängderna som literaler och varje gång för alla element
+  av slaget:
+  - `sektionen har sina klasser` (`region()`:
+    `['mx-auto', 'max-w-content', 'px-4', 'py-16', 'md:px-8', 'md:py-24']`);
+  - `rubriken har sina klasser` (h2:
+    `['font-heading', 'text-3xl', 'font-semibold', 'text-primary-900', 'md:text-4xl']`);
+  - `listan har sina klasser` (h2:s `nextElementSibling`: `['mt-10']`);
+  - `svaren har sina klasser` (`questionButtons()` har längden 9, och för
+    varje knapp `panelOf(button).children[0] ?? null`:
+    `['text-neutral-600']`).
+
+  Varje literal jämförs efter `sorted(...)`, som i `Pricing.test.tsx`.
+  `Accordion`s egna klasser (`ACCORDION_BASE`, `ACCORDION_BUTTON`,
+  `ACCORDION_PANEL`) prövas i `Accordion.test.tsx` och inte här.
+
+Inget test i filen kontrollerar något som sätts i en effekt efter
+`find*` (D112 gäller inte: `Faq` har ingen effekt, och `user.click`
+väntar på `act`).
+
+`LandingPage.test.tsx` (ändras uttryckligen, D114):
+- Tre nya test direkt efter `Prisplan ligger efter Mobilappen i main`,
+  byggda som testen för Prisplan:
+  - `Vanliga frågor laddas via LazySection` (med `renderFreshPage`:
+    direkt efter `render` finns ingen h2 `Vanliga frågor`; `findByRole`
+    hittar den);
+  - `reservytan för Vanliga frågor har min-h-[55rem]` (med
+    `renderFreshPage`, direkt efter `render`:
+    `document.getElementById('vanliga-fragor')?.firstElementChild` har
+    klassen, och sedan hittar `findByRole` h2 `Vanliga frågor`);
+  - `Vanliga frågor ligger efter Prisplan i main` (`compareDocumentPosition`
+    mellan regionerna `Prisplan` och `Vanliga frågor`, båda hittade med
+    `findByRole` inom `main`).
+- `afterLoading` får raden
+  `await screen.findByRole('heading', { level: 2, name: 'Vanliga frågor' });`
+  sist, och kommentaren ovanför blir, ordagrant:
+  `// "Efter laddningen": h2 Så fungerar det, h2 Lokalerna, h2 För styrelsen,`
+  `// h2 Mobilappen, h2 Prisplan och h2 Vanliga frågor har hittats (från 1.15,`
+  `// D107; Mobilappen från 1.16, D108; Prisplan från 1.17, D110; Vanliga`
+  `// frågor från 1.18, D114).`
+  (Raden ovanför, `// Rullningen till ankaret (7.3, "Rullningen till ankaret från 1.14", D102).`,
+  är oförändrad.)
+- Inga andra test i filen ändras.
+
+**Accordion i Chrome (D114).** `Accordion.test.tsx` (1.11) prövar
+`aria-expanded`, Enter, mellanslag och Tab i jsdom med `user-event`.
+jsdom räknar inte ut CSS, så `not.toBeVisible()` där bygger på
+attributet `hidden`, inte på vad Chrome visar, och `Accordion` har aldrig
+stått på en riktig sida före 1.18. Därför prövas sektionen också i
+Chrome med `faq.mjs` (5.1, "Bara i 1.18"): att panelerna är dolda och
+visas, att knapparna har rätt `aria-expanded`, att Enter, mellanslag och
+Tab gör det de ska, och att svaret på `logga-in` saknar länk och knapp.
+`Accordion.tsx` ändras inte.
+
 ### 7.8 Footer (1.19) - `SiteFooter`, `bg-primary-900`
 
 - `Logo tone="onDark"` (ingen tagline, A15).
@@ -9172,7 +9844,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.15 | **För styrelsen, lazy-laddad.** Kördes efter att 1.14 var godkänd. Beviset kördes 2026-11-26 med `<k>` och `<H>` 0d35070: alla loggar var gröna med `Tests  562 passed (562)`, `K29-FILER EXIT=0` (`N=3`), `ankare` med 26 `ok` och `FEL: 0`, `chunkfel` med 8 `ok` och `FEL: 0`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 34 AV 34` i `mutationer-20261126T115057.log`, med datorn vaken under körningen. Andra sessioner körde tester på datorn under `mutationer`; avvikelsen godtogs utan omkörning, med skälen i avsnitt 12, "För styrelsen 1.15". Villkoren nedan gällde den körningen. Avsnitt 7.4 med filerna och "Testerna i 1.15", och `BoardIllustration` och `ForBoardContent` i 3.1 (D107). 5.1, "Beviset för UI-paketen", "Bara i 1.15", "Mutationerna i 1.15" och "Undantag i 1.15" (D79, D82, D83, D97, D98, D100, D103, D107), med `timeout 240` per post och `timeout 28800` för skriptet (D97) och datorn vaken under `mutationer` (D100). `ankare` (D102) och `chunkfel` (D105, D106) utökas med `För styrelsen` (D107). Diffbasen för mutationerna är 1.14:s sista kodcommit 4ce258c721d7921ec17eec0b1404bfd48d7ea9a0. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `ForBoard.tsx`, `content.ts` (`BoardIllustration`, `ForBoardContent` och `FOR_BOARD`) och `LandingPage.tsx` (lat `ForBoard` och `<LazySection id="for-styrelsen" … minHeightClass="min-h-[50rem]" />` direkt efter `lokalerna`) hade innehållet i 7.4 ordagrant, och loggen `oforandrade` gav EXIT=0 för filerna som 7.4 räknar upp som oförändrade; (2) `ForBoard.test.tsx`, det utökade `content.test.ts` och det utökade `LandingPage.test.tsx` innehöll testen i 7.4, "Testerna i 1.15", med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.15" fanns i `.scratch/1.15/` med `logrun`:s rubrikrader, samma `HEAD` (0d35070), `ÄNDRADE: 0` och `EXIT=<kod>` sist, och uppfyllde kraven där; Kodkravet gällde med `<k>` = 0d35070ba905af367dfa1faf109f033f733c443f; `ankare` hade 26 rader `ok` (de 24 från 1.14 och `ny-flik-for-styrelsen` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` hade `ok` i alla åtta fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` hade EXIT=0; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.15 i 5.1, `k29_filer` med `N=3` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (5) `mutationer` hade diffbasen 4ce258c, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.15": inga), `ÖVERLEVDE: 0`, `KÖRDA: 34 AV 34` (B1–B34), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyllde kraven i 5.1 ("Vänteläge"); (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29, och en rad "För styrelsen 1.15"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.15 utom den här raden. Commit gjord. | `sections/ForBoard.tsx` (+ test), `BoardIllustration`, `ForBoardContent` och `FOR_BOARD` i `content.ts` | `LazySection` (1.13, 1.14), `LandingPage` och `content.ts` (1.14, ändras här), `Badge` (1.10) |
 | 1.16 | **Mobilappen, lazy-laddad, och den delade illustrationen.** Kördes efter att 1.15 var godkänd. Beviset kördes 2026-11-26 med `<k>` och `<H>` 15cfc5b: alla loggar var gröna med `Tests  590 passed (590)`, `K29-FILER EXIT=0` (`N=5`), `ankare` med 28 `ok` och `FEL: 0`, `chunkfel` med 9 `ok` och `FEL: 0`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 53 AV 53` i `mutationer-20261126T142508.log`, med datorn vaken under körningen. Ett annat projekt belastade datorn under `mutationer`, och användaren valde att köra ändå (regeln ändrades efteråt, D109). Ett test som mutationen inte kunde påverka fallerade vid M16 och lämnades till granskaren som instabilt; det var inte fall för någon post. Båda står i avsnitt 12, "Mobilappen 1.16". Under körningen visade sig två saker i specen vara fel och rättades efteråt: `NotificationExample` fanns inte i `content.ts` och lades in enligt 3.1, och ForBoards oförändrade konstanter gav inga regel 3-träffar (`INTE I DIFFEN`), så M40–M48 är extra-poster. Villkoren nedan gällde den körningen. Avsnitt 7.5 med "Den delade illustrationen", filerna och "Testerna i 1.16", och `MobileAppContent` i 3.1 (D108). `ForBoard.tsx` skrivs om till `IllustrationFigure`, och `ForBoard.test.tsx` ändras uttryckligen enligt 7.5. Granskarens fynd från 1.15 rättas: ytans innehåll och `Badge` får `aria-hidden="true"` (D108). 5.1, "Beviset för UI-paketen", "Bara i 1.16", "Mutationerna i 1.16" och "Undantag i 1.16" (D79, D82, D83, D97, D98, D100, D103, D108), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och, enligt regeln före D109, inget annat tungt på datorn under tiden. `ankare` (D102) och `chunkfel` (D105, D106) utökas med `Mobilappen`, som i 1.15 (D107). Diffbasen för mutationerna är 1.15:s sista kodcommit 0d35070ba905af367dfa1faf109f033f733c443f. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `IllustrationFigure.tsx`, `MobileApp.tsx`, `ForBoard.tsx` (versionen i 7.5), `content.ts` (`MobileAppContent` och `MOBILE_APP`) och `LandingPage.tsx` (lat `MobileApp` och `<LazySection id="mobilappen" … minHeightClass="min-h-[45rem]" />` direkt efter `for-styrelsen`) hade innehållet i 7.5 ordagrant, och loggen `oforandrade` gav EXIT=0 för filerna som 7.5 räknar upp som oförändrade; (2) `IllustrationFigure.test.tsx`, `MobileApp.test.tsx`, det ändrade `ForBoard.test.tsx` (bara hjälparen `body` och bytena i 7.5; testnamnen och de förväntade värdena oförändrade), det utökade `content.test.ts` och det utökade `LandingPage.test.tsx` innehöll testen i 7.5, "Testerna i 1.16", med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.16" fanns i `.scratch/1.16/` med `logrun`:s rubrikrader, samma `HEAD` (15cfc5b), `ÄNDRADE: 0` och `EXIT=<kod>` sist, och uppfyllde kraven där; Kodkravet gällde med `<k>` = 15cfc5be82e5c7825456ad66bdcdbd526ec53b30; `ankare` hade 28 rader `ok` (de 26 från 1.15 och `ny-flik-mobilappen` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` hade `ok` i alla nio fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` hade EXIT=0; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.16 i 5.1, `k29_filer` med `N=5` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (5) `mutationer` hade diffbasen 0d35070, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.16": inga), `ÖVERLEVDE: 0`, `KÖRDA: 53 AV 53` (M1–M53), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyllde kraven i 5.1 ("Vänteläge"); (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29, och en rad "Mobilappen 1.16"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.16 utom den här raden. Commit gjord. | `sections/MobileApp.tsx` (+ test), `IllustrationFigure.tsx` (+ test), `MobileAppContent` och `MOBILE_APP` i `content.ts` | `LazySection` (1.13, 1.14), `LandingPage`, `content.ts` och `ForBoard.tsx` med test (1.15, ändras här), `Badge` (1.10) |
 | 1.17 | **Prisplan, lazy-laddad, och det instabila testet från 1.16.** Kördes efter att 1.16 var godkänd. Beviset kördes 2026-11-29 med `<k>` 9dd51e5 och `<H>` 3f9b94b: alla loggar var gröna med `Tests  616 passed (616)`, `K29-FILER EXIT=0` (`N=3`), `ankare` med 30 `ok` och `FEL: 0`, `chunkfel` med 10 `ok` och `FEL: 0`, `instabil` med `FAILED 0` i alla tio körningarna under last, `instabil-fore` med `EXIT=1`, `instabil-fordrojd` med `EXIT=0`, `finns` med 40 `ok`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 38 AV 38` i `mutationer-20261129T164413.log`, med datorn vaken under körningen (avsnitt 12, "Prisplan 1.17"). Chrome och andra node-processer var igång under körningen; det står som iakttagelse, utan antal. Loggarna mot f0bb40f, f509cfb och 9dd51e5 är ersatta. Villkoren nedan gällde den körningen. Avsnitt 7.6 med "Det som finns och det som läggs till", filerna och "Testerna i 1.17", och `PricingTier` och `PricingContent` i 3.1 (D110). Innehållet enligt F6, märkt som exempel och utan betalningsväg (A10, D27). Nivåerna har ingen knapp och ingen länk (A17, D93). Testet `ger upp efter 10 s om en sektion aldrig laddar` i `LandingPage.test.tsx`, som fallerade vid M16 i `mutationer-20261126T142508.log` fast mutationen inte kunde påverka det (D109), görs stabilt enligt 7.6 (D110): `Premises` laddas före grinden. Första bygget (f0bb40f) klarade målet i alla tio körningarna i `instabil`, men i två körningar föll andra test med `Unable to find role="heading"` (`instabil-20261129T141135.log`). **Från D111** gäller därför testmiljöns gränser för hela sviten: `configure({ asyncUtilTimeout: 5_000 })` i `src/test/setup.ts` och `testTimeout: 20_000` i `vite.config.ts` (7.6, "Testmiljöns tidsgränser"), med testen i `src/test/setup.test.ts`, och testets egna konstanter från D110 tas bort. Loggarna mot f0bb40f är ersatta. Andra bygget (f509cfb) gav `FAILED 0` i körning 2–10, men körning 1 föll på en synkron kontroll av `aria-busy` efter en asynkron laddning (`instabil-20261129T144545.log`). **Från D112** görs varje kontroll av något som sätts i en effekt, efter `find*` eller `waitFor`, i `waitFor` (7.6, "Väntan på det som sätts i en effekt"): två rader i `LandingPage.test.tsx` och en i `App.test.tsx`. Loggarna mot f509cfb är ersatta. Mot 9dd51e5 (D112) var allt grönt utom `k29`: med `N=4` gav den `3 files fully covered.` och `K29-FILER EXIT=1`, eftersom Vitest alltid utesluter setupfiler från täckningen. **Från D113** var urvalet `N=3` utan `setup.ts`, `<k>` var fortfarande 9dd51e5, och loggarna kördes om med samma `HEAD`, 3f9b94b (5.1, "Bara i 1.17"). Varje typ, konstant, funktion och klass som specen säger finns är sökt i diffbasen med loggen `finns` (LARDOMAR 2026-11-29), och en lucka som byggaren hittar lämnas till arkitekten i stället för att fyllas i. 5.1, "Beviset för UI-paketen", "Bara i 1.17", "Mutationerna i 1.17" och "Undantag i 1.17" (D79, D82, D83, D97, D98, D100, D103, D110, D111, D112, D113), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och belastning från annat hanterad enligt "Tidsgränser" (D109). `ankare` (D102) och `chunkfel` (D105, D106) utökas med `Prisplan`, som i 1.15 och 1.16 (D107, D108). Diffbasen för mutationerna är 1.16:s sista kodcommit 15cfc5be82e5c7825456ad66bdcdbd526ec53b30. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när (uppfyllt 2026-11-29): (1) `finns` kördes först före kodningen och, med D111:s och D112:s poster, sist i `finns-20261129T160816.log` (tillåtet enligt D111, eftersom loggen bara läser 15cfc5b) med 40 rader `ok`, `FEL: 0` och EXIT=0; `content.ts` hade inga exporter utöver dem i 3.1 och 7.6 (arkitektens läsning av `^export ` i filen 2026-11-29); (2) `Pricing.tsx`, `content.ts` (`PricingTier`, `PricingContent` och `PRICING` efter `MOBILE_APP`) och `LandingPage.tsx` (lat `Pricing` och `<LazySection id="prisplan" … minHeightClass="min-h-[35rem]" />` direkt efter `mobilappen`) hade innehållet i 7.6, `src/test/setup.ts` och `vite.config.ts` hade innehållet i 7.6, "Testmiljöns tidsgränser" (D111; arkitekten läste båda filerna 2026-11-29), och `oforandrade-20261129T163127.log` gav EXIT=0 för filerna som 7.6 räknar upp som oförändrade; (3) `Pricing.test.tsx`, `src/test/setup.test.ts` (D111), det utökade `content.test.ts`, det ändrade `LandingPage.test.tsx` (de tre nya testen, `afterLoading` med `Prisplan`, testet `ger upp efter 10 s om en sektion aldrig laddar` enligt blocket i 7.6 utan egna gränser, och de två kontrollerna av `aria-busy` i `waitFor`) och `App.test.tsx` (bara kontrollen av `document.title` i `waitFor` och importen av `waitFor`, D112) innehöll testen i 7.6, "Testerna i 1.17"; (4) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.17" fanns i `.scratch/1.17/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist och uppfyllde kraven där; alla utom `finns`, `instabil-fore` och `instabil-fordrojd` hade `HEAD: 3f9b94b…` och `ÄNDRADE: 0`, och Kodkravet gällde med `<k>` = 9dd51e59792564413c024b49e2d169e89b8daa86 (`kod-oforandrad-20261129T163126.log`, EXIT=0); `ankare` hade 30 rader `ok` (de 28 från 1.16 och `ny-flik-prisplan` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` hade `ok` i alla tio fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` hade EXIT=0; (5) det instabila testet och hela sviten under last (D111, D112): `instabil-20261129T163322.log` hade `BASELINE … ok`, tio rader `KÖRNING <i> LAST 16 … FAILED 0 GER-UPP passed … ok` med `SVIT` längre än baslinjens, ingen rad `FALLERAT`, `FEL: 0` och EXIT=0; `instabil-fore-20261129T142713.log` (15cfc5b med 1 500 ms fördröjning efter grinden) hade `FÖRDRÖJNING INSATT: 1`, `Unable to find role="heading"`, `1 failed` och EXIT=1; `instabil-fordrojd-20261129T162420.log` (9dd51e5 med samma fördröjning) hade `FÖRDRÖJNING INSATT: 1`, `1 passed`, ingen rad med `failed` och EXIT=0; (6) `k29-20261129T164316.log` hade en `--coverage.include` för var och en av filerna i urvalet för 1.17 i 5.1, `k29_filer` med `N=3` gav `K29-FILER EXIT=0` (D113), och ingen rad var otäckt; (7) `mutationer-20261129T164413.log` hade diffbasen 15cfc5b, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 38 AV 38` (Q1–Q38), ingen post med EXIT=124 eller `EJ KÖRD`, egen testfil och `FALL "<fallsträng>": ja` för varje post, och de `TESTNAMN` arkitekten läste var test som postens mutation kan påverka (D109); `DIFF_FILES` utan `setup.ts` godkändes (D113); `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyllde kraven i 5.1 ("Vänteläge"); att annat var igång på datorn står i avsnitt 12 (D109); (8) arkitekten förde in utfallen i avsnitt 12 med en rad per K-id: raderna K8–K11 och K29, och raden "Prisplan 1.17". Commit gjord (kod 9dd51e5). | `sections/Pricing.tsx` (+ test), `PricingTier`, `PricingContent` och `PRICING` i `content.ts`, `src/test/setup.test.ts` (D111); skripten `finns.mjs`, `last.mjs`, `instabil.mjs` och `fordroj.mjs` i den ignorerade `.scratch/1.17/` | `LazySection` (1.13, 1.14), `LandingPage`, `LandingPage.test.tsx` och `content.ts` (1.16, ändras här), `src/test/setup.ts` (1.5, 1.8) och `vite.config.ts` (1.5), båda ändras här (D111), `App.test.tsx` (1.5b, 1.14, ändras här, D112), `Card`, `Badge` (1.10) |
-| 1.18 | Avsnitt 7.7. Svaret på `logga-in` nämner BankID och att demo-inloggningen (boende eller styrelse) kommer med inloggningen, utan länk (F10 besvarad med (a), A17, D93). | `sections/Faq.tsx` (+ test) | `LazySection` (1.13), `Accordion` (1.11) |
+| 1.18 | **Vanliga frågor, lazy-laddad.** Körs efter att 1.17 är godkänd. Avsnitt 7.7 med "Det som finns och det som läggs till", filerna, "Testerna i 1.18" och "Accordion i Chrome", och `FaqItem` och `FaqContent` i 3.1 (D114). Frågorna och svaren är tabellens i 7.7, tecken för tecken. Svaret på `logga-in` nämner BankID och att den som vill prova utan BankID kan logga in som boende eller som styrelse i demoföreningen när inloggningen öppnar, som ren text i ett `<p>` utan länk och utan knapp (F10 besvarad med (a), A17, D93). `Accordion` används oförändrad med `headingLevel={3}`, alla stängda från början (6.8, D85). Testmiljöns gränser från 1.17 gäller (D111), och kontroller av det som sätts i en effekt görs i `waitFor` (D112). Varje typ, konstant, funktion, prop och klass som specen säger finns är sökt i diffbasen med loggen `finns` (LARDOMAR 2026-11-29), och en lucka som byggaren hittar lämnas till arkitekten i stället för att fyllas i. 5.1, "Beviset för UI-paketen", "Bara i 1.18", "Mutationerna i 1.18" och "Undantag i 1.18" (D79, D82, D83, D91, D97, D98, D100, D103, D113, D114), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och belastning från annat hanterad enligt "Tidsgränser" (D109). `ankare` (D102) utökas med `Vanliga frågor` och med `ny-flik-prisplan` i `1280x800`, `chunkfel` (D105, D106) med `Faq`, som i 1.15–1.17 (D107, D108, D110), och `instabil` körs som i 1.17 (D110). Samma `HEAD` för alla loggar efter commit, också när bara `docs/` har ändrats (D113). Diffbasen för mutationerna är 1.17:s sista kodcommit 9dd51e59792564413c024b49e2d169e89b8daa86. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `finns` har körts före kodningen med en rad `ok` per post i listan i 5.1, "Bara i 1.18", `FEL: 0` och EXIT=0; (2) `Faq.tsx`, `content.ts` (`FaqItem`, `FaqContent` och `FAQ` efter `PRICING`) och `LandingPage.tsx` (lat `Faq` och `<LazySection id="vanliga-fragor" … minHeightClass="min-h-[55rem]" />` direkt efter `prisplan`) har innehållet i 7.7, och `oforandrade` gav exakt de sex raderna i 5.1, "Bara i 1.18", och EXIT=0; (3) `Faq.test.tsx`, det utökade `content.test.ts` och det ändrade `LandingPage.test.tsx` (de tre nya testen och `afterLoading` med `Vanliga frågor` och den nya kommentaren) innehåller testen i 7.7, "Testerna i 1.18", med frågorna och svaren som literaler; (4) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.18" finns i `.scratch/1.18/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist och uppfyller kraven där; alla utom `finns` och `faq-prov` har samma `HEAD: <H>` och `ÄNDRADE: 0`, och Kodkravet gäller med `<k>` = 1.18:s sista kodcommit; `ankare` har 33 rader `ok` (de 30 från 1.17, `ny-flik-prisplan` vid `1280x800` och `ny-flik-vanliga-fragor` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` har `ok` i alla elva fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `faq` har `ok` i alla fallen i 5.1, `FEL: 0` och EXIT=0, och `faq-prov` har raden `1`, `FALL stangd …` med `fel`, `FEL: <n>` med `<n>` ≥ 1 och EXIT=1; `d-id` har EXIT=0; (5) `instabil` har `BASELINE … ok`, tio rader `KÖRNING <i> … FAILED 0 … ok` med `SVIT` längre än baslinjens, ingen rad `FALLERAT`, `FEL: 0` och EXIT=0; (6) `k29` har en `--coverage.include` för var och en av filerna i urvalet för 1.18 i 5.1, `k29_filer` med `N=3` ger `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (7) `mutationer` har diffbasen 9dd51e5, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 29 AV 29` (Y1–Y29), ingen post med EXIT=124 eller `EJ KÖRD`, egen testfil och `FALL "<fallsträng>": ja` för varje post, och varje `TESTNAMN` i loggen är ett test som postens mutation kan påverka (D109); `detektor-prov` har en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyller kraven i 5.1 ("Vänteläge"); (8) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (raderna K8–K11 och K29) och raden "Vanliga frågor 1.18" innan 1.18 lämnas till granskaren. Commit gjord. | `sections/Faq.tsx` (+ test), `FaqItem`, `FaqContent` och `FAQ` i `content.ts`; skriptet `faq.mjs` i den ignorerade `.scratch/1.18/` | `LazySection` (1.13, 1.14), `Accordion` och `ChevronDownIcon` (1.11), `LandingPage`, `LandingPage.test.tsx`, `content.ts` och `content.test.ts` (1.17, ändras här), testmiljöns gränser i `src/test/setup.ts` och `vite.config.ts` (1.17, D111), skripten i `.scratch/1.17/` (1.17) |
 | 1.19 | Avsnitt 7.8, 7.9 (raden enligt F1, A6). Sidan `/integritet` och dess route skapas här. `SiteFooter` läggs till på alla sidor: på `/` i `<LazySection id="sidfot">`, på 404 i `MessagePage` (5.7, D87), på `/integritet` direkt. `/demo` finns inte (A17, D93). | `components/layout/SiteFooter.tsx`, `features/legal/PrivacyPage.tsx` (+ tester) | `App.tsx` (1.5), `LandingPage`, `MessagePage`, `NotFoundPage` (1.5b), `SiteHeader` med `Logga in` (1.12 andra varvet), `LazySection` (1.13), `Logo` (1.8) |
 | 1.20 | Avsnitt 8 (`media-credits.md`: `## Media` och `## Typsnitt`), 4.3 (licensen). Klar när: varje mediafil under `web/public/media` har en rad under `## Media` och varje rad har en fil; varje `@fontsource-variable/*`-paket i `dependencies` i `web/package.json` har en rad under `## Typsnitt` med licensen `OFL-1.1` och varje rad har ett paket; båda kontrolleras av `media-credits.test.ts`. Commit gjord. | `docs/media-credits.md`, `tests/media-credits.test.ts` | mediefilerna (1.12, 1.14), typsnittspaketen i `web/package.json` (1.7) |
 | 1.21 | Avsnitt 7.10, 7.11, avsnitt 8 för `og-image.jpg`; skriptet och `media-files.test.ts` utökas med den, och `media-credits.md` får dess rad. K22. | `public/robots.txt`, `media-src/og-image.svg`, `public/media/og-image.jpg`, `tests/seo-meta.test.ts`, `tests/support/contentGuard.ts`, `tests/content-guard.test.ts` | `index.html` (1.5), `make-placeholders.mjs` (1.14), `media-files.test.ts` (1.12), `media-credits.md` (1.20), Playwright (1.8) |
@@ -11944,3 +12616,91 @@ Kvar är förutsättningar som inte är öppna frågor:
     med `N`) och 2026-11-23 (P4, 1.8 tredje varvet) om att kravet på
     vilken commit en logg är körd mot står på ett ställe, som ett
     kommando.)
+- D114: 1.18 (Vanliga frågor, lazy-laddad) specas fullt i förväg, som
+  1.15–1.17 (D107, D108, D110).
+  - **Underlaget var avgjort:** de nio frågorna och svaren står i
+    tabellen i 7.7, rubriken och `Accordion headingLevel={3}` med alla
+    stängda i 7.7 och 6.8 (D85), och svaret på `logga-in` följer F10 (a)
+    och A17 (ren text, ingen länk, ingen knapp). Ingen fråga till
+    användaren. Sektionen har bara de texterna.
+  - **`FaqContent` i 3.1 och `FAQ` som objekt:** 3.1 räknar upp
+    konstanten `FAQ` men ingen `FAQ_TITLE`, och sektionskomponenterna
+    hämtar all synlig text ur `content.ts`. Rubriken ligger därför i
+    `FAQ.title`, och `FAQ` får typen `FaqContent { title; items }`, som
+    `PricingContent` i D110. Bortvalt: en egen konstant `FAQ_TITLE`
+    (skulle kräva en ny konstant i 3.1:s lista, och 1.15–1.17 samlar en
+    sektions texter i ett objekt); rubriken som literal i `Faq.tsx`
+    (bryter mot 3.1).
+  - **Svaret i ett `<p>` med `text-neutral-600` (T3):** sekundär text
+    som ingressen i de andra sektionerna; frågan i knappen står kvar i
+    `primary-900` (T1). Inget nytt kontrastpar. `Accordion` ändras inte
+    och tar ingen `className`, så avståndet till rubriken står på ett
+    omslag (`FAQ_ITEMS = 'mt-10'`).
+  - **Reservytan `min-h-[55rem]`** är unik bland sektionerna (`finns`
+    prövar att den inte fanns i 9dd51e5) och en uppskattning som
+    justeras i 1.22.
+  - **`ankare`:** `ny-flik-vanliga-fragor` i `1280x400` och `390x700`,
+    som för sista sektionen i 1.15–1.17. `ny-flik-prisplan` läggs till i
+    `1280x800`, eftersom Prisplan inte längre är sist: ur
+    `ankare-20261129T163145.log` är Prisplan 537,8 px hög vid 1280 px
+    bredd, och Vanliga frågor behöver då vara minst 246,2 px för att
+    `#prisplan` ska nå överkanten vid 800 px höjd, medan bara
+    sektionens och knapparnas utfyllnad ger 552 px (uträkningen i 5.1,
+    "Bara i 1.18"; uträknat, inte uppmätt, och `ankare` är beviset).
+    `ny-flik-for-styrelsen` och `ny-flik-mobilappen` ändras inte: samma
+    logg ger 1 739 respektive 1 134 px under målen vid 1280 px bredd,
+    alltså mer än 784 px redan i 1.17, men att lägga dem i `1280x800`
+    ingår inte i uppdraget för 1.18 (LARDOMAR, "Ändra bara det
+    uppdraget gäller"); det är en egen fråga till koordinatorn.
+  - **`chunkfel`:** fallet `faq` med avbruten `Faq`-chunk, som i
+    1.15–1.17.
+  - **Accordion i Chrome (`faq`, `faq-prov`):** `Accordion.test.tsx`
+    prövar tangentbordet och `aria-expanded` i jsdom, men jsdom räknar
+    inte ut CSS, och `Accordion` har aldrig stått på en riktig sida.
+    `faq.mjs` mäter därför i Chrome med `checkVisibility()` att
+    panelerna är dolda och visas, `aria-expanded` efter klick, Enter,
+    mellanslag och Tab, och att panelen för `logga-in` saknar `a` och
+    `button`. `faq-prov` (`hidden={!open}` -> `hidden={false}` i en
+    kopia) visar att skriptet fäller en panel som syns fast den ska
+    vara stängd. Bortvalt: att lita på `Accordion.test.tsx` ensamt
+    (prövar inte det Chrome visar); att lägga fallen i `ankare.mjs`
+    (blandar rullning och komponentbeteende i samma logg); att pröva
+    pil upp/ned och Home/End (byggs inte, 6.8).
+  - **`oforandrade` som lista över ändrade filer:** `git diff
+    --name-only` mot 9dd51e5 ska ge exakt de sex filerna. Det täcker
+    också `src/test`, `vite.config.ts`, `package.json` och testfilerna,
+    som listorna över oförändrade kataloger i 1.14–1.17 inte tog med.
+    Bortvalt: en längre lista över oförändrade sökvägar (en sökväg som
+    glöms bort syns inte); `:(exclude)`-sökvägar i Git (formen har inte
+    körts i den här miljön).
+  - **`instabil`:** körs som i 1.17, eftersom 1.18 lägger till en lat
+    sektion och fler `find*` i `LandingPage.test.tsx`. `instabil-fore`
+    och `instabil-fordrojd` körs inte; de prövade rättningen i 1.17.
+  - **Mutationer:** Y1–Y29, m = 29, diffbas 9dd51e5, inga undantag,
+    `N=3`. Id-bokstaven `Y` används inte av någon tidigare tabell.
+    Kostnaden: Y25 (raden med `vanliga-fragor` borttagen) låter testen
+    som väntar på h2 `Vanliga frågor` vänta förgäves i 5 s var (de tre
+    nya testen och testen som använder `afterLoading`), alltså ungefär
+    som Q31 i 1.17 (D111), under 240 s per post. Uppskattat, inte
+    mätt; ger en post 124, gäller "Tidsgränser" (D97).
+  - **"Finns"-sökningen:** varje påstående i specen för 1.18 om att
+    något finns (bland annat `Accordion` och dess props, `SectionId`
+    med `'vanliga-fragor'` och testmiljöns gränser) och varje namn som
+    läggs till står som en post i `finns`, med talen räknade i
+    arbetsträdet och prövade mot 9dd51e5 med `git show`.
+  - **Följd för planen:** rad 1.18 i `docs/plan.md` ska ha samma D-id
+    som rad 1.18 i avsnitt 11, annars ger `d-id` EXIT=1; raden skrivs
+    om av projektledaren.
+  - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-29 (P5, 1.16) om att
+    söka det som "finns" i diffbasen (`finns` med `FaqItem` 0 och
+    Accordions props 1); 2026-11-25 (P5, 1.13 andra varvet) om mätning
+    där målet kan nå överkanten (`ny-flik-prisplan` i `1280x800` med
+    uträkningen ur loggen, `ny-flik-vanliga-fragor` bara i två
+    fönster); 2026-11-26 (P5, 1.14, blockerande) om felgräns och
+    Chrome-prov för varje `lazy()` (`faq` i `chunkfel`); 2026-11-24
+    (P5, 1.5b) om props till delade komponenter och element som inte
+    ska finnas (Y7, Y12–Y15); 2026-11-23 (P5, 1.10) om klasslistor som
+    literaler; "Ett test som startar en process … körs en gång
+    medvetet trasigt" (`faq-prov`); "Jämför svaret mot en literal i
+    testfilen" (`QUESTIONS` och `ANSWERS`); "Ändra bara det uppdraget
+    gäller" (`ny-flik-for-styrelsen` och `ny-flik-mobilappen` lämnas).)
