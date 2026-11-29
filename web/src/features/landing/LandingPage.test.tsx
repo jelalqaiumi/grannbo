@@ -590,70 +590,59 @@ describe('LandingPage', () => {
     });
   });
 
-  // Tidsgränserna för testet nedan (1.17, D110). Premises laddas före
-  // grinden, så att inget efter release() väntar på att en modul ska laddas.
-  const LATE_LOAD_TIMEOUT_MS = 5_000;
-  const GIVE_UP_TEST_TIMEOUT_MS = 20_000;
-
-  it(
-    'ger upp efter 10 s om en sektion aldrig laddar',
-    { timeout: GIVE_UP_TEST_TIMEOUT_MS },
-    async () => {
-      window.history.pushState({}, '', '/#lokalerna');
-      let release!: () => void;
-      const gate = new Promise<void>((r) => {
-        release = r;
+  // Premises laddas före grinden, så att inget efter release() väntar på att
+  // en modul ska laddas (1.17, D110). Gränserna står i testmiljön (D111).
+  it('ger upp efter 10 s om en sektion aldrig laddar', async () => {
+    window.history.pushState({}, '', '/#lokalerna');
+    let release!: () => void;
+    const gate = new Promise<void>((r) => {
+      release = r;
+    });
+    vi.resetModules();
+    const premises = await vi.importActual<
+      typeof import('./sections/Premises')
+    >('./sections/Premises');
+    vi.doMock('./sections/Premises', async () => {
+      await gate;
+      return premises;
+    });
+    try {
+      const { LandingPage: Fresh } = await import('./LandingPage');
+      const removeEventListener = vi.spyOn(window, 'removeEventListener');
+      const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      render(
+        <MemoryRouter initialEntries={['/']}>
+          <Fresh />
+        </MemoryRouter>,
+      );
+      act(() => {
+        vi.advanceTimersByTime(9_999);
       });
-      vi.resetModules();
-      const premises = await vi.importActual<
-        typeof import('./sections/Premises')
-      >('./sections/Premises');
-      vi.doMock('./sections/Premises', async () => {
-        await gate;
-        return premises;
+      expect(removeEventListener).not.toHaveBeenCalledWith(
+        'wheel',
+        expect.any(Function),
+      );
+      act(() => {
+        vi.advanceTimersByTime(1);
       });
-      try {
-        const { LandingPage: Fresh } = await import('./LandingPage');
-        const removeEventListener = vi.spyOn(window, 'removeEventListener');
-        const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
-        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-        render(
-          <MemoryRouter initialEntries={['/']}>
-            <Fresh />
-          </MemoryRouter>,
-        );
-        act(() => {
-          vi.advanceTimersByTime(9_999);
-        });
-        expect(removeEventListener).not.toHaveBeenCalledWith(
-          'wheel',
+      for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+        expect(removeEventListener).toHaveBeenCalledWith(
+          type,
           expect.any(Function),
         );
-        act(() => {
-          vi.advanceTimersByTime(1);
-        });
-        for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
-          expect(removeEventListener).toHaveBeenCalledWith(
-            type,
-            expect.any(Function),
-          );
-        }
-        expect(disconnect).toHaveBeenCalled();
-        vi.useRealTimers();
-        release();
-        await screen.findByRole(
-          'heading',
-          { level: 2, name: 'Lokalerna' },
-          { timeout: LATE_LOAD_TIMEOUT_MS },
-        );
-        await pause();
-        expect(scrollIntoView).not.toHaveBeenCalled();
-      } finally {
-        vi.useRealTimers();
-        vi.doUnmock('./sections/Premises');
       }
-    },
-  );
+      expect(disconnect).toHaveBeenCalled();
+      vi.useRealTimers();
+      release();
+      await screen.findByRole('heading', { level: 2, name: 'Lokalerna' });
+      await pause();
+      expect(scrollIntoView).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+      vi.doUnmock('./sections/Premises');
+    }
+  });
 
   it('tar bort tidsgränsen när den har rullat', async () => {
     window.history.pushState({}, '', '/#sa-fungerar-det');
