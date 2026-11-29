@@ -294,6 +294,13 @@ export interface PricingTier {   // alla fält obligatoriska; innehåll i 7.6
   features: readonly string[];
 }
 
+export interface PricingContent { // alla fält obligatoriska; innehåll i 7.6 (1.17, D110)
+  title: string;
+  badge: string;                 // synligt märke, läses också upp (D110)
+  intro: string;
+  tiers: readonly PricingTier[]; // i tabellens ordning i 7.6
+}
+
 export interface FaqItem {       // alla fält obligatoriska
   id: string;                    // ASCII, kebab-case
   question: string;
@@ -308,15 +315,15 @@ export interface NotificationExample { // alla fält obligatoriska
 
 Typerna ovan är specen; varje typ läggs in i `content.ts` ordagrant (utan
 kommentarerna) av den uppgift som först använder den, inte tidigare
-(`NotificationExample` i 1.16, D108; `PricingTier` i 1.17; `FaqItem` i
-1.18).
+(`NotificationExample` i 1.16, D108; `PricingTier` och `PricingContent` i
+1.17, D110; `FaqItem` i 1.18).
 
 `content.ts` exporterar konstanterna `HERO`, `HOW_IT_WORKS_TITLE`, `STEPS`,
 `PREMISES_TITLE`, `PREMISES`, `FOR_BOARD`, `MOBILE_APP`, `PRICING`, `FAQ`, `FOOTER` och
 `PRIVACY`. Varje konstant läggs till av den uppgift som först använder den,
 och formen står i uppgiftens avsnitt i 7 (`HERO` i 7.1, `HOW_IT_WORKS_TITLE`
 och `STEPS` i 7.2, `PREMISES_TITLE` och `PREMISES` i 7.3, `FOR_BOARD` i
-7.4, `MOBILE_APP` i 7.5, D90, D92, D101, D107, D108). `SECTION_IDS` läggs till först när någon kod
+7.4, `MOBILE_APP` i 7.5, `PRICING` i 7.6, D90, D92, D101, D107, D108, D110). `SECTION_IDS` läggs till först när någon kod
 använder den (D92). Sektionskomponenterna hämtar all synlig text härifrån. Texterna står
 ordagrant i avsnitt 7. Testerna skriver de förväntade texterna som litteraler i
 testfilen och importerar dem **inte** från `content.ts` (annars testar testet
@@ -1829,6 +1836,13 @@ mutationerna. Allt körs i Git Bash.
     `src/features/landing/LandingPage.tsx`, alltså `N=5` (D108). Diffbasen
     för mutationerna är 1.15:s sista kodcommit
     0d35070ba905af367dfa1faf109f033f733c443f.
+  - 1.17: `src/features/landing/sections/Pricing.tsx`,
+    `src/features/landing/content.ts` och
+    `src/features/landing/LandingPage.tsx`, alltså `N=3` (D110).
+    `LandingPage.test.tsx` ändras (testet med tidsgränsen och de nya
+    testen), men testfiler ingår inte i urvalet. Diffbasen för
+    mutationerna är 1.16:s sista kodcommit
+    15cfc5be82e5c7825456ad66bdcdbd526ec53b30.
 - Mutationer: i en kopia av `web/` under `.scratch/<U>/`, en i taget mot en
   ren kopia, med skriptet `.scratch/<U>/mutate.mjs`. Alla punkter under
   "Krav på skriptet och loggen" i "Mutationerna i 1.8" gäller, med de här
@@ -2497,6 +2511,193 @@ mutationerna. Allt körs i Git Bash.
   valde 2026-11-26 att köra ändå; från 1.17 gäller regeln om belastning
   i "Tidsgränser" (D109). Avvikelserna i 1.15 och 1.16 står i avsnitt
   12, "För styrelsen 1.15" och "Mobilappen 1.16".
+
+  Bara i 1.17 (D110). `U=1.17`. K29-urvalet har `N=3` (`Pricing.tsx`,
+  `content.ts`, `LandingPage.tsx`; "Täckning, K29" ovan). Skripten
+  `ankare.mjs`, `chunkfel.mjs`, `mut-vaken.sh`, `vaken.ps1` och
+  `run-logs.sh` kopieras från `.scratch/1.16/` till `.scratch/1.17/` och
+  utökas enligt nedan (i `run-logs.sh` byts `U`, `oforandrade`, K29-urvalet,
+  `N` och U-numren i kommandona); allt annat i dem är oförändrat.
+  `finns.mjs`, `last.mjs`, `instabil.mjs` och `fordroj.mjs` är nya, med
+  kontrakten nedan.
+
+  | Id | Katalog | Kommando | Krav |
+  |----|---------|----------|------|
+  | `finns` | roten | `timeout 120 node .scratch/1.17/finns.mjs`, före kodningen | en rad `FINNS … ok` eller `SAKNAS … ok` per post i listan nedan, sista raden `FEL: 0`; EXIT=0 |
+  | `oforandrade` | roten | `git diff --quiet 15cfc5be82e5c7825456ad66bdcdbd526ec53b30 <k> -- web/src/App.tsx web/src/components web/src/features/errors web/src/features/landing/LazySection.tsx web/src/features/landing/IllustrationFigure.tsx web/src/features/landing/sections/Hero.tsx web/src/features/landing/sections/HowItWorks.tsx web/src/features/landing/sections/Premises.tsx web/src/features/landing/sections/ForBoard.tsx web/src/features/landing/sections/MobileApp.tsx web/src/features/landing/heroMedia.ts web/index.html web/scripts web/src/styles web/public web/media-src` | EXIT=0 |
+  | `ankare` | `web/` | `timeout 300 node ../.scratch/1.17/ankare.mjs`, efter `k10` | 30 rader `FÖNSTER <w>x<h> FALL <namn> … ok`: de 28 från 1.16 och `ny-flik-prisplan` i två fönster; sista raden `FEL: 0`; EXIT=0 |
+  | `chunkfel` | `web/` | `timeout 300 node ../.scratch/1.17/chunkfel.mjs`, efter `k10` | en rad `FALL <namn> … ok` för vart och ett av de nio fallen från 1.16 och fallet `pricing`; sista raden `FEL: 0`; EXIT=0 |
+  | `instabil` | `web/` | `timeout 3600 node ../.scratch/1.17/instabil.mjs 10`, efter `k11` | raden `BASELINE … ok`, tio rader `KÖRNING <i> … ok` (i = 1–10), ingen rad `FALLERAT`, sista raden `FEL: 0`; EXIT=0 |
+  | `instabil-fore` | `.scratch/1.17/fore/web/` | `node ../../fordroj.mjs src/features/landing/LandingPage.test.tsx && timeout 300 node node_modules/vitest/vitest.mjs run src/features/landing/LandingPage.test.tsx -t "ger upp efter 10 s om en sektion aldrig laddar"` mot 15cfc5b | raden `FÖRDRÖJNING INSATT: 1`, en rad som innehåller `Unable to find role="heading"`, en rad `Tests` som innehåller `1 failed`; EXIT=1 |
+  | `instabil-fordrojd` | `.scratch/1.17/fore/web/` | samma kommando som `instabil-fore`, mot `<k>` | raden `FÖRDRÖJNING INSATT: 1`, en rad `Tests` som innehåller `1 passed` och ingen rad som innehåller `failed`; EXIT=0 |
+  | `anvandarnamn` | roten | samma kommando som i "Bara i 1.12" | EXIT=0 |
+  | `detektor-prov` | roten | `PROBE=1 timeout 120 node .scratch/1.17/mutate.mjs --regel` | provets extra rad är `<i id="prisplan-rubrik" />` i `Pricing.tsx`; en rad som slutar med `-> SAKNAR ID` och raden `REGEL UTAN ID: 1`; EXIT=0 |
+  | `d-id` | roten | `node .scratch/d-id-jamforelse.mjs 1.17` | `BARA I PLAN: -` och `BARA I ARKITEKTUR: -`; EXIT=0 |
+
+  **`finns` (LARDOMAR 2026-11-29, `NotificationExample`).** Det här är
+  varje typ, konstant, funktion och klass som specen för 1.17 (7.6,
+  "Testerna i 1.17" och denna tabell) säger finns före 1.17, och varje
+  namn som specen säger läggs till i 1.17 (väntat 0). `.scratch/1.17/finns.mjs`
+  har listan nedan ordagrant som en array av `[fil, sträng, väntat]`.
+  För varje post kör skriptet
+  `execFileSync('git', ['show', '15cfc5be82e5c7825456ad66bdcdbd526ec53b30:' + fil])`
+  från roten (sökvägen byggd från `import.meta.url`) och räknar raderna som
+  innehåller strängen som vanlig text, alltså samma tal som
+  `git show 15cfc5b:<fil> | grep -cF -- "<sträng>"`. Raden är
+  `FINNS <fil> "<sträng>" <n> VÄNTAT <väntat> ok|fel`. Väntat `SAKNAS`
+  betyder att `git show` ska ge exitkod ≠ 0 (filen fanns inte), och raden
+  är då `SAKNAS <fil> ok|fel`. Sist `FEL: <antal fel>`, EXIT=0 när det är
+  0, annars 1. Ger `finns` en rad `fel`, lämnas det till arkitekten innan
+  någon kod skrivs. Loggen körs före kodningen och är undantagen från
+  kravet på samma `HEAD`, eftersom den bara läser 15cfc5b.
+
+  | Fil | Sträng | Väntat |
+  |-----|--------|--------|
+  | `web/src/components/ui/index.ts` | `export { Card } from './Card';` | 1 |
+  | `web/src/components/ui/index.ts` | `export { Badge } from './Badge';` | 1 |
+  | `web/src/components/ui/Card.tsx` | `export type CardElement = 'div' \| 'article' \| 'li';` | 1 |
+  | `web/src/components/ui/Card.tsx` | `default: 'rounded-lg border border-neutral-300 bg-white',` | 1 |
+  | `web/src/components/ui/Card.tsx` | `md: 'p-5',` | 1 |
+  | `web/src/components/ui/Card.tsx` | `padding = 'md',` | 1 |
+  | `web/src/components/ui/Badge.tsx` | `const BADGE_BASE = 'inline-block rounded-sm px-2 py-0.5 text-sm font-medium';` | 1 |
+  | `web/src/components/ui/Badge.tsx` | `accent: 'bg-accent-100 text-accent-700',` | 1 |
+  | `web/src/features/landing/content.ts` | `\| 'prisplan'` | 1 |
+  | `web/src/features/landing/content.ts` | `export const MOBILE_APP: MobileAppContent = {` | 1 |
+  | `web/src/features/landing/content.ts` | `PricingTier` | 0 |
+  | `web/src/features/landing/content.ts` | `PricingContent` | 0 |
+  | `web/src/features/landing/content.ts` | `PRICING` | 0 |
+  | `web/src/features/landing/LazySection.tsx` | `export function LazySection({` | 1 |
+  | `web/src/features/landing/LazySection.tsx` | `minHeightClass: string;` | 1 |
+  | `web/src/features/landing/LandingPage.tsx` | `const MobileApp = lazy(() =>` | 1 |
+  | `web/src/features/landing/LandingPage.tsx` | `id="mobilappen"` | 1 |
+  | `web/src/features/landing/LandingPage.tsx` | `Pricing` | 0 |
+  | `web/src/features/landing/LandingPage.tsx` | `prisplan` | 0 |
+  | `web/src/features/landing/LandingPage.tsx` | `min-h-[35rem]` | 0 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `async function renderFreshPage() {` | 1 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `async function afterLoading() {` | 1 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `await screen.findByRole('heading', { level: 2, name: 'Mobilappen' });` | 1 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `const pause = () => new Promise((r) => setTimeout(r, 50));` | 1 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `it('ger upp efter 10 s om en sektion aldrig laddar', async () => {` | 1 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `return vi.importActual<typeof import('./sections/Premises')>(` | 1 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });` | 1 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `Prisplan` | 0 |
+  | `web/src/features/landing/content.test.ts` | `it('MOBILE_APP har texterna i 7.5', () => {` | 1 |
+  | `web/src/features/landing/content.test.ts` | `PRICING` | 0 |
+  | `web/src/features/landing/sections/Pricing.tsx` | - | `SAKNAS` |
+
+  (`\|` i tabellen är tabellens escape för `|`; strängen har ett `|`.)
+  Facit: arkitekten har inget skal och kunde inte köra `git show`.
+  Talen ovan räknades 2026-11-29 med sökverktyget (ripgrep, en sökning per
+  fil, varje sträng som eget mönster) i arbetsträdets filer, och
+  `web/src/features/landing/sections/Pricing*` gav ingen fil. Arbetsträdet
+  var rent (`git status` utan ändringar), commitarna efter 15cfc5b
+  (2706d6e, 4fcc1f9, a256907) har rubrikerna `docs(lardomar)`,
+  `docs(arkitektur)` och `docs(plan)`, och koordinatorn uppgav att
+  `web/` i `HEAD` är lika med 15cfc5b. Det är ett antagande som
+  `finns` prövar: loggen är beviset mot själva commiten; skiljer sig ett
+  tal, gäller loggen, och det lämnas till arkitekten.
+
+  **`ankare.mjs`:**
+  - **Väntan:** efter h2 `Mobilappen` väntar skriptet också på h2
+    `Prisplan`, före `document.fonts.ready`.
+  - **Nytt fall** `ny-flik-prisplan`: `/#prisplan`, mål `#prisplan`; `ok`
+    när `<n>` = 1, `Math.abs(<top> - <m>) <= 1` och `<f>` = 0. Fallet
+    körs bara i fönstren `1280x400` och `390x700`, sist i respektive
+    fönster, eftersom `Prisplan` är sista sektionen på sidan tills 1.18
+    och det inte är mätt att den är högre än 800 px vid 1280 px bredd
+    (samma skäl som för `ny-flik-for-styrelsen` i 1.15). Ger fallet `fel`
+    i något av de två fönstren, lämnas det till arkitekten med raden;
+    ingen höjd eller tolerans ändras.
+  - Övriga fall och krav är desamma som i 1.16, också
+    `ny-flik-for-styrelsen` och `ny-flik-mobilappen` i sina två fönster.
+
+  **`chunkfel.mjs`:**
+  - **Mönster:** `**/assets/Pricing-*.js`.
+  - **Nytt fall** `pricing`, efter `mobileapp` och före `aldrig`: `/`,
+    `Pricing` avbruten; `ok` när `<h1>` = 1, `<b>` = 1, `<e>` = 1 (i
+    `#prisplan`), h2 `Så fungerar det`, `Lokalerna`, `För styrelsen` och
+    `Mobilappen` finns, `<u>` = 0, `<busy>` = 0 och `<f>` = 0.
+  - Övriga fall och krav är desamma som i 1.16.
+
+  **`instabil` (D110, det instabila testet från 1.16).** Kontrakt för
+  `.scratch/1.17/instabil.mjs <antal>`, kört från `web/`:
+  - Varje körning av sviten är
+    `spawnSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', '--reporter=json', '--outputFile=' + <json>], { timeout: 600_000, stdio: 'ignore' })`
+    (utdatan står i JSON-filen; `stdio: 'ignore'` hindrar att `spawnSync`
+    avbryter vid `maxBuffer`),
+    där `<json>` är `../.scratch/1.17/instabil/<tidsstämpel>-<i>.json`
+    (`<i>` = `uppvarmning`, `baseline` eller 1–`<antal>`; katalogen skapas
+    om den saknas). Körtiden `<s>` mäts med `performance.now()` runt anropet.
+    Ur JSON-filen läses `numPassedTests` (`<p>`), `numFailedTests` (`<fl>`)
+    och, i `testResults[].assertionResults[]`, posten med `title` lika med
+    `ger upp efter 10 s om en sektion aldrig laddar`: `status` (`<st>`) och
+    `duration` (`<d>`, avrundad till heltal ms). Saknas filen eller posten
+    blir `<st>` `saknas`.
+  - **Först** en uppvärmning utan last (`<i>` = `uppvarmning`), så att en
+    kall första körning inte blir baslinje:
+    `UPPVÄRMNING EXIT=<e> SVIT <s> ms`, utan krav.
+  - **Sedan** `BASELINE`, utan last:
+    `BASELINE EXIT=<e> PASSED <p> FAILED <fl> GER-UPP <st> <d> ms SVIT <s> ms ok|fel`,
+    `ok` när `<e>` = 0, `<fl>` = 0 och `<st>` = `passed`.
+  - **Sist** för i = 1–`<antal>`: lasten startas som en egen process,
+    `spawn(process.execPath, ['../.scratch/1.17/last.mjs'])`, och skriptet
+    väntar tills den har skrivit raden `LAST <t>`; sedan körs sviten som
+    ovan, och sist avslutas lasten med `kill()` och väntan på `exit`.
+    Raden är
+    `KÖRNING <i> LAST <t> EXIT=<e> PASSED <p> FAILED <fl> GER-UPP <st> <d> ms SVIT <s> ms ok|fel`,
+    `ok` när `<e>` = 0, `<fl>` = 0, `<st>` = `passed`, `<t>` =
+    `os.availableParallelism()` och `<s>` är större än baslinjens `<s>`
+    (lasten bet alltså på sviten). För varje test med `status` ≠
+    `passed` i en körning skrivs `FALLERAT <i> <fullName>` och första
+    raden i `failureMessages`.
+  - Efter körningarna `MAX GER-UPP <största d> ms` och
+    `FEL: <antal rader med fel>`;
+    EXIT=0 när det är 0, annars 1.
+  - `.scratch/1.17/last.mjs` startar `os.availableParallelism()`
+    `Worker`-trådar (`node:worker_threads`, `eval: true`) som var och en
+    räknar i en oändlig loop, skriver `LAST <antal trådar>` på stdout när
+    alla har startat och slutar först när processen avslutas. Ingen
+    inställning i systemet ändras, och inget annat startas.
+  - Skiljer sig JSON-formatet från fälten ovan, lämnas det till arkitekten
+    innan något i skriptet ändras. Ger en körning `FALLERAT` för något
+    annat test än `ger upp efter 10 s om en sektion aldrig laddar`, är det
+    ett nytt instabilt test (LARDOMAR, "Ett test som kan bli rött på
+    oförändrad kod är ett fel"), och det lämnas till arkitekten med
+    loggen och JSON-filen.
+
+  **`instabil-fore` och `instabil-fordrojd` (det deterministiska provet).**
+  `.scratch/1.17/fordroj.mjs <fil>` läser filen (sökväg relativt
+  arbetskatalogen) och söker med
+  `String.raw`-mönstret `await gate;(\s*)return (premises;|vi\.importActual<typeof import\('\.\/sections\/Premises'\)>\()`
+  (flaggan `g`). Ger det inte exakt en träff, skriver skriptet
+  `FÖRDRÖJNING: <n> TRÄFFAR` och avslutar med EXIT=2. Annars ersätts
+  träffen med `await gate;$1await new Promise((r) => setTimeout(r, 1_500));$1return $2`,
+  filen skrivs, och skriptet skriver `ERSÄTTNING: <JSON.stringify(den nya raden)>`
+  och `FÖRDRÖJNING INSATT: 1` och avslutar med EXIT=0. Fördröjningen
+  läggs alltså efter grinden, där testet i 15cfc5b väntar med
+  `findByRole`:s standardgräns 1000 ms och testet från 1.17 med
+  `LATE_LOAD_TIMEOUT_MS` (7.6, "Testerna i 1.17"). Kopian skapas från
+  roten med `git worktree add --detach .scratch/1.17/fore 15cfc5b`, följt
+  av `npm ci` i `.scratch/1.17/fore/web`; efter `instabil-fore` tas den
+  bort med `git worktree remove --force .scratch/1.17/fore`, och samma
+  sak görs med `<k>` för `instabil-fordrojd`. Loggarna har `HEAD: 15cfc5b…`
+  respektive `HEAD: <k>`, `ÄNDRADE: 0` (rubrikraderna skrivs innan
+  `fordroj.mjs` ändrar filen) och är undantagna från kravet på samma
+  `HEAD`. Ger `instabil-fore` EXIT=0, fäller provet inte det gamla
+  testet, och 1.17 lämnas tillbaka till arkitekten; ger
+  `instabil-fordrojd` EXIT≠0, lämnas det också tillbaka.
+
+  `ankare-fore`, `chunkfel-fore`, `k18`, `k22`, `k22-utan-kalla` och
+  `media-sha` körs inte, av skälen i "Bara i 1.15".
+
+  Ordningen: `finns` före kodningen. Efter commit `kod-oforandrad`,
+  `oforandrade`, `k8`, `k9`, `k10`, `ankare`, `chunkfel`, `k11`,
+  `instabil`, `k29`, `k8b`, `k9b`, `anvandarnamn`, `detektor-prov`, `d-id`
+  och `mutationer`, med samma `HEAD`, och `instabil-fore` och
+  `instabil-fordrojd` i kopian, en i taget. `instabil` belastar datorn med
+  avsikt och körs därför inte samtidigt med någon annan logg. Datorn hålls
+  vaken under `mutationer` (D100, D104). Belastning från annat under
+  `mutationer` hanteras enligt "Tidsgränser" (D109).
 
   Bara i 1.12 (D90). Utfallen från båda varven 2026-11-24 står i avsnitt
   12, "Hero 1.12".
@@ -3527,6 +3728,78 @@ standardvärden, `buttonClassName`, `cn`, `{...rest}`, `ui/index.ts` eller
 `??`.
 
 Undantag i 1.16 (D108): inga. Ger detektorn en träff som listan inte
+täcker, lämnas den till arkitekten.
+
+**Mutationerna i 1.17 (D79, D82, D83, D85, D91, D98, D103, D110).** Skriptet
+är `.scratch/1.17/mutate.mjs`, en kopia av 1.16:s skript med listan nedan
+och diffbasen 1.16:s sista kodcommit
+15cfc5be82e5c7825456ad66bdcdbd526ec53b30. Reglerna från D98 och D103
+gäller, och detektorn läser bara tillagda rader för regel 3 (`INTE I
+DIFFEN`, som i 1.16). Står ankaret på flera rader efter Prettier, matchar
+skriptets ankare filens text, och beskrivningen nedan avgör vilken
+förekomst som avses. Diffens filer är K29-urvalet för 1.17. Testnamnen
+står i 7.6, "Testerna i 1.17". Testfilerna är `Pricing.test.tsx`,
+`content.test.ts` och `LandingPage.test.tsx`.
+
+| Id | Fil | Mutation (regel) | Körs med | Fall |
+|----|-----|------------------|----------|------|
+| Q1 | `Pricing.tsx` | `mx-auto ` tas bort ur `PRICING_SECTION` (3) | vitest | `sektionen har sina klasser` |
+| Q2 | `Pricing.tsx` | `'flex flex-wrap items-center gap-3'` -> `'flex-wrap items-center gap-3'` i `PRICING_HEADER` (3) | vitest | `rubrikraden har sina klasser` |
+| Q3 | `Pricing.tsx` | ` text-primary-900` tas bort ur `PRICING_TITLE` (3, D110) | vitest | `rubriken har sina klasser` |
+| Q4 | `Pricing.tsx` | ` text-neutral-600` tas bort ur `PRICING_INTRO` (3, D110) | vitest | `exempeltexten har sina klasser` |
+| Q5 | `Pricing.tsx` | `'mt-10 grid gap-8 md:grid-cols-3'` -> `'grid gap-8 md:grid-cols-3'` i `PRICING_LIST` (3) | vitest | `listan har sina klasser` |
+| Q6 | `Pricing.tsx` | `'flex flex-col gap-4'` -> `'flex-col gap-4'` i `PRICING_CARD` (3) | vitest | `korten har sina klasser` |
+| Q7 | `Pricing.tsx` | ` text-primary-900` tas bort ur `PRICING_NAME` (3, D110) | vitest | `namnen har sina klasser` |
+| Q8 | `Pricing.tsx` | ` text-primary-900` tas bort ur `PRICING_PRICE` (3, D110) | vitest | `priserna har sina klasser` |
+| Q9 | `Pricing.tsx` | ` text-neutral-600` tas bort ur `PRICING_FEATURES` (3, D110) | vitest | `punktlistorna har sina klasser` |
+| Q10 | `Pricing.tsx` | `aria-labelledby="prisplan-rubrik"` tas bort (5) | vitest | `sektionen heter som rubriken` |
+| Q11 | `Pricing.tsx` | `id="prisplan-rubrik"` tas bort (5) | vitest | `sektionen heter som rubriken` |
+| Q12 | `Pricing.tsx` | `<Badge variant="accent">` -> `<Badge>` (extra) | vitest | `Badge har sina klasser` |
+| Q13 | `Pricing.tsx` | `as="li"` -> `as="div"` (extra) | vitest | `nivåerna är kort i en lista` |
+| Q14 | `Pricing.tsx` | `<h2` -> `<h3` och `</h2>` -> `</h3>` (extra) | vitest | `rubriken är h2 Prisplan` |
+| Q15 | `Pricing.tsx` | `<h3 className={PRICING_NAME}>{tier.name}</h3>` -> `<h4 className={PRICING_NAME}>{tier.name}</h4>` (extra) | vitest | `namnen är h3 i tabellens ordning` |
+| Q16 | `Pricing.tsx` | `{tier.price}` -> `{tier.name}` (extra) | vitest | `priserna i tabellens ordning` |
+| Q17 | `Pricing.tsx` | `>{feature}<` -> `>{tier.name}<` (extra; inte `key`) | vitest | `punkterna i tabellens ordning` |
+| Q18 | `Pricing.tsx` | `{PRICING.badge}` -> `{PRICING.title}` (extra) | vitest | `Badge Exempel står efter rubriken` |
+| Q19 | `Pricing.tsx` | raden `<Badge variant="accent">{PRICING.badge}</Badge>` flyttas in i h2, direkt efter `{PRICING.title}` (extra) | vitest | `Badge Exempel står efter rubriken` |
+| Q20 | `Pricing.tsx` | `<p className={PRICING_INTRO}>{PRICING.intro}</p>` tas bort (extra) | vitest | `visar exempeltexten` |
+| Q21 | `Pricing.tsx` | en `<button type="button">Välj</button>` läggs till efter `<p className={PRICING_PRICE}>{tier.price}</p>` (extra) | vitest | `sektionen har ingen länk och ingen knapp` |
+| Q22 | `Pricing.tsx` | en `<a href="/demo">Välj</a>` läggs till efter `<p className={PRICING_PRICE}>{tier.price}</p>` (extra) | vitest | `sektionen har ingen länk och ingen knapp` |
+| Q23 | `Pricing.tsx` | en `<input aria-label="Antal" />` läggs till efter `<p className={PRICING_PRICE}>{tier.price}</p>` (extra) | vitest | `ingen form och ingen input i sektionen` |
+| Q24 | `Pricing.tsx` | en `<form aria-label="Köp" />` läggs till efter `<p className={PRICING_PRICE}>{tier.price}</p>` (extra) | vitest | `ingen form och ingen input i sektionen` |
+| Q25 | `content.ts` | `title: 'Prisplan'` -> `title: 'Priser'` (extra) | vitest | `PRICING har texterna i 7.6` |
+| Q26 | `content.ts` | `badge: 'Exempel'` -> `badge: 'Demo'` (extra) | vitest | `PRICING har texterna i 7.6` |
+| Q27 | `content.ts` | `'Exempel på prissättning` -> `'Prissättning` (extra) | vitest | `PRICING har texterna i 7.6` |
+| Q28 | `content.ts` | `'490 kr/mån'` -> `'490 kr'` (extra) | vitest | `PRICING har texterna i 7.6` |
+| Q29 | `content.ts` | `'Pris på förfrågan'` -> `'Pris på begäran'` (extra) | vitest | `PRICING har texterna i 7.6` |
+| Q30 | `content.ts` | `'Mobilapp med notiser'` -> `'Mobilapp'` (extra) | vitest | `PRICING har texterna i 7.6` |
+| Q31 | `LandingPage.tsx` | raden med `<LazySection id="prisplan" … />` tas bort (extra) | vitest | `Prisplan laddas via LazySection` |
+| Q32 | `LandingPage.tsx` | `id="prisplan"` -> `id="vanliga-fragor"` (5) | vitest | `reservytan för Prisplan har min-h-[35rem]` |
+| Q33 | `LandingPage.tsx` | `minHeightClass="min-h-[35rem]"` -> `minHeightClass="min-h-0"` (extra) | vitest | `reservytan för Prisplan har min-h-[35rem]` |
+| Q34 | `LandingPage.tsx` | raderna med `<LazySection id="mobilappen" … />` och `<LazySection id="prisplan" … />` byter plats (extra) | vitest | `Prisplan ligger efter Mobilappen i main` |
+| Q35 | `LandingPage.tsx` | konstanten `Pricing` med `lazy(…)` ersätts med `import { Pricing } from './sections/Pricing';` (extra) | vitest | `Prisplan laddas via LazySection` |
+
+`m` för 1.17 är antalet rader i tabellen, alltså m = 35 (≤ 119, D82;
+35 × 240 = 8 400 s < 28 800 s). Ingen post har `tsc`; Q31 och Q35 ger
+typ- eller lintfel (oanvänd eller fel typ på `Pricing`) men körs med
+vitest, som P50, B34 och M53. Regel 3 ger en träff per konstant i
+`Pricing.tsx` (Q1–Q9), eftersom alla står på nya rader och varje namn
+står i ett `className={…}`, också `PRICING_CARD` på `Card`. Regel 5 ger
+`aria-labelledby` och `id` i `Pricing.tsx` (Q10, Q11) och `id="prisplan"`
+i `LandingPage.tsx` (Q32). Regel 1, 2, 4, 6, 7, 8 och 9 ger inga
+träffar: `.map` är inget villkor, och ingen av filerna har standardvärden,
+`buttonClassName`, `cn`, `{...rest}`, `ui/index.ts` eller `??`. `variant`
+och `as` på delade komponenter och fälten i `PRICING` är inga
+klasssträngar (D91); `variant` och `as` prövas av Q12 och Q13 (LARDOMAR
+2026-11-24, P5, 1.5b, props till delade komponenter), och "ingen knapp,
+ingen länk, ingen `<form>`, ingen `<input>`" av Q21–Q24 (element som inte
+ska finnas). Ankarna i Q25–Q30 ger en träff var i `content.ts`. Ankaret
+`{tier.price}` står en gång, `>{feature}<` en gång (inte i `key={feature}`)
+och `{PRICING.badge}` en gång i `Pricing.tsx`. Q32 byter till ett
+`SectionId` som ingen sektion använder i 1.17, så att typen godtar
+mutanten och bara testet fäller den.
+
+Undantag i 1.17 (D110): inga. Ger detektorn en träff som listan inte
 täcker, lämnas den till arkitekten.
 
 **Kontrollen av skripten i 1.5** (arbetskatalog `web/`, Git Bash):
@@ -7709,7 +7982,347 @@ testnamn och inga förväntade värden ändras, och inga andra test i filen
 - Tester: exempeltexten och Badge; varje namn, pris och punkt i tabellen som
   litteral och i tabellens ordning; frånvaro av `form`/`input`; att
   sektionen har ingen länk och ingen knapp (`queryAllByRole('link')` och
-  `queryAllByRole('button')` är tomma).
+  `queryAllByRole('button')` är tomma). Se "Testerna i 1.17" nedan (D110).
+
+Från D110 är filerna nedan facit för 1.17, ordagrant utom radbrytningar
+och indrag. Gemensamt som i 7.1–7.5: klasserna ordagrant, klasslistor
+som mängder (`split(' ').sort()`) mot literaler i testfilen, och
+testnamnen innehåller fallsträngarna i "Mutationerna i 1.17" (5.1).
+Sektionen har bara texterna ovan: inga knappar, länkar, formulär,
+"Mest populär"-märken, rabatter eller andra etiketter.
+
+**Det som finns och det som läggs till (LARDOMAR 2026-11-29).** `Card`
+och `Badge` exporteras från `web/src/components/ui/index.ts`, `Card` har
+`as` med `'li'`, standardvärdena `variant = 'default'` och
+`padding = 'md'`, och `Badge` har varianten `accent`; `content.ts` har
+`'prisplan'` i `SectionId` och `MOBILE_APP`. `PricingTier`,
+`PricingContent`, `PRICING`, `Pricing.tsx` och `min-h-[35rem]` finns
+inte i 15cfc5b och läggs till i 1.17 enligt blocken nedan. Sökningarna
+och talen står i 5.1, "Bara i 1.17" (`finns`). Byggaren som hittar
+något annat som specen säger finns men som saknas, lämnar det till
+arkitekten och lägger inte till det själv.
+
+**`content.ts`** får, efter `MOBILE_APP`, ordagrant enligt 3.1 (utan
+kommentarerna):
+
+```ts
+export interface PricingTier {
+  name: 'Bas' | 'Förening' | 'Fastighetsägare';
+  price: string;
+  features: readonly string[];
+}
+
+export interface PricingContent {
+  title: string;
+  badge: string;
+  intro: string;
+  tiers: readonly PricingTier[];
+}
+
+export const PRICING: PricingContent = {
+  title: 'Prisplan',
+  badge: 'Exempel',
+  intro:
+    'Exempel på prissättning för en fiktiv produkt. Det går inte att köpa eller betala något.',
+  tiers: [
+    {
+      name: 'Bas',
+      price: '490 kr/mån',
+      features: ['Upp till 30 lägenheter', 'Alla lokaler'],
+    },
+    {
+      name: 'Förening',
+      price: '990 kr/mån',
+      features: ['Upp till 150 lägenheter', 'BankID', 'Mobilapp med notiser'],
+    },
+    {
+      name: 'Fastighetsägare',
+      price: 'Pris på förfrågan',
+      features: ['Flera föreningar', 'Gemensam administration'],
+    },
+  ],
+};
+```
+
+Alla mellanslag i texterna är U+0020; inga osynliga tecken.
+
+**`web/src/features/landing/sections/Pricing.tsx`** (ny):
+
+```tsx
+import type { JSX } from 'react';
+import { Badge, Card } from '../../../components/ui';
+import { PRICING } from '../content';
+
+const PRICING_SECTION = 'mx-auto max-w-content px-4 py-16 md:px-8 md:py-24';
+const PRICING_HEADER = 'flex flex-wrap items-center gap-3';
+const PRICING_TITLE = 'font-heading text-3xl font-semibold text-primary-900 md:text-4xl';
+const PRICING_INTRO = 'mt-4 text-lg text-neutral-600';
+const PRICING_LIST = 'mt-10 grid gap-8 md:grid-cols-3';
+const PRICING_CARD = 'flex flex-col gap-4';
+const PRICING_NAME = 'font-heading text-xl font-semibold text-primary-900';
+const PRICING_PRICE = 'text-2xl font-semibold text-primary-900';
+const PRICING_FEATURES = 'list-disc space-y-2 pl-5 text-neutral-600';
+
+export function Pricing(): JSX.Element {
+  return (
+    <section aria-labelledby="prisplan-rubrik" className={PRICING_SECTION}>
+      <div className={PRICING_HEADER}>
+        <h2 id="prisplan-rubrik" className={PRICING_TITLE}>
+          {PRICING.title}
+        </h2>
+        <Badge variant="accent">{PRICING.badge}</Badge>
+      </div>
+      <p className={PRICING_INTRO}>{PRICING.intro}</p>
+      <ul className={PRICING_LIST}>
+        {PRICING.tiers.map((tier) => (
+          <Card key={tier.name} as="li" className={PRICING_CARD}>
+            <h3 className={PRICING_NAME}>{tier.name}</h3>
+            <p className={PRICING_PRICE}>{tier.price}</p>
+            <ul className={PRICING_FEATURES}>
+              {tier.features.map((feature) => (
+                <li key={feature}>{feature}</li>
+              ))}
+            </ul>
+          </Card>
+        ))}
+      </ul>
+    </section>
+  );
+}
+```
+
+- `Card` med standardvärdena (`variant="default"`, `padding="md"`), så
+  kortet får `rounded-lg border border-neutral-300 bg-white p-5` och
+  sedan `PRICING_CARD` (`className` sist, 6.3).
+- `Badge` står efter h2, inte i den, så att rubrikens och sektionens
+  namn är `Prisplan`. Märket har **inte** `aria-hidden`: "Exempel" är
+  beskedet att prisplanen inte är en riktig produkt (A10, D27), och det
+  ska nå också den som hoppar mellan rubriker. Bortvalt: `aria-hidden`
+  som i `IllustrationFigure` (där sa `aria-label` och bildtexten samma
+  sak; här är märket det första beskedet efter rubriken).
+- Punkterna har `list-disc` och `space-y-2`, inte `flex`, så att
+  listmarkörerna står kvar.
+- Ingen `role` utöver det som elementen ger, ingen `<img>`, ingen `<a>`,
+  ingen `<button>`, ingen `<form>` och ingen `<input>`.
+- Kontrast (4.2): rubriken T1, `Badge` `accent` T10, exempeltexten T3
+  (`neutral-600` på `neutral-50`), namn och pris T2 (`primary-900` på
+  `white`), punkterna och deras markörer T4 (`neutral-600` på `white`).
+  Kortets kant `border-neutral-300` bär ingen text och är dekorativ, som
+  på `Card` i övrigt. Inget nytt kontrastpar behövs.
+- Regel 3 pekar ut `text-primary-900` i `PRICING_TITLE`, `PRICING_NAME`
+  och `PRICING_PRICE` och `text-neutral-600` i `PRICING_INTRO` och
+  `PRICING_FEATURES` (D110); övriga konstanter får sin första klass
+  borttagen.
+- Spärren i 7.11 (1.21) skannar filen: inga ord ur mönstren (`köp nu`,
+  `betala nu`, `kassan`, `\d+ av 5` och så vidare) och ingen `<form`.
+  "Det går inte att köpa eller betala något." ger ingen träff på
+  `payment-flow` (`betala\s*nu`, `k[öo]p\s*nu`).
+
+**`LandingPage.tsx`** efter 1.17 (D110): som efter 1.16, med två
+tillägg och inget annat ändrat. Efter konstanten `MobileApp`:
+
+```tsx
+const Pricing = lazy(() =>
+  import('./sections/Pricing').then((module) => ({ default: module.Pricing })),
+);
+```
+
+och i `<main>`, direkt efter `<LazySection id="mobilappen" … />`:
+
+```tsx
+<LazySection id="prisplan" component={Pricing} minHeightClass="min-h-[35rem]" />
+```
+
+`min-h-[35rem]` är en uppskattning som justeras i 1.22 och skiljer sig
+från `40rem`, `60rem`, `50rem` och `45rem`, så att Q33 har en enda
+träff. `SCROLL_WAIT_MS`, `scrollToHashWhenLoaded` och allt annat i
+filen är oförändrat.
+
+**Filer som 1.17 inte ändrar:** `App.tsx`, `components/*` (också
+`ui/Card.tsx`, `ui/Badge.tsx` och `ui/index.ts`), `features/errors/*`,
+`LazySection.tsx`, `IllustrationFigure.tsx`, `Hero.tsx`,
+`HowItWorks.tsx`, `Premises.tsx`, `ForBoard.tsx`, `MobileApp.tsx`,
+`heroMedia.ts`, `index.html`, `scripts/`, `styles/`, `public/` och
+`media-src/`. Kontrolleras med loggen `oforandrade` i 5.1, "Bara i
+1.17". Testfilerna för de filerna ändras inte heller; de enda testfiler
+som ändras är `content.test.ts` och `LandingPage.test.tsx`, och
+`Pricing.test.tsx` är ny.
+
+**Testerna i 1.17 (D110), namnen ordagrant**
+
+`content.test.ts` (utökas; `PRICING` läggs till i importen): `PRICING har
+texterna i 7.6` (`toEqual` mot hela objektet som literal, med texterna
+ur tabellen ovan).
+
+`Pricing.test.tsx` (ny; renderar `<Pricing />` utan router). Hjälpare i
+filen, som i `MobileApp.test.tsx`: `classSet(element)` (kastar
+`'Inget element.'` för `null`) och `sorted(list)`, och dessutom
+
+```ts
+function region(): HTMLElement {
+  return screen.getByRole('region', { name: 'Prisplan' });
+}
+
+function tierList(): Element {
+  const list = region().querySelector('ul');
+  if (list === null) throw new Error('Ingen lista.');
+  return list;
+}
+
+function cards(): Element[] {
+  return Array.from(tierList().children);
+}
+```
+
+Testen:
+- `rubriken är h2 Prisplan` (`getByRole('heading', { level: 2, name: 'Prisplan' })`
+  finns);
+- `sektionen heter som rubriken` (`region()` finns);
+- `Badge Exempel står efter rubriken` (h2:s `textContent` är `Prisplan`;
+  dess `nextElementSibling` har `tagName` `SPAN` och `textContent`
+  `Exempel`);
+- `visar exempeltexten` (`getByText` med
+  `Exempel på prissättning för en fiktiv produkt. Det går inte att köpa eller betala något.`
+  som literal);
+- `nivåerna är kort i en lista` (`tierList().tagName` är `UL`, och
+  `cards().map((card) => [card.tagName, card.children.length])` är
+  `[['LI', 3], ['LI', 3], ['LI', 3]]`);
+- `namnen är h3 i tabellens ordning`
+  (`cards().map((card) => [card.children[0]?.tagName, card.children[0]?.textContent])`
+  är `[['H3', 'Bas'], ['H3', 'Förening'], ['H3', 'Fastighetsägare']]`);
+- `priserna i tabellens ordning`
+  (`cards().map((card) => [card.children[1]?.tagName, card.children[1]?.textContent])`
+  är `[['P', '490 kr/mån'], ['P', '990 kr/mån'], ['P', 'Pris på förfrågan']]`);
+- `punkterna i tabellens ordning`
+  (`cards().map((card) => [card.children[2]?.tagName, Array.from(card.children[2]?.children ?? [], (item) => item.textContent)])`
+  är
+  `[['UL', ['Upp till 30 lägenheter', 'Alla lokaler']], ['UL', ['Upp till 150 lägenheter', 'BankID', 'Mobilapp med notiser']], ['UL', ['Flera föreningar', 'Gemensam administration']]]`);
+- `sektionen har ingen länk och ingen knapp`
+  (`within(region()).queryAllByRole('link')` och
+  `within(region()).queryAllByRole('button')` har längden 0);
+- `ingen form och ingen input i sektionen`
+  (`region().querySelectorAll('form')` och
+  `region().querySelectorAll('input')` har längden 0);
+- klasserna, med mängderna som literaler och varje gång för alla element
+  av slaget:
+  - `sektionen har sina klasser` (`region()`:
+    `['mx-auto', 'max-w-content', 'px-4', 'py-16', 'md:px-8', 'md:py-24']`);
+  - `rubrikraden har sina klasser` (h2:s `parentElement`:
+    `['flex', 'flex-wrap', 'items-center', 'gap-3']`);
+  - `rubriken har sina klasser` (h2:
+    `['font-heading', 'text-3xl', 'font-semibold', 'text-primary-900', 'md:text-4xl']`);
+  - `Badge har sina klasser` (h2:s `nextElementSibling`:
+    `['inline-block', 'rounded-sm', 'px-2', 'py-0.5', 'text-sm', 'font-medium', 'bg-accent-100', 'text-accent-700']`);
+  - `exempeltexten har sina klasser` (`['mt-4', 'text-lg', 'text-neutral-600']`);
+  - `listan har sina klasser` (`tierList()`:
+    `['mt-10', 'grid', 'gap-8', 'md:grid-cols-3']`);
+  - `korten har sina klasser` (`cards()` har längden 3, och varje kort:
+    `['rounded-lg', 'border', 'border-neutral-300', 'bg-white', 'p-5', 'flex', 'flex-col', 'gap-4']`);
+  - `namnen har sina klasser` (varje `card.children[0]`:
+    `['font-heading', 'text-xl', 'font-semibold', 'text-primary-900']`);
+  - `priserna har sina klasser` (varje `card.children[1]`:
+    `['text-2xl', 'font-semibold', 'text-primary-900']`);
+  - `punktlistorna har sina klasser` (varje `card.children[2]`:
+    `['list-disc', 'space-y-2', 'pl-5', 'text-neutral-600']`).
+
+  Varje literal jämförs efter `sorted(...)`, som i `MobileApp.test.tsx`.
+
+`LandingPage.test.tsx` (ändras uttryckligen, D110):
+- Tre nya test direkt efter `Mobilappen ligger efter För styrelsen i main`,
+  byggda som testen för Mobilappen:
+  - `Prisplan laddas via LazySection` (med `renderFreshPage`: direkt
+    efter `render` finns ingen h2 `Prisplan`; `findByRole` hittar den);
+  - `reservytan för Prisplan har min-h-[35rem]` (med `renderFreshPage`,
+    direkt efter `render`:
+    `document.getElementById('prisplan')?.firstElementChild` har klassen,
+    och sedan hittar `findByRole` h2 `Prisplan`);
+  - `Prisplan ligger efter Mobilappen i main` (`compareDocumentPosition`
+    mellan regionerna `Mobilappen` och `Prisplan`, båda hittade med
+    `findByRole` inom `main`).
+- `afterLoading` får raden
+  `await screen.findByRole('heading', { level: 2, name: 'Prisplan' });`
+  sist, och kommentaren ovanför blir, ordagrant:
+  `// "Efter laddningen": h2 Så fungerar det, h2 Lokalerna, h2 För styrelsen,`
+  `// h2 Mobilappen och h2 Prisplan har hittats (från 1.15, D107; Mobilappen`
+  `// från 1.16, D108; Prisplan från 1.17, D110).`
+- Testet `ger upp efter 10 s om en sektion aldrig laddar` byts mot
+  blocket nedan (D110). Namnet, stegen med falska timers och alla
+  förväntningar är oförändrade; det som ändras är att `Premises` laddas
+  **före** grinden i stället för efter den, att väntan efter grinden har
+  en namngiven gräns, och att testet har en egen, namngiven tidsgräns.
+
+```tsx
+  // Tidsgränserna för testet nedan (1.17, D110). Premises laddas före
+  // grinden, så att inget efter release() väntar på att en modul ska laddas.
+  const LATE_LOAD_TIMEOUT_MS = 5_000;
+  const GIVE_UP_TEST_TIMEOUT_MS = 20_000;
+
+  it(
+    'ger upp efter 10 s om en sektion aldrig laddar',
+    { timeout: GIVE_UP_TEST_TIMEOUT_MS },
+    async () => {
+      window.history.pushState({}, '', '/#lokalerna');
+      let release!: () => void;
+      const gate = new Promise<void>((r) => {
+        release = r;
+      });
+      vi.resetModules();
+      const premises = await vi.importActual<
+        typeof import('./sections/Premises')
+      >('./sections/Premises');
+      vi.doMock('./sections/Premises', async () => {
+        await gate;
+        return premises;
+      });
+      try {
+        const { LandingPage: Fresh } = await import('./LandingPage');
+        const removeEventListener = vi.spyOn(window, 'removeEventListener');
+        const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        render(
+          <MemoryRouter initialEntries={['/']}>
+            <Fresh />
+          </MemoryRouter>,
+        );
+        act(() => {
+          vi.advanceTimersByTime(9_999);
+        });
+        expect(removeEventListener).not.toHaveBeenCalledWith(
+          'wheel',
+          expect.any(Function),
+        );
+        act(() => {
+          vi.advanceTimersByTime(1);
+        });
+        for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+          expect(removeEventListener).toHaveBeenCalledWith(
+            type,
+            expect.any(Function),
+          );
+        }
+        expect(disconnect).toHaveBeenCalled();
+        vi.useRealTimers();
+        release();
+        await screen.findByRole(
+          'heading',
+          { level: 2, name: 'Lokalerna' },
+          { timeout: LATE_LOAD_TIMEOUT_MS },
+        );
+        await pause();
+        expect(scrollIntoView).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+        vi.doUnmock('./sections/Premises');
+      }
+    },
+  );
+```
+
+- Formen `it(name, { timeout }, fn)` finns i Vitest 5.1.1
+  (`TestCollectorCallable` i `node_modules/vitest/dist/chunks/config.d.BpJq6tRA.d.ts`:
+  `(name: string | Function, options?: TestCollectorOptions, fn?: TestFunction<ExtraContext>): void;`,
+  och `TestOptions` har `timeout?: number`), läst 2026-11-29.
+- Inga andra test i filen ändras.
 
 ### 7.7 Vanliga frågor (1.18) - `id="vanliga-fragor"`
 
@@ -8365,7 +8978,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.14 | **Lokalerna, lazy-laddad, med lokalbilderna.** Kördes efter att 1.13 var godkänd. Beviset kördes 2026-11-25 med `<k>` och `<H>` affaa14 (`k18`, `k18-muxer` och `k22` före commit, mot 9804ac4): alla loggar var gröna med `Tests  517 passed (517)`, `K29-FILER EXIT=0` (`N=4`), 27 bilder under 153600 byte och samma 27 summor i `media-sha`, `ankare` med 24 `ok` och `FEL: 0`, `ankare-fore` med `FEL: 9` och `EXIT=1`, `k22-utan-kalla` med `EXIT=1`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 66 AV 66` i `mutationer-20261125T235505.log`, med datorn vaken under körningen (avsnitt 12, "Lokalerna 1.14"). Granskningen av affaa14 (2026-11-26) underkände 1.14 på ett fel i specen: i Chrome gav `route.abort()` på `Premises-*.js` (och `HowItWorks-*.js`) React Routers `Unexpected Application Error!` med en `TypeError` på engelska, och heron, sidhuvudet och `<h1>` försvann (LARDOMAR 2026-11-26, P5, 1.14, blockerande). Första varvets bevis är därmed underkänt. **Andra varvet (D105):** `LazySection` får felgränsen `LoadErrorBoundary` och felrutan (6.9), `App.tsx` får `errorElement: <RouteErrorPage />` och `RouteErrorPage.tsx` skapas (5.7, 7.9), `LandingPage.tsx` får `SCROLL_WAIT_MS` (7.3); testen i 7.3, "Testerna i 1.14" (andra varvet); P67–P89, alltså m = 89; K29-urvalet med `N=7`; loggarna `chunkfel` och `chunkfel-fore` och den ändrade `oforandrade` (5.1, "Bara i 1.14"). Diffbasen för mutationerna var fortfarande 36dc8cb. Byggarens förprov av `chunkfel` gav `fel` i fallet `aldrig`, eftersom räkningen också tog med Playwrights egna lyssnare; räkningen begränsades till appens observatör och lyssnare (D106). Andra varvets bevis kördes 2026-11-26 med `<k>` 4ce258c och `<H>` 822bdbe: alla loggar var gröna med `Tests  535 passed (535)`, `K29-FILER EXIT=0` (`N=7`), `ankare` med 24 `ok`, `chunkfel` med 7 `ok` och `FEL: 0`, `chunkfel-fore` med `FEL: 7` och `EXIT=1`, `ankare-fore` med `FEL: 9`, `k22-utan-kalla` med `EXIT=1`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 89 AV 89` i `mutationer-20261126T103359.log`, med datorn vaken under körningen (avsnitt 12, "Lokalerna 1.14"). Första varvets bevis är ersatt. Villkoren nedan gällde andra varvet. Första bygget (kodcommit 7b2a0a9) stoppades av byggaren 2026-11-25: i `ankare` stod `#lokalerna` vid `TOP -100` (1280×800), eftersom D99 rullade innan `Så fungerar det` ovanför hade laddat, och fallet blev `ok` bara genom ledet `SCROLLY` = `MAX`. `LandingPage` rullar därför när inget omslag har `aria-busy="true"`, och avbryter om användaren hinner rulla, tabba eller klicka först (7.3, "Rullningen till ankaret från 1.14", D102); `ankare` mäter i tre fönster med kravet `top` = `scroll-margin-top` ±1, och `ankare-fore` körs mot 7b2a0a9. Loggarna mot 7b2a0a9 är ersatta. Koden för D102 (68df7dc) stoppade i beviset på två punkter (D103): regel 5 träffade strängen `'[aria-busy="true"]'`, och P53 överlevde, eftersom båda lata modulerna laddade i samma omgång i jsdom. Detektorn hoppar därför över strängar för regel 5, och testet `rullar först när de lata sektionerna har laddat` håller tillbaka `Så fungerar det` med en grind; `LandingPage.tsx` ändrades inte, men testfilen gjorde det, så `<k>` blev affaa14675fc8ff393a1a0055e657354a5af7e34, commiten med det ändrade testet. Avsnitt 6.9 (`ResponsiveImage` ordagrant), 7.3 med filerna och "Testerna i 1.14" (värdena enligt D28), avsnitt 8 för lokalbilderna ("Platshållarna i 1.14", SVG-källorna ordagrant och "Lokalbilderna i `media-files.test.ts`") och README:n för 1.14 (D101). K18, K22. 5.1, "Beviset för UI-paketen", "Bara i 1.14", "Mutationerna i 1.14" och "Undantag i 1.14" (D79, D82, D98, D101, D102, D103, D105, D106), med `timeout 240` per post och `timeout 28800` för skriptet (D97) och datorn vaken under `mutationer` (D100). Diffbasen för mutationerna är 1.13:s sista kodcommit 36dc8cb1f50994a2fe051e4b56306aad3878e00a. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när (andra varvet, D105): (1) `ResponsiveImage.tsx`, `Premises.tsx`, `content.ts` (typerna och `PREMISES_TITLE` och `PREMISES`), `LandingPage.tsx` (hela filen i 7.3: lat `Premises`, `<LazySection id="lokalerna" …>` efter `sa-fungerar-det`, `scrollToHashWhenLoaded` i stället för D99:s effekt och `SCROLL_WAIT_MS`), `LazySection.tsx` (hela filen i 6.9, med `LoadErrorBoundary` och felrutan), `App.tsx` (5.7, med `errorElement: <RouteErrorPage />`), `RouteErrorPage.tsx` (5.7), `make-placeholders.mjs`, skriptet `media:placeholders` i `package.json`, de tre SVG-källorna och avsnittet `## make-placeholders.mjs` i `scripts/media/README.md` hade innehållet i 5.7, 6.9, 7.3 och avsnitt 8 ordagrant; loggen `oforandrade` gav EXIT=0 för filerna som 7.3 räknar upp som oförändrade; (2) `ResponsiveImage.test.tsx`, `Premises.test.tsx`, det utökade `content.test.ts`, `LazySection.test.tsx`, `LandingPage.test.tsx`, `App.test.tsx`, `RouteErrorPage.test.tsx` och `tests/media-files.test.ts` innehöll testen i 6.9, 7.3 ("Testerna i 1.14", med andra varvets test) och avsnitt 8 med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.14" fanns i `.scratch/1.14/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist, och uppfyllde kraven där; alla utom `k18`, `k18-muxer`, `k22` (före commit i första varvet), `k22-utan-kalla`, `ankare-fore` och `chunkfel-fore` (i kopiorna) hade samma `HEAD` (822bdbe) och `ÄNDRADE: 0`, och Kodkravet gällde med `<k>` = 4ce258c721d7921ec17eec0b1404bfd48d7ea9a0; `media-sha` gav samma 27 summor som `k22` i första varvet; `k22-utan-kalla` hade felraden för `sauna.svg`, ingen rad från `git status` och EXIT=1; `ankare` hade 24 rader `ok` (8 fall i 3 fönster) och `FEL: 0`; `ankare-fore` hade `fel` för `ny-flik-lokalerna` och `langsam` vid 1280×800, `FEL: 9` och EXIT=1; `chunkfel` hade `ok` i alla sju fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`, D106), `FEL: 0` och EXIT=0; `chunkfel-fore` (bygget av affaa14) hade `fel` för `premises`, `howitworks` och `404`, `FEL: 7` och EXIT=1; `d-id` hade EXIT=0; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.14 andra varvet i 5.1, `k29_filer` med `N=7` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (5) `mutationer` hade diffbasen 36dc8cb, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.14": inga), `ÖVERLEVDE: 0`, `KÖRDA: 89 AV 89` (P1–P89), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29 med andra varvets utfall, och raden "Lokalerna 1.14" med andra varvets bevis som gällande och första varvets märkt som underkänt och ersatt; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.14 utom den här raden. Commit gjord. | `sections/Premises.tsx` (+ test), `components/media/ResponsiveImage.tsx` (+ test), `PremiseId`, `PremiseRule`, `Premise`, `PREMISES_TITLE` och `PREMISES` i `content.ts`, `media-src/premises/*.svg`, `public/media/premises/*` (27 filer), `scripts/media/make-placeholders.mjs`, skriptet `media:placeholders`, `features/errors/RouteErrorPage.tsx` (+ test, andra varvet) | `LazySection` och `LandingPage` (1.13, båda ändras här), `App.tsx`, `App.test.tsx` och `MessagePage` (1.5b, `App.tsx` och `App.test.tsx` ändras här), `Card` (1.10), `content.ts`, `media-files.test.ts`, `scripts/media/README.md` och `ffmpeg-static` (1.12, ändras här), Playwright (1.8), `readColorTokens` och `parseHex` (1.7) |
 | 1.15 | **För styrelsen, lazy-laddad.** Kördes efter att 1.14 var godkänd. Beviset kördes 2026-11-26 med `<k>` och `<H>` 0d35070: alla loggar var gröna med `Tests  562 passed (562)`, `K29-FILER EXIT=0` (`N=3`), `ankare` med 26 `ok` och `FEL: 0`, `chunkfel` med 8 `ok` och `FEL: 0`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 34 AV 34` i `mutationer-20261126T115057.log`, med datorn vaken under körningen. Andra sessioner körde tester på datorn under `mutationer`; avvikelsen godtogs utan omkörning, med skälen i avsnitt 12, "För styrelsen 1.15". Villkoren nedan gällde den körningen. Avsnitt 7.4 med filerna och "Testerna i 1.15", och `BoardIllustration` och `ForBoardContent` i 3.1 (D107). 5.1, "Beviset för UI-paketen", "Bara i 1.15", "Mutationerna i 1.15" och "Undantag i 1.15" (D79, D82, D83, D97, D98, D100, D103, D107), med `timeout 240` per post och `timeout 28800` för skriptet (D97) och datorn vaken under `mutationer` (D100). `ankare` (D102) och `chunkfel` (D105, D106) utökas med `För styrelsen` (D107). Diffbasen för mutationerna är 1.14:s sista kodcommit 4ce258c721d7921ec17eec0b1404bfd48d7ea9a0. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `ForBoard.tsx`, `content.ts` (`BoardIllustration`, `ForBoardContent` och `FOR_BOARD`) och `LandingPage.tsx` (lat `ForBoard` och `<LazySection id="for-styrelsen" … minHeightClass="min-h-[50rem]" />` direkt efter `lokalerna`) hade innehållet i 7.4 ordagrant, och loggen `oforandrade` gav EXIT=0 för filerna som 7.4 räknar upp som oförändrade; (2) `ForBoard.test.tsx`, det utökade `content.test.ts` och det utökade `LandingPage.test.tsx` innehöll testen i 7.4, "Testerna i 1.15", med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.15" fanns i `.scratch/1.15/` med `logrun`:s rubrikrader, samma `HEAD` (0d35070), `ÄNDRADE: 0` och `EXIT=<kod>` sist, och uppfyllde kraven där; Kodkravet gällde med `<k>` = 0d35070ba905af367dfa1faf109f033f733c443f; `ankare` hade 26 rader `ok` (de 24 från 1.14 och `ny-flik-for-styrelsen` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` hade `ok` i alla åtta fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` hade EXIT=0; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.15 i 5.1, `k29_filer` med `N=3` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (5) `mutationer` hade diffbasen 4ce258c, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.15": inga), `ÖVERLEVDE: 0`, `KÖRDA: 34 AV 34` (B1–B34), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyllde kraven i 5.1 ("Vänteläge"); (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29, och en rad "För styrelsen 1.15"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.15 utom den här raden. Commit gjord. | `sections/ForBoard.tsx` (+ test), `BoardIllustration`, `ForBoardContent` och `FOR_BOARD` i `content.ts` | `LazySection` (1.13, 1.14), `LandingPage` och `content.ts` (1.14, ändras här), `Badge` (1.10) |
 | 1.16 | **Mobilappen, lazy-laddad, och den delade illustrationen.** Kördes efter att 1.15 var godkänd. Beviset kördes 2026-11-26 med `<k>` och `<H>` 15cfc5b: alla loggar var gröna med `Tests  590 passed (590)`, `K29-FILER EXIT=0` (`N=5`), `ankare` med 28 `ok` och `FEL: 0`, `chunkfel` med 9 `ok` och `FEL: 0`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 53 AV 53` i `mutationer-20261126T142508.log`, med datorn vaken under körningen. Ett annat projekt belastade datorn under `mutationer`, och användaren valde att köra ändå (regeln ändrades efteråt, D109). Ett test som mutationen inte kunde påverka fallerade vid M16 och lämnades till granskaren som instabilt; det var inte fall för någon post. Båda står i avsnitt 12, "Mobilappen 1.16". Under körningen visade sig två saker i specen vara fel och rättades efteråt: `NotificationExample` fanns inte i `content.ts` och lades in enligt 3.1, och ForBoards oförändrade konstanter gav inga regel 3-träffar (`INTE I DIFFEN`), så M40–M48 är extra-poster. Villkoren nedan gällde den körningen. Avsnitt 7.5 med "Den delade illustrationen", filerna och "Testerna i 1.16", och `MobileAppContent` i 3.1 (D108). `ForBoard.tsx` skrivs om till `IllustrationFigure`, och `ForBoard.test.tsx` ändras uttryckligen enligt 7.5. Granskarens fynd från 1.15 rättas: ytans innehåll och `Badge` får `aria-hidden="true"` (D108). 5.1, "Beviset för UI-paketen", "Bara i 1.16", "Mutationerna i 1.16" och "Undantag i 1.16" (D79, D82, D83, D97, D98, D100, D103, D108), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och, enligt regeln före D109, inget annat tungt på datorn under tiden. `ankare` (D102) och `chunkfel` (D105, D106) utökas med `Mobilappen`, som i 1.15 (D107). Diffbasen för mutationerna är 1.15:s sista kodcommit 0d35070ba905af367dfa1faf109f033f733c443f. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `IllustrationFigure.tsx`, `MobileApp.tsx`, `ForBoard.tsx` (versionen i 7.5), `content.ts` (`MobileAppContent` och `MOBILE_APP`) och `LandingPage.tsx` (lat `MobileApp` och `<LazySection id="mobilappen" … minHeightClass="min-h-[45rem]" />` direkt efter `for-styrelsen`) hade innehållet i 7.5 ordagrant, och loggen `oforandrade` gav EXIT=0 för filerna som 7.5 räknar upp som oförändrade; (2) `IllustrationFigure.test.tsx`, `MobileApp.test.tsx`, det ändrade `ForBoard.test.tsx` (bara hjälparen `body` och bytena i 7.5; testnamnen och de förväntade värdena oförändrade), det utökade `content.test.ts` och det utökade `LandingPage.test.tsx` innehöll testen i 7.5, "Testerna i 1.16", med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.16" fanns i `.scratch/1.16/` med `logrun`:s rubrikrader, samma `HEAD` (15cfc5b), `ÄNDRADE: 0` och `EXIT=<kod>` sist, och uppfyllde kraven där; Kodkravet gällde med `<k>` = 15cfc5be82e5c7825456ad66bdcdbd526ec53b30; `ankare` hade 28 rader `ok` (de 26 från 1.15 och `ny-flik-mobilappen` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` hade `ok` i alla nio fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` hade EXIT=0; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.16 i 5.1, `k29_filer` med `N=5` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (5) `mutationer` hade diffbasen 0d35070, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.16": inga), `ÖVERLEVDE: 0`, `KÖRDA: 53 AV 53` (M1–M53), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyllde kraven i 5.1 ("Vänteläge"); (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29, och en rad "Mobilappen 1.16"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.16 utom den här raden. Commit gjord. | `sections/MobileApp.tsx` (+ test), `IllustrationFigure.tsx` (+ test), `MobileAppContent` och `MOBILE_APP` i `content.ts` | `LazySection` (1.13, 1.14), `LandingPage`, `content.ts` och `ForBoard.tsx` med test (1.15, ändras här), `Badge` (1.10) |
-| 1.17 | Avsnitt 7.6 (innehållet enligt F6). Nivåerna har ingen knapp och ingen länk (A17, D93). | `sections/Pricing.tsx` (+ test) | `LazySection` (1.13), `Card`, `Badge` (1.10) |
+| 1.17 | **Prisplan, lazy-laddad, och det instabila testet från 1.16.** Körs efter att 1.16 är godkänd. Avsnitt 7.6 med "Det som finns och det som läggs till", filerna och "Testerna i 1.17", och `PricingTier` och `PricingContent` i 3.1 (D110). Innehållet enligt F6, märkt som exempel och utan betalningsväg (A10, D27). Nivåerna har ingen knapp och ingen länk (A17, D93). Testet `ger upp efter 10 s om en sektion aldrig laddar` i `LandingPage.test.tsx`, som fallerade vid M16 i `mutationer-20261126T142508.log` fast mutationen inte kunde påverka det (D109), görs stabilt enligt 7.6 (D110): `Premises` laddas före grinden, väntan efter grinden har `LATE_LOAD_TIMEOUT_MS`, och testet har `GIVE_UP_TEST_TIMEOUT_MS`. Varje typ, konstant, funktion och klass som specen säger finns är sökt i diffbasen med loggen `finns` (LARDOMAR 2026-11-29), och en lucka som byggaren hittar lämnas till arkitekten i stället för att fyllas i. 5.1, "Beviset för UI-paketen", "Bara i 1.17", "Mutationerna i 1.17" och "Undantag i 1.17" (D79, D82, D83, D97, D98, D100, D103, D110), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och belastning från annat hanterad enligt "Tidsgränser" (D109). `ankare` (D102) och `chunkfel` (D105, D106) utökas med `Prisplan`, som i 1.15 och 1.16 (D107, D108). Diffbasen för mutationerna är 1.16:s sista kodcommit 15cfc5be82e5c7825456ad66bdcdbd526ec53b30. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `finns` kördes före kodningen och gav en rad `ok` per post i listan i 5.1, "Bara i 1.17", `FEL: 0` och EXIT=0, och ingen definition lades till utanför blocken i 7.6; (2) `Pricing.tsx`, `content.ts` (`PricingTier`, `PricingContent` och `PRICING` efter `MOBILE_APP`) och `LandingPage.tsx` (lat `Pricing` och `<LazySection id="prisplan" … minHeightClass="min-h-[35rem]" />` direkt efter `mobilappen`) har innehållet i 7.6 ordagrant, och loggen `oforandrade` gav EXIT=0 för filerna som 7.6 räknar upp som oförändrade; (3) `Pricing.test.tsx`, det utökade `content.test.ts` och det ändrade `LandingPage.test.tsx` (de tre nya testen, `afterLoading` med `Prisplan` och testet `ger upp efter 10 s om en sektion aldrig laddar` enligt blocket i 7.6; inga andra test ändrade) innehåller testen i 7.6, "Testerna i 1.17", med namnen ordagrant och klasslistorna som literaler; (4) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.17" finns i `.scratch/1.17/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist och uppfyller kraven där; alla utom `finns`, `instabil-fore` och `instabil-fordrojd` har samma `HEAD` och `ÄNDRADE: 0`, och Kodkravet gäller med `<k>` = 1.17:s sista commit under `web/`; `ankare` har 30 rader `ok` (de 28 från 1.16 och `ny-flik-prisplan` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` har `ok` i alla tio fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` har EXIT=0; (5) det instabila testet: `instabil` har `BASELINE … ok`, tio rader `KÖRNING <i> LAST <t> … GER-UPP passed … ok` med `<t>` = `os.availableParallelism()` och `SVIT` längre än baslinjens, ingen rad `FALLERAT`, `FEL: 0` och EXIT=0; `instabil-fore` (testet i 15cfc5b med 1 500 ms fördröjning efter grinden) har `FÖRDRÖJNING INSATT: 1`, `Unable to find role="heading"`, `1 failed` och EXIT=1; `instabil-fordrojd` (testet i `<k>` med samma fördröjning) har `FÖRDRÖJNING INSATT: 1`, `1 passed`, ingen rad med `failed` och EXIT=0; (6) `k29` har en `--coverage.include` för var och en av filerna i urvalet för 1.17 i 5.1, `k29_filer` med `N=3` gav `K29-FILER EXIT=0`, och ingen rad är otäckt; (7) `mutationer` har diffbasen 15cfc5b, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.17": inga), `ÖVERLEVDE: 0`, `KÖRDA: 35 AV 35` (Q1–Q35), ingen post med EXIT=124 eller `EJ KÖRD`, egen testfil och `FALL "<fallsträng>": ja` för varje post, och varje `TESTNAMN` är ett test som postens mutation kan påverka (D109); `detektor-prov` har en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyller kraven i 5.1 ("Vänteläge"); pågick annat på datorn under `mutationer`, står det i avsnitt 12 (D109); (8) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29, och en rad "Prisplan 1.17"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.17 utom den här raden. Commit gjord. | `sections/Pricing.tsx` (+ test), `PricingTier`, `PricingContent` och `PRICING` i `content.ts`; skripten `finns.mjs`, `last.mjs`, `instabil.mjs` och `fordroj.mjs` i den ignorerade `.scratch/1.17/` | `LazySection` (1.13, 1.14), `LandingPage`, `LandingPage.test.tsx` och `content.ts` (1.16, ändras här), `Card`, `Badge` (1.10) |
 | 1.18 | Avsnitt 7.7. Svaret på `logga-in` nämner BankID och att demo-inloggningen (boende eller styrelse) kommer med inloggningen, utan länk (F10 besvarad med (a), A17, D93). | `sections/Faq.tsx` (+ test) | `LazySection` (1.13), `Accordion` (1.11) |
 | 1.19 | Avsnitt 7.8, 7.9 (raden enligt F1, A6). Sidan `/integritet` och dess route skapas här. `SiteFooter` läggs till på alla sidor: på `/` i `<LazySection id="sidfot">`, på 404 i `MessagePage` (5.7, D87), på `/integritet` direkt. `/demo` finns inte (A17, D93). | `components/layout/SiteFooter.tsx`, `features/legal/PrivacyPage.tsx` (+ tester) | `App.tsx` (1.5), `LandingPage`, `MessagePage`, `NotFoundPage` (1.5b), `SiteHeader` med `Logga in` (1.12 andra varvet), `LazySection` (1.13), `Logo` (1.8) |
 | 1.20 | Avsnitt 8 (`media-credits.md`: `## Media` och `## Typsnitt`), 4.3 (licensen). Klar när: varje mediafil under `web/public/media` har en rad under `## Media` och varje rad har en fil; varje `@fontsource-variable/*`-paket i `dependencies` i `web/package.json` har en rad under `## Typsnitt` med licensen `OFL-1.1` och varje rad har ett paket; båda kontrolleras av `media-credits.test.ts`. Commit gjord. | `docs/media-credits.md`, `tests/media-credits.test.ts` | mediefilerna (1.12, 1.14), typsnittspaketen i `web/package.json` (1.7) |
@@ -10840,3 +11453,123 @@ Kvar är förutsättningar som inte är öppna frågor:
   - (påverkat av lärdom: ja, LARDOMAR.md "Ett test som kan bli rött på
     oförändrad kod är ett fel" och "En mutation som bara fälls ibland
     är inget skydd; kör den minst 10 gånger".)
+  - (Ändrat i D110: testet görs stabilt i 1.17, och beviset är loggarna
+    `instabil`, `instabil-fore` och `instabil-fordrojd`.)
+  - D109 står kvar på rad 1.16 i avsnitt 11 och i planens rad 1.16: den
+    säger att 1.16:s avvikelse godtogs av användaren och att regeln
+    ändrades efteråt, och utan den skulle `d-id` för 1.16 ge
+    `BARA I PLAN: D109`. `d-id-20261126T125500.log` kördes före D109 och
+    gav då en mängd utan D109 på båda raderna.
+- D110: 1.17 (Prisplan, lazy-laddad) specas fullt i förväg, som 1.15 och
+  1.16 (D107, D108), och det instabila testet från 1.16 görs stabilt.
+  - **Underlaget var avgjort:** nivåerna, priserna och punkterna står i
+    7.6 och F6 (koordinatorns beslut 2026-11-20), rubriken, märket
+    `Exempel` och exempeltexten i 7.6, och A10, D27, A17 och D93 säger att
+    det är ett exempel utan betalningsväg och att nivåerna inte har någon
+    knapp eller länk. Ingen fråga till användaren. Sektionen har bara de
+    texterna.
+  - **Filerna ordagrant:** `PricingTier` och `PricingContent` i 3.1,
+    `PRICING` och `Pricing.tsx` i 7.6, och tilläggen i `LandingPage.tsx`.
+    `PricingContent` är ny i 3.1, eftersom `PRICING` behöver en typ som
+    de andra sektionernas konstanter (`ForBoardContent`,
+    `MobileAppContent`). Bortvalt: `PRICING` som bara en lista av nivåer
+    med rubriken och texterna som egna konstanter (som `PREMISES_TITLE`),
+    eftersom 1.15 och 1.16 samlar en sektions texter i ett objekt.
+  - **`Badge` utan `aria-hidden`:** "Exempel" är beskedet att produkten
+    är fiktiv (A10) och ska nå skärmläsare direkt efter rubriken. Det
+    skiljer sig från D108 (b), där märket upprepade `aria-label` och
+    bildtexten. Märket står efter h2, inte i den, så att sektionen heter
+    `Prisplan`.
+  - **`Card` med standardvärden:** `variant="default"` och `padding="md"`,
+    som lokalkorten utom `padding`; bara `as="li"` och `className` sätts.
+  - **Kontrast:** bara befintliga par (T1, T2, T3, T4, T10). Kortets kant
+    är dekorativ. Inget nytt par i 4.2.
+  - **Reservytan `min-h-[35rem]`** är unik bland sektionerna (`finns`
+    prövar att den inte fanns i 15cfc5b).
+  - **`ankare` och `chunkfel`:** `ny-flik-prisplan` i `1280x400` och
+    `390x700`, och `pricing` med avbruten chunk, som i 1.15 och 1.16.
+  - **Mutationer:** Q1–Q35, m = 35, diffbas 15cfc5b, inga undantag,
+    `N=3`.
+  - **"Finns"-sökningen (LARDOMAR 2026-11-29):** varje påstående i
+    specen för 1.17 om att något finns, och varje namn som läggs till,
+    står som en post i loggen `finns` med väntat antal. Arkitekten
+    räknade talen 2026-11-29 i arbetsträdet med sökverktyget, eftersom
+    arkitekten inte har något skal; `finns` kör samma sökning mot
+    15cfc5b med `git show`. Bortvalt: att bara skriva "finns" utan
+    sökning (felet från 1.16), och att låta byggaren söka utan lista
+    (byggaren skulle då själv avgöra vad specen påstår).
+  - **Det instabila testet, orsaken.** `ger upp efter 10 s om en sektion
+    aldrig laddar` fallerade vid M16 i `mutationer-20261126T142508.log`
+    under belastning. Loggen har bara testnamnet, inte felmeddelandet,
+    så exakt vilken rad som föll går inte att läsa ur den. Testet har
+    två väntor som mäts i verklig tid och som belastning kan spräcka:
+    1. efter `vi.useRealTimers()` och `release()` väntar
+       `findByRole('heading', { level: 2, name: 'Lokalerna' })` med
+       Testing Librarys standardgräns `asyncUtilTimeout: 1000`
+       (`node_modules/@testing-library/dom/dist/config.js`), och inom den
+       sekunden ska fabriken i `vi.doMock` först göra
+       `vi.importActual('./sections/Premises')`, alltså ladda och
+       transformera `Premises.tsx` med beroenden (`content.ts`,
+       `ResponsiveImage`, `Card`) på nytt efter `vi.resetModules()`, och
+       React ska rendera sektionen. Det är en modulladdning i verklig tid
+       inne i en gräns på en sekund, medan hela sviten och ett annat
+       projekt delar processorn;
+    2. hela testet, med `vi.resetModules()`, en ny import av
+       `LandingPage` och hela väntan ovan, har Vitests standardgräns
+       `testTimeout` 5 000 ms (`resolved.testTimeout ??= resolved.browser.enabled ? 15e3 : 5e3;`
+       i `node_modules/vitest/dist/chunks/index.ER9afepi.js`; `vite.config.ts`
+       sätter ingen).
+    De falska timrarna är inte orsaken: mellan `vi.useFakeTimers` och
+    `vi.useRealTimers` finns ingen `await`, så de styr bara
+    `LandingPage`s egen timer, och resten av testet efter
+    `vi.useRealTimers()` påverkas inte av dem. Kontrollerna efter
+    tidsgränsen (`removeEventListener`, `disconnect`, inget
+    `scrollIntoView`) är deterministiska, eftersom observatören redan är
+    bortkopplad.
+  - **Lösningen:** `Premises` laddas med `vi.importActual` **före**
+    grinden och före `render`, och fabriken lämnar bara tillbaka den
+    laddade modulen efter grinden. Efter `release()` återstår ingen
+    modulladdning, bara att React visar sektionen. Den väntan får den
+    namngivna gränsen `LATE_LOAD_TIMEOUT_MS = 5_000`, och testet den
+    namngivna gränsen `GIVE_UP_TEST_TIMEOUT_MS = 20_000` (LARDOMAR,
+    "Tidsgränser är namngivna konstanter, inte literaler"). Gränserna är
+    skydd mot att testet hänger, inte påståenden om körtid; testet
+    asserterar fortfarande inget om tid utom de falska 10 s.
+    Bortvalt: att bara höja `findByRole`:s gräns (modulladdningen hade
+    stått kvar i verklig tid efter grinden); att köra hela testet med
+    falska timrar (React Testing Library behöver då en stubbad `jest`,
+    D86, och modulladdningen styrs ändå inte av timrar, D103); att
+    stryka kontrollen av att sektionen laddar senare (det är den som
+    visar att sidan inte hoppar långt senare, D105); `retry` på testet
+    (döljer instabiliteten).
+  - **Beviset:** `instabil` kör hela sviten en gång utan last och tio
+    gånger med en last som håller alla logiska processorer upptagna, och
+    kräver att testet passerar varje gång och att ingen annan test
+    fallerar. `instabil-fore` och `instabil-fordrojd` är det
+    deterministiska provet: samma fördröjning på 1 500 ms efter grinden
+    fäller testet i 15cfc5b (väntan 1 000 ms) och fäller inte testet från
+    1.17. Provet visar att väntan efter grinden var känslig och nu inte
+    är det. Att just den väntan var orsaken vid M16 visar det inte,
+    eftersom felmeddelandet saknas i 1.16:s logg. Därför krävs också
+    `instabil` med verklig last. Bortvalt: att låta `mutate.mjs` skriva
+    felmeddelandena i 1.17 (en ändring i ett bevisat skript i samma
+    uppgift som rättningen; `instabil` skriver första raden i
+    `failureMessages` för varje fallerat test).
+  - **Last utan att något i systemet ändras:** `last.mjs` startar trådar
+    i en egen process som avslutas efter varje körning, i samma anda som
+    D100. `instabil` körs ensam, så att lasten inte påverkar någon annan
+    logg.
+  - (påverkat av lärdom: ja, LARDOMAR.md 2026-11-29 (P5, 1.16)
+    "specen säger att `NotificationExample` finns" (loggen `finns` med
+    `git show <diffbas>:<fil>`); "Ett test som kan bli rött på oförändrad
+    kod är ett fel", "Tidsgränser är namngivna konstanter, inte
+    literaler", "En mutation som bara fälls ibland är inget skydd; kör den
+    minst 10 gånger" (tio körningar under last) och "Ett test som startar
+    en process … körs en gång medvetet trasigt" (`instabil-fore`);
+    2026-11-26 (P5, 1.14, blockerande) om felgräns och Chrome-prov för
+    varje `lazy()` (`pricing`); 2026-11-25 (P5, 1.13 andra varvet) om
+    mätning där målet kan nå överkanten (`ny-flik-prisplan` i två
+    fönster); 2026-11-24 (P5, 1.5b) om props till delade komponenter och
+    element som inte ska finnas (Q12, Q13, Q21–Q24); 2026-11-23 (P5,
+    1.10) om klasslistor som literaler; 2026-11-23 (P4, 1.8 tredje
+    varvet) om `String.raw` i skript med `\` (`fordroj.mjs`).)
