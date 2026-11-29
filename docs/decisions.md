@@ -2,7 +2,7 @@
 
 Specen `PROMPT-grannbo.md` är källan till sanning. Faserna (avsnitt 8) och
 teknikstacken (avsnitt 1) står där och är inte öppna frågor. Här står bara
-det som specen lämnar öppet.
+det som specen lämnar öppet, och användarens beslut som ändrar specen.
 
 "Svårt att ändra i efterhand" betyder att en ändring kräver omskrivning av
 byggd kod, git-historik eller något som redan är publicerat.
@@ -290,6 +290,27 @@ byggd kod, git-historik eller något som redan är publicerat.
 - **Skäl:** Användarens önskan att knappen ska synas mindre.
 - **Svårt att ändra i efterhand:** Nej.
 
+### A21 – BankID först: Fas 2 och Fas 3 före resten av Fas 1
+- **Datum:** 2026-11-29
+- **Beslut (användarens beslut):** "Bygg vidare så att jag kan fixa
+  BankID-delen så att alla kan logga in med det på sidan." Användaren valde
+  "BankID först".
+  - Ny ordning: 1.18b och 1.18c, sedan Fas 2 (backend och databas), sedan
+    Fas 3 (inloggning med BankID), sedan resten av Fas 1 (1.19–1.24), och
+    sist Fas 4 och Fas 6.
+  - Fas 3 ska ge riktig BankID-inloggning för alla på sidan, inte bara
+    testmiljön. Hur det ordnas avgör användaren i F12. Testmiljön kan
+    byggas utan avtal.
+  - Fas 1 räknas som klar först när 1.19–1.24 är klara, alltså efter
+    Fas 3.
+  - **Genomförandet:** ordningen i `docs/plan.md`. Fas 2 och Fas 3 bryts
+    ner i arbetspaket när 1.18b och 1.18c är planerade och F11 respektive
+    F12 är besvarade.
+- **Skäl:** Användarens önskan att inloggningen ska finnas så tidigt som
+  möjligt. Specens ordning (Fas 1 före Fas 2) gäller inte längre.
+- **Svårt att ändra i efterhand:** Nej. Ordningen kan ändras igen, så länge
+  inget paket är påbörjat.
+
 ## Frågor
 
 ### F1 – Namnet i footern
@@ -327,6 +348,8 @@ byggd kod, git-historik eller något som redan är publicerat.
 - **Svårt att ändra i efterhand:** Nej.
 - **Ändrat 2026-11-29 (A18):** Fas 5 är struken, så frågan gäller Fas 3, 4
   och 6.
+- **Ändrat 2026-11-29 (A21):** Fas 3 kommer direkt efter Fas 2, så "Klar
+  när" för Fas 3 behövs när Fas 3 planeras, efter Fas 2.
 
 ### F4 – Fjärrepo för CI och vad som checkas in
 - **Datum:** 2026-11-20
@@ -436,16 +459,53 @@ byggd kod, git-historik eller något som redan är publicerat.
   frågor (`logga-in`, 1.18) nämner demo-inloggningen
   (`docs/ARKITEKTUR.md` 7.7, D93).
 
-### F11 – Hur når notiserna de boende utan app
+### F11 – Hur ska de boende få påminnelser och besked, nu när appen är borta
 - **Datum:** 2026-11-29
-- **Fråga:** Specen beskriver notiser till de boende, till exempel en
-  påminnelse 30 min innan passet och ett besked när ett tvättpass blir
-  ledigt, och utskick från styrelsen (Fas 4). Utan app (A18) finns inga
-  push-notiser. Ska notiserna
-  - (a) skickas på annat sätt, till exempel e-post (användaren väljer
-    kanal), eller
-  - (b) strykas, så att bara utskicken i adminpanelen finns kvar?
-- **Skäl:** Svaret avgör vad Fas 2 och Fas 4 ska bygga. Det går inte att
-  hitta på en kanal.
-- **Blockerar:** inget i Fas 1. Behöver besvaras senast när Fas 2 planeras.
-- **Svårt att ändra i efterhand:** Nej, så länge det avgörs före Fas 2.
+- **Fråga till användaren:** Appen skulle skicka push-notiser, till exempel
+  en påminnelse 30 minuter innan passet, ett besked när ett tvättpass blir
+  ledigt och ett besked när styrelsen har godkänt en bokning av
+  festlokalen. Styrelsen skulle också kunna skicka utskick till alla
+  boende. Utan app (A18) finns inga push-notiser. Hur vill du att det ska
+  fungera?
+  - (a) E-post. Grannbo skickar påminnelser, besked och utskick som e-post.
+    Det kräver en tjänst som skickar e-post, och den kan kosta pengar.
+  - (b) Bara på webbsidan. Den boende ser beskeden när hen loggar in, till
+    exempel under "Mina bokningar". Inga meddelanden skickas ut.
+  - (c) Inga påminnelser eller besked alls. Styrelsens utskick visas bara
+    på webbsidan.
+  - (d) Något annat, som du beskriver.
+- **Skäl:** Svaret avgör vad Fas 2 ska bygga i backend (till exempel om det
+  behövs e-postadresser och en kö för utskick), och vad Fas 4 ska visa. Det
+  går inte att hitta på en kanal.
+- **Blockerar:** att Fas 2 planeras i detalj. Inget i Fas 1 (1.18b och
+  1.18c) påverkas.
+- **Svårt att ändra i efterhand:** Nej, så länge det avgörs innan Fas 2
+  byggs.
+
+### F12 – Hur ska riktig BankID-inloggning ordnas
+- **Datum:** 2026-11-29
+- **Fråga till användaren:** För att alla ska kunna logga in med BankID på
+  den riktiga sidan (A21) krävs saker som bara du kan ordna, utanför koden:
+  ett avtal för BankID, ett produktionscertifikat för Grannbo som
+  förlitande part (RP-certifikat), och en publik adress med HTTPS där sidan
+  ligger. BankID:s testmiljö kan byggas utan avtal, så Fas 3 kan börja med
+  den. Hur vill du göra med den riktiga inloggningen?
+  - (a) Via en BankID-förmedlare. Du tecknar avtal med en förmedlare, som
+    har certifikatet. Avtalet är oftast enklare, men det kostar en avgift,
+    ofta per månad.
+  - (b) Direkt mot BankID via din bank. Du tecknar avtal med en bank som
+    säljer BankID för företag och får ett eget RP-certifikat. Det kräver
+    oftast ett företag eller en organisation som kund.
+  - (c) Bara testmiljön för nu. Fas 3 byggs mot testmiljön, och den riktiga
+    inloggningen tas när du har ett avtal.
+
+  Oavsett svar behövs också:
+  - en publik adress med HTTPS (domänen grannbo.se finns i Fas 6), och
+  - en integritetspolicy som säger hur personnummer behandlas (sidan
+    `/integritet` görs i 1.19).
+- **Skäl:** Avtal, certifikat och adress går inte att ordna i koden, och
+  valet avgör hur Fas 3 byggs och i vilken ordning delarna av Fas 6 och
+  1.19 måste göras.
+- **Blockerar:** att Fas 3 planeras i detalj. Fas 2 påverkas inte.
+- **Svårt att ändra i efterhand:** Delvis. Ett avtal kan ha bindningstid,
+  och certifikatet är knutet till den som tecknar avtalet.

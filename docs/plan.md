@@ -1,4 +1,4 @@
-# Plan: Grannbo – bokningssystem för bostadsrättsföreningar, byggt i faserna i PROMPT-grannbo.md, utan Fas 5 (A18)
+# Plan: Grannbo – bokningssystem för bostadsrättsföreningar, byggt i faserna i PROMPT-grannbo.md, utan Fas 5 (A18) och med BankID först (A21)
 
 Källa: `PROMPT-grannbo.md` (specen). Antaganden, beslut och frågor finns i
 `docs/decisions.md`, och krav per uppgift i `docs/ARKITEKTUR.md` avsnitt 11.
@@ -30,13 +30,17 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
   agent startar har en yttre tidsgräns".**
 - **"ett skapande-nummer högre än uppgiftens eget är ett fel"** (posten om
   förkrav). Därför skapade 1.5b app-skalet före heron, och Playwright
-  installerades i 1.8. Kraven i 1.12 gäller bara herons egna filer.
+  installerades i 1.8. Kraven i 1.12 gäller bara herons egna filer. Med A21
+  gäller samma prov för den nya ordningen: riktig BankID i Fas 3 behöver en
+  publik HTTPS-adress (Fas 6) och sidan `/integritet` (1.19), som båda
+  ligger senare. Det avgörs när F12 är besvarad.
 - **"Varje förutsättning som kräver att något installeras eller att användaren
   gör något skrivs som en F-fråga ... och planen anger vad som händer med
   paketordningen."** Docker besvarades i A12. Docker fanns inte när 1.3 blev
   klar, och paketordningen som då gällde står under "Arbetsgång". Docker
-  Desktop 29.9.3 fanns 2026-11-22. Notiserna utan app är F11, som inte
-  blockerar Fas 1.
+  Desktop 29.9.3 fanns 2026-11-22. Notiserna utan app är F11, som blockerar
+  att Fas 2 planeras. Avtal, certifikat och adress för riktig BankID är F12,
+  som blockerar att Fas 3 planeras.
 - **"det körs fem gånger i rad direkt efter startkommandot med EXIT=0 varje
   gång"** och **"En uppgift med K-kommandon lämnas till granskaren först när
   avsnitt 12 har en rad per K-id med datum, commit, sista körningens utdata och
@@ -60,7 +64,8 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
   på varje route"** och **"När ett element flyttas till en annan komponent
   eller en annan plats i JSX: skriv tabbordningen för sidan före och efter i
   specen, och lägg ett test med `user.tab()` som kräver den ordning specen
-  anger."** Gäller 1.18c, som flyttar pausknappen till ett hörn av videon.
+  anger."** Gäller 1.18c, som flyttar pausknappen till ett hörn av videon,
+  och Fas 3, som kopplar "Logga in" i heron och sidhuvudet.
 - **"När specen säger att en typ, konstant eller funktion 'finns', körs
   `git show <diffbas>:<fil> | grep -c "<namn>"` innan raden skrivs"** och
   **"Byggaren som hittar en sådan lucka lämnar den till arkitekten"** (posten
@@ -70,6 +75,10 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
   `ger upp efter 10 s om en sektion aldrig laddar`, som fallerade under last i
   1.16, och hela testsviten, som i 1.17 fick gemensamma tidsgränser och
   väntar på det som sätts i en effekt.
+- **"Läs-ändra-skriv görs i ett steg"**, **"Dubbelbokning stoppas av en unik
+  constraint i databasen"** och **"Varje samtidighetsskydd testas med
+  parallella anrop (minst 20 omgångar)"**. Gäller bokningen i Fas 2, vars
+  "Klar när" enligt specen är att samtidighetstestet går igenom.
 
 ## Arbetsgång
 
@@ -81,7 +90,7 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
   P0–P8 med flera commit-stora uppgifter i varje. `granskare` körs efter varje
   arbetspaket, inte efter varje commit. Skälet är att uppgifterna i ett paket
   hör ihop och bara kan bedömas tillsammans. Nästa paket startar först när
-  granskarens skriftliga besked finns.
+  granskarens skriftliga besked finns. Samma sak gäller Fas 2 och Fas 3.
 - **Beslut (Docker, A12):** Användaren installerar Docker Desktop själv. Docker
   fanns inte när 1.3 blev klar (koordinatorn 2026-11-20), så 1.3 blev ensam
   P2, och 1.4 blev ett eget paket, P2b. P3 och senare paket startade under
@@ -99,26 +108,45 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
 - **Beslut (användarens ändringar 2026-11-29, A18, A19 och A20):** Användaren
   tog bort mobilappen och prisplanen och bad om en diskretare pausknapp i
   heron. Borttagningen är ett eget arbetspaket, 1.18b, och pausknappen ett
-  annat, 1.18c. De körs i den ordningen direkt efter 1.18 och före 1.19, så
-  att footern i 1.19 byggs mot de sektioner som finns kvar. Pausknappen
+  annat, 1.18c. De körs i den ordningen direkt efter 1.18. Pausknappen
   ligger i ett eget paket, eftersom den rör heron och har andra test och
   mätningar (tabbordning, kontrast, 320 px) än borttagningen. Fas 5 är
   struken.
+- **Beslut (BankID först, A21, 2026-11-29):** Ordningen är
+  1. 1.18b och 1.18c (Fas 1, första delen),
+  2. Fas 2 (backend och databas),
+  3. Fas 3 (inloggning med BankID),
+  4. 1.19–1.24 (Fas 1, andra delen),
+  5. Fas 4 och sist Fas 6.
+
+  Fas 1 räknas som klar först efter 1.24. Efter 1.18c stannar vi och
+  sammanfattar Fas 1, första delen, och användaren godkänner innan Fas 2
+  planeras i detalj. Fas 2 planeras när F11 är besvarad, och Fas 3 när
+  Fas 2 är godkänd och F3 (för Fas 3) och F12 är besvarade.
 - Efter varje fas stannar vi och sammanfattar. Användaren godkänner innan
   nästa fas planeras i detalj.
 
 ## Faser
 
-- [ ] **Fas 1 – Grund + landningssida.** Monorepo, Docker Compose, CI, design
-      tokens, komponentbibliotek och komplett landningssida med drönarvideo-hero.
-      *Klar när (specen):* landningssidan är responsiv, och Lighthouse ger ≥ 90
-      på Performance, Accessibility, Best Practices och SEO.
+Faserna står i den ordning de körs (A21).
+
+- [ ] **Fas 1, första delen – Grund och landningssida till och med 1.18c.**
+      Monorepo, Docker Compose, CI, design tokens, komponentbibliotek och
+      landningssidans sektioner, med borttagningen av appen och prisplanen
+      (1.18b) och den diskretare pausknappen (1.18c).
 - [ ] **Fas 2 – Backend + databas.** Domänmodell, EF Core-migrationer,
       seed-data, regelmotor med tester och boknings-API.
       *Klar när (specen):* alla regeltester och samtidighetstestet går igenom.
-      Hur notiserna når de boende utan app avgörs i F11 innan fasen planeras.
-- [ ] **Fas 3 – Inloggning.** Demo-inloggning, JWT och BankID-testmiljö.
-      *Klar när:* specen anger inget (F3).
+      Planeras när F11 (påminnelser och besked utan app) är besvarad.
+- [ ] **Fas 3 – Inloggning.** BankID, demo-inloggning (F10) och JWT. Ska ge
+      riktig BankID-inloggning för alla, inte bara testmiljön (A21). Hur den
+      riktiga inloggningen ordnas avgörs i F12; testmiljön kan byggas utan
+      avtal. *Klar när:* specen anger inget (F3), och kriterierna avgörs när
+      Fas 3 planeras.
+- [ ] **Fas 1, andra delen – 1.19–1.24.** Footer med integritetspolicy,
+      mediekrediter, SEO och meta, responsivitet, Lighthouse och README.
+      *Klar när (specen):* landningssidan är responsiv, och Lighthouse ger
+      ≥ 90 på Performance, Accessibility, Best Practices och SEO.
 - [ ] **Fas 4 – Webbappen.** Bokningskalender per lokal, mina bokningar,
       avbokning och adminpanel (regler, godkännanden, bilduppladdning,
       utskick). *Klar när:* specen anger inget (F3). Vilken kanal utskicken
@@ -128,15 +156,56 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
   push-notiser i Expo.
 - [ ] **Fas 6 – Driftsättning.** Produktionsdatabas, objektlagring + CDN,
       domän (grannbo.se), HTTPS och felövervakning (Sentry).
-      *Klar när:* specen anger inget (F3).
+      *Klar när:* specen anger inget (F3). Domänen och HTTPS kan behöva
+      flyttas före den riktiga BankID-inloggningen i Fas 3, beroende på
+      svaret på F12.
 
-Faserna 2, 3, 4 och 6 bryts ner först när föregående fas är godkänd.
+Fas 2, Fas 3, Fas 4 och Fas 6 bryts ner i arbetspaket först när fasen före
+är godkänd och frågorna ovan är besvarade.
+
+### Fas 2 och Fas 3 – grov lista (bryts ner senare)
+
+Listan visar ungefär vad faserna innehåller. Arbetspaketen, deras ordning och
+deras "Klar när" bestäms när faserna planeras i detalj, och arkitekten
+bestämmer tekniken.
+
+**Fas 2 – Backend + databas**
+- Arkitektur för Fas 2 i `docs/ARKITEKTUR.md`: domänmodell, databas,
+  API:ets endpoints och feltabeller (arkitekt).
+- Domänmodell: förening, lägenhet, boende, lokal, pass, bokning och regler
+  per lokal.
+- Databasen med migrationer, i PostgreSQL från Compose (1.4).
+- Seed-data för demoföreningen Brf Solgläntan, med lokalerna i 7.3.
+- Regelmotor med tester: kvoter per lägenhet, bokningsfönster (veckovis och
+  för festlokalen), avbokningstid och godkännande av festlokalen.
+- Boknings-API: lediga pass, boka, avboka och mina bokningar, med svenska
+  felmeddelanden och en global felhanterare.
+- Samtidighetsskydd mot dubbelbokning i databasen, med ett test som kör
+  parallella anrop.
+- Påminnelser och besked enligt svaret på F11, om svaret kräver något i
+  backend.
+
+**Fas 3 – Inloggning**
+- Arkitektur för Fas 3 i `docs/ARKITEKTUR.md`: inloggningsflöde, sessioner
+  eller token, roller (boende och styrelse) och behandling av personnummer
+  (arkitekt).
+- Token (JWT) och skyddade endpoints i API:et från Fas 2.
+- BankID mot testmiljön, som kan byggas utan avtal.
+- Demo-inloggning med "Logga in som boende" och "Logga in som styrelse"
+  (F10 besvarad med (a)).
+- Inloggningssidan på webben. "Logga in" i heron och sidhuvudet, som är
+  inaktiv sedan A17, kopplas till den, och svaret på `logga-in` i Vanliga
+  frågor skrivs om till nutid (`docs/ARKITEKTUR.md` 7.7).
+- Riktig BankID-inloggning enligt svaret på F12. Den förutsätter ett avtal
+  och ett certifikat som användaren ordnar, en publik HTTPS-adress och en
+  integritetspolicy om personnummer.
 
 ## Fas 1 – uppgifter
 
-Uppgifterna körs i tabellens ordning. 1.5b har samma namn som i
-`docs/ARKITEKTUR.md` men körs efter 1.11, eftersom den använder `Logo` (1.8) och
-`EmptyState` (1.10). 1.18b och 1.18c körs direkt efter 1.18 (A18, A19, A20).
+Uppgifterna körs i tabellens ordning, med undantagen som står i tabellen.
+1.5b har samma namn som i `docs/ARKITEKTUR.md` men körs efter 1.11, eftersom
+den använder `Logo` (1.8) och `EmptyState` (1.10). 1.18b och 1.18c körs
+direkt efter 1.18 (A18, A19, A20). 1.19–1.24 körs efter Fas 3 (A21).
 
 | # | Klar | Uppgift | Agent | Klar när |
 |---|------|---------|-------|----------|
@@ -160,25 +229,30 @@ Uppgifterna körs i tabellens ordning. 1.5b har samma namn som i
 | 1.11 | [x] | Toast, `toastContext.ts`, Accordion och ikonerna `ChevronDownIcon` och `CloseIcon` byggdes enligt `docs/ARKITEKTUR.md` 6.7 och 6.8. Dessutom lades `@source not` för testfilerna till i `styles/index.css` och klasstestet i `EmptyState.test.tsx` (D85). Toast-testerna använder falska timrar enligt D86. Toast fick en övre gräns för `durationMs`, med de två testerna för gränsen och mutationerna enligt 6.7 och 5.1 (D88). Historik: omgång 1 (commit 7d242c3) underkändes i granskningen 2026-11-23, eftersom ett för stort `durationMs` stängde notisen direkt (D88). Rättningen gjordes i commit 1e1c414, så koden finns i 7d242c3 och 1e1c414. Beviset (omgång 2) kördes mot 718728c. Alla 75 mutationer kördes, och ingen överlevde. Granskaren godkände rättningen 2026-11-24 (D83). | Byggare | Villkoren (1)–(6) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.11 är uppfyllda (D79, D82, D83, D85, D86, D88). Commit gjord. |
 | 1.5b | [x] | App-skal byggdes enligt `docs/ARKITEKTUR.md` 5.7 (D87): routern med `/`, `/demo` och 404-sidan, `SiteHeader` med hoppa-länk och logotypen som länk till startsidan och utan `<nav>`, `LandingPage`, det delade skalet `MessagePage` för `/demo` och 404, och `useDocumentTitle` för sidtiteln. `/` använder `tone="onLight"` i 1.5b, eftersom heron inte fanns än; 1.12 byter till `onDark`. `/integritet` läggs till i 1.19. Koden finns i commit 09585fd. Första körningen av beviset visade att K29-kontrollen i 5.1, "Antalet mätta filer", underkände kod utan grenar, och kontrollen ändrades (D89). Beviset kördes sedan om mot b281b7a. Alla 29 mutationer kördes, och ingen överlevde. Utfallen står i avsnitt 12. Granskaren godkände 1.5b 2026-11-24 (D83). Not: `/demo` togs bort i 1.12 andra varvet (A17, D93). | Byggare | Villkoren (1)–(6) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.5b är uppfyllda (D79, D82, D83, D85, D87, D89). Commit gjord. |
 | **P6** | | **Landningssida, del 1** | | |
-| 1.12 | [x] | Hero med användarens video byggdes enligt `docs/ARKITEKTUR.md` 7.1 och "Testerna i 1.12" (D90, D91, D93, D95, D96, D97). Videon är användarens egen film (A16). Hero-filerna `hero-drone.webm`, `hero-drone.mp4` och `hero-poster.jpg` konverterades från den med `make-hero.mjs` och K31 (avsnitt 8, "Hero-videon, skriptet", D81, D91); avsnitt 8 gällde här bara hero-filerna. Originalet checkades inte in, och platshållarvideon och platshållarpostern i A4 utgick (A16). Bara postern visas vid reducerad rörelse eller långsam anslutning, och inget i heron lazy-loadas (7.1, D90). `/` använder `tone="onDark"` (D90). Andra varvet (D93): en inaktiv "Logga in" (`LoginButton`) i heron och i sidhuvudet ersatte "Testa demon" (A17); `/demo` och `DemoPlaceholderPage` togs bort, så att `/demo` ger 404-sidan; pausknappens tillstånd lades i `HeroVideo`; autoplay sätts när videon monteras; och testerna från granskningens fynd i 1.5b flyttades hit från 1.13. Tredje varvet (D95): sidhuvudet rättades så att det ryms vid 320 px, enligt 5.7 och 7.1. Efter byggarens avstämning tillkom mutationen H96 för `shrink-0` i `LOGO_LINK_BASE`, och `bredd-320.mjs` fick en ny start av preview (D96). H95 fick ett eget test i `Hero.test.tsx`, `Logga in kommer före Se hur det fungerar`, och mutationerna kördes med `timeout 240` per post och `timeout 28800` för hela körningen; en körning med EXIT=124 är ogiltig och körs om i sin helhet (D97). Mediefilerna ändrades inte, så K31 och K21 kördes inte om, och användarens godkännande av loopen gällde fortfarande. Historik: första varvet (kodcommit 3ebdf6f) underkändes i granskningen 2026-11-24, eftersom pausknappen fastnade när videon monterades om, och användaren bytte samma dag demon mot "Logga in" (A17). Andra varvet (kodcommit 0595c9e) underkändes i granskningen 2026-11-24, eftersom sidhuvudet flödade över vid 320 px (WCAG 1.4.10, D95). Tredje varvets kod är commit bcbe533 och 43115bc, och beviset kördes mot 43115bc med `KÖRDA: 94 AV 94` och 395 test som passerade. Utfallen står i avsnitt 12 (commit 8442950). Granskaren godkände 1.12 2026-11-24 (D83). Not: pausknappen görs diskretare i 1.18c (A20). | Byggare | Villkoren (1)–(7) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.12 är uppfyllda för tredje varvet (A16, A17, D79, D81, D82, D83, D85, D89, D90, D91, D92, D93, D95, D96, D97), bland dem att användarens godkännande av loopen gäller. Lokalbilderna kommer i 1.14 och `og-image.jpg` i 1.21. Commit gjord. |
+| 1.12 | [x] | Hero med användarens video byggdes enligt `docs/ARKITEKTUR.md` 7.1 och "Testerna i 1.12" (D90, D91, D93, D95, D96, D97). Videon är användarens egen film (A16). Hero-filerna `hero-drone.webm`, `hero-drone.mp4` och `hero-poster.jpg` konverterades från den med `make-hero.mjs` och K31 (avsnitt 8, "Hero-videon, skriptet", D81, D91); avsnitt 8 gällde här bara hero-filerna. Originalet checkades inte in, och platshållarvideon och platshållarpostern i A4 utgick (A16). Bara postern visas vid reducerad rörelse eller långsam anslutning, och inget i heron lazy-loadas (7.1, D90). `/` använder `tone="onDark"` (D90). Andra varvet (D93): en inaktiv "Logga in" (`LoginButton`) i heron och i sidhuvudet ersatte "Testa demon" (A17); `/demo` och `DemoPlaceholderPage` togs bort, så att `/demo` ger 404-sidan; pausknappens tillstånd lades i `HeroVideo`; autoplay sätts när videon monteras; och testerna från granskningens fynd i 1.5b flyttades hit från 1.13. Tredje varvet (D95): sidhuvudet rättades så att det ryms vid 320 px, enligt 5.7 och 7.1. Efter byggarens avstämning tillkom mutationen H96 för `shrink-0` i `LOGO_LINK_BASE`, och `bredd-320.mjs` fick en ny start av preview (D96). H95 fick ett eget test i `Hero.test.tsx`, `Logga in kommer före Se hur det fungerar`, och mutationerna kördes med `timeout 240` per post och `timeout 28800` för hela körningen; en körning med EXIT=124 är ogiltig och körs om i sin helhet (D97). Mediefilerna ändrades inte, så K31 och K21 kördes inte om, och användarens godkännande av loopen gällde fortfarande. Historik: första varvet (kodcommit 3ebdf6f) underkändes i granskningen 2026-11-24, eftersom pausknappen fastnade när videon monterades om, och användaren bytte samma dag demon mot "Logga in" (A17). Andra varvet (kodcommit 0595c9e) underkändes i granskningen 2026-11-24, eftersom sidhuvudet flödade över vid 320 px (WCAG 1.4.10, D95). Tredje varvets kod är commit bcbe533 och 43115bc, och beviset kördes mot 43115bc med `KÖRDA: 94 AV 94` och 395 test som passerade. Utfallen står i avsnitt 12 (commit 8442950). Granskaren godkände 1.12 2026-11-24 (D83). Not: pausknappen görs diskretare i 1.18c (A20), och "Logga in" kopplas i Fas 3 (A21). | Byggare | Villkoren (1)–(7) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.12 är uppfyllda för tredje varvet (A16, A17, D79, D81, D82, D83, D85, D89, D90, D91, D92, D93, D95, D96, D97), bland dem att användarens godkännande av loopen gäller. Lokalbilderna kommer i 1.14 och `og-image.jpg` i 1.21. Commit gjord. |
 | 1.13 | [x] | Sektionen Så fungerar det, lazy-laddad, byggdes enligt `docs/ARKITEKTUR.md` 6.9 och 7.2 och "Testerna i 1.13" (D92): tre steg med ikoner (Logga in med BankID → Välj lokal → Boka) och `LandingPage` med `LazySection`. Autoplayen och testerna från granskningens fynd i 1.5b flyttades till 1.12 andra varvet (D93). Andra varvet (D99): `LandingPage` rullar en gång vid montering till elementet vars `id` är lika med hashen (7.2), med fyra nya test i `LandingPage.test.tsx` (7.2, "Testerna i 1.13"); mutationerna S53–S58 lades till, så att m = 48; och beviset fick loggarna `detektor-prov`, `ankare`, `ankare-fore`, `d-id` och `d-id-fore` (5.1, "Bara i 1.13"). Mutationsskriptet följde reglerna från D98, och ingen post slutade med EXIT=124 (D97). Diffbasen för mutationerna var 1.12:s sista kodcommit under `web/`, 43115bc från tredje varvet (D95). Historik: första varvet (kodcommit 861ea17, `KÖRDA: 42 AV 42`) underkändes i granskningen 2026-11-25, eftersom en delad länk till `/#sa-fungerar-det` öppnade sidan högst upp och loggen för självtestet `PROBE=1` saknades (D98); första varvets bevis är ersatt. Andra varvets kod är commit 36dc8cb, och beviset kördes mot 36dc8cb med `KÖRDA: 48 AV 48` och 436 test som passerade. Utfallen står i avsnitt 12, raden "Så fungerar det 1.13". Granskaren godkände 1.13 2026-11-25 (D83). | Byggare | Villkoren (1)–(7) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.13 är uppfyllda för andra varvet (D83, D92, D93, D95, D97, D98, D99). Commit gjord. |
 | 1.14 | [x] | Sektionen Lokalerna, lazy-laddad, med lokalbilderna, byggdes enligt `docs/ARKITEKTUR.md` 6.9 (`ResponsiveImage`), 7.3 och "Testerna i 1.14" (värdena enligt D28), avsnitt 8 för lokalbilderna och README:n för 1.14 (D101): kort för tvättstuga, bastu och festlokal med bild och de viktigaste reglerna, `Premises` lat i `LandingPage` efter `sa-fungerar-det`, och `make-placeholders.mjs` med skriptet `media:placeholders`. Rullningen till ankaret väntar tills inget omslag har `aria-busy="true"` och avbryts om användaren hinner rulla, tabba eller klicka först (7.3, D102). Detektorn hoppar över strängar för regel 5, och testet för P53 har en grind (D103). Andra varvet (D105): `LazySection` fick felgränsen `LoadErrorBoundary` och felrutan, `App.tsx` fick `errorElement: <RouteErrorPage />`, `RouteErrorPage.tsx` skapades och `LandingPage.tsx` fick `SCROLL_WAIT_MS`; mutationerna P67–P89 lades till, så att m = 89; K29-urvalet fick `N=7`; och beviset fick loggarna `chunkfel` och `chunkfel-fore`, där `chunkfel` bara räknade appens observatör och lyssnare (D106). Beviset kördes enligt 5.1, "Beviset för UI-paketen", "Bara i 1.14" och "Mutationerna i 1.14" (D79, D82, D98), med `timeout 240` per post (D97) och datorn vaken under `mutationer` (D100). Diffbasen för mutationerna var 1.13:s sista kodcommit, 36dc8cb. Historik: byggaren stoppade det första bygget (7b2a0a9) och koden för D102 (68df7dc) i beviset. Första varvet (kodcommit affaa14, `KÖRDA: 66 AV 66`) underkändes i granskningen 2026-11-26, eftersom hela startsidan försvann när en lat chunk inte gick att hämta (D105); första varvets bevis är ersatt. Andra varvets kod är commit 4ce258c, och beviset kördes mot 822bdbe med `KÖRDA: 89 AV 89` och 535 test som passerade. Utfallen står i avsnitt 12, raden "Lokalerna 1.14" (commit ccb31e7). Granskaren godkände 1.14 2026-11-26 (D83). | Byggare | Villkoren (1)–(6) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.14 är uppfyllda för andra varvet (D28, D79, D82, D83, D97, D98, D99, D100, D101, D102, D103, D105, D106). Commit gjord. |
 | 1.15 | [x] | Sektionen För styrelsen, lazy-laddad, byggdes enligt `docs/ARKITEKTUR.md` 7.4 och "Testerna i 1.15", med `BoardIllustration` och `ForBoardContent` i 3.1 (D107): rubrik, ingress, listan och två illustrationer av adminpanelen i HTML/CSS utan rasterbilder. `ForBoard` laddas lat i `LandingPage` direkt efter `lokalerna`, och `content.ts` fick `BoardIllustration`, `ForBoardContent` och `FOR_BOARD`. `ankare` (D102) och `chunkfel` (D105, D106) utökades med För styrelsen. Beviset kördes enligt 5.1, "Beviset för UI-paketen", "Bara i 1.15" och "Mutationerna i 1.15" (D79, D82, D98, D103), med `timeout 240` per post (D97) och datorn vaken under `mutationer` (D100). Diffbasen för mutationerna var 1.14:s sista kodcommit, 4ce258c. Koden och beviset är commit 0d35070, med `KÖRDA: 34 AV 34` och 562 test som passerade. Andra sessioner körde tester på datorn under `mutationer`; avvikelsen godtogs utan omkörning, med skälen i avsnitt 12. Utfallen står i avsnitt 12, raden "För styrelsen 1.15" (commit bbb823b). Granskaren godkände 1.15 2026-11-26 (D83). Granskarens två fynd för illustrationerna, märkta "nästa uppgift", rättades i 1.16. | Byggare | Villkoren (1)–(6) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.15 är uppfyllda (D79, D82, D83, D97, D98, D100, D102, D103, D105, D106, D107). Commit gjord. |
 | **P7** | | **Landningssida, del 2** | | |
 | 1.16 | [x] | Sektionen Mobilappen, lazy-laddad, och den delade illustrationen byggdes enligt `docs/ARKITEKTUR.md` 7.5 med "Den delade illustrationen" och "Testerna i 1.16", med `MobileAppContent` i 3.1 (D108): rubrik, ingress och en telefonmockup i HTML/CSS med notiserna ordagrant från specens avsnitt 5. `MobileApp` laddas lat i `LandingPage` direkt efter `for-styrelsen`, och `content.ts` fick `MobileAppContent` och `MOBILE_APP`. Granskarens fynd från 1.15 och den tredje kopian rättades enligt D108: ytans innehåll och `Badge` fick `aria-hidden="true"`, och `ForBoard` och `MobileApp` använder den delade `IllustrationFigure`. `ankare` (D102) och `chunkfel` (D105, D106) utökades med Mobilappen, som i 1.15 (D107). Beviset kördes enligt 5.1, "Beviset för UI-paketen", "Bara i 1.16" och "Mutationerna i 1.16" (D79, D82, D98, D103), med `timeout 240` per post (D97) och datorn vaken under `mutationer` (D100). Diffbasen för mutationerna var 1.15:s sista kodcommit, 0d35070. Koden och beviset är commit 15cfc5b, med `KÖRDA: 53 AV 53` och 590 test som passerade. Ett annat projekt belastade datorn under `mutationer`, och användaren valde att köra ändå; regeln om belastning ändrades efteråt (D109). Testet `ger upp efter 10 s om en sektion aldrig laddar` fallerade vid M16, som inte kan påverka det, och lämnades som instabilt till 1.17. Under körningen visade sig två saker i specen vara fel och rättades efteråt: `NotificationExample` fanns inte i `content.ts`, och M40–M48 blev extra-poster. Utfallen står i avsnitt 12, raden "Mobilappen 1.16". Granskaren godkände 1.16 2026-11-26 (D83). Not: sektionen tas bort i 1.18b (A18). | Byggare | Villkoren (1)–(6) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.16 är uppfyllda (D79, D82, D83, D97, D98, D100, D102, D103, D105, D106, D107, D108, D109). Commit gjord. |
 | 1.17 | [x] | Sektionen Prisplan, lazy-laddad, och det instabila testet från 1.16 byggdes enligt `docs/ARKITEKTUR.md` 7.6 och "Testerna i 1.17", med `PricingTier` och `PricingContent` i 3.1 (D110). Innehållet följer F6, märkt som exempel och utan betalningsväg (A10, D27), och nivåerna har ingen knapp och ingen länk (A17, D93). `Pricing` laddas lat i `LandingPage` direkt efter `mobilappen`, och `content.ts` fick `PricingTier`, `PricingContent` och `PRICING`. Det instabila testet `ger upp efter 10 s om en sektion aldrig laddar` (D109) gjordes stabilt: `Premises` laddas före grinden (D110), hela sviten fick gemensamma tidsgränser i `src/test/setup.ts` och `vite.config.ts` med testen i `src/test/setup.test.ts` (D111), och kontroller av det som sätts i en effekt görs i `waitFor` (D112). K29-urvalet blev `N=3` utan `setup.ts`, eftersom Vitest utesluter setupfiler från täckningen (D113). `ankare` (D102) och `chunkfel` (D105, D106) utökades med Prisplan (D107, D108). Beviset kördes enligt 5.1, "Beviset för UI-paketen", "Bara i 1.17" och "Mutationerna i 1.17" (D79, D82, D98, D103), med loggarna `finns`, `instabil`, `instabil-fore` och `instabil-fordrojd`, `timeout 240` per post (D97), datorn vaken under `mutationer` (D100) och belastningen redovisad enligt "Tidsgränser". Diffbasen för mutationerna var 1.16:s sista kodcommit, 15cfc5b. Historik: första bygget (f0bb40f) och andra bygget (f509cfb) stoppades av `instabil`, och den första körningen mot 9dd51e5 av `k29`; deras loggar är ersatta. Kodcommiten är 9dd51e5, och beviset kördes mot 3f9b94b med `KÖRDA: 38 AV 38`, 616 test som passerade och `FAILED 0` i alla tio körningarna under last. Utfallen står i avsnitt 12, raden "Prisplan 1.17". Granskaren godkände 1.17 2026-11-29 (D83). Not: sektionen tas bort i 1.18b (A19); testmiljöns gränser och väntan i `waitFor` ligger kvar. | Byggare | Villkoren (1)–(8) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.17 är uppfyllda (D27, D79, D82, D83, D93, D97, D98, D100, D102, D103, D105, D106, D107, D108, D109, D110, D111, D112, D113). Commit gjord. |
-| 1.18 | [x] | Sektionen Vanliga frågor, lazy-laddad, byggdes enligt `docs/ARKITEKTUR.md` 7.7 och "Testerna i 1.18", med `FaqItem` och `FaqContent` i 3.1 (D114). `content.ts` fick `FaqItem`, `FaqContent` och `FAQ` efter `PRICING`, och `Faq` laddas lat i `LandingPage` direkt efter `prisplan`. Frågorna och svaren är tabellens i 7.7, tecken för tecken. Svaret på `logga-in` nämner BankID och att den som vill prova utan BankID kan logga in som boende eller som styrelse i demoföreningen när inloggningen öppnar, som ren text i ett `<p>` utan länk och utan knapp (F10 besvarad med (a), "Behåll demoknapparna", 2026-11-24; A17, D93). `Accordion` används oförändrad med `headingLevel={3}`, alla stängda från början (6.8, D85). Testmiljöns gränser från 1.17 gällde (D111), och kontroller av det som sätts i en effekt görs i `waitFor` (D112). `ankare` (D102) utökades med Vanliga frågor och med `ny-flik-prisplan` i `1280x800`, `chunkfel` (D105, D106) med `Faq` (D107, D108, D110), och `instabil` kördes som i 1.17. Beviset kördes enligt 5.1, "Beviset för UI-paketen", "Bara i 1.18" och "Mutationerna i 1.18" (D79, D82, D91, D98, D103), med de nya loggarna `faq` och `faq-prov`, `timeout 240` per post (D97), datorn vaken under `mutationer` (D100), belastningen redovisad enligt "Tidsgränser" (D109) och samma `HEAD` för alla loggar efter commit (D113). Diffbasen för mutationerna var 1.17:s sista kodcommit, 9dd51e5. Koden och beviset är commit 1f2af1b, med `KÖRDA: 29 AV 29`, 633 test som passerade och `FAILED 0` i alla tio körningarna under last. Utfallen står i avsnitt 12, raden "Vanliga frågor 1.18". Granskaren godkände 1.18 2026-11-29 (D83). Not: frågan `appen` och hänvisningen till prisplanen i svaret på `kostnad` tas bort i 1.18b (A18, A19). | Byggare | Villkoren (1)–(8) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.18 är uppfyllda (D79, D82, D83, D85, D91, D93, D97, D98, D100, D102, D103, D105, D106, D107, D108, D109, D110, D111, D112, D113, D114). Commit gjord. |
+| 1.18 | [x] | Sektionen Vanliga frågor, lazy-laddad, byggdes enligt `docs/ARKITEKTUR.md` 7.7 och "Testerna i 1.18", med `FaqItem` och `FaqContent` i 3.1 (D114). `content.ts` fick `FaqItem`, `FaqContent` och `FAQ` efter `PRICING`, och `Faq` laddas lat i `LandingPage` direkt efter `prisplan`. Frågorna och svaren är tabellens i 7.7, tecken för tecken. Svaret på `logga-in` nämner BankID och att den som vill prova utan BankID kan logga in som boende eller som styrelse i demoföreningen när inloggningen öppnar, som ren text i ett `<p>` utan länk och utan knapp (F10 besvarad med (a), "Behåll demoknapparna", 2026-11-24; A17, D93). `Accordion` används oförändrad med `headingLevel={3}`, alla stängda från början (6.8, D85). Testmiljöns gränser från 1.17 gällde (D111), och kontroller av det som sätts i en effekt görs i `waitFor` (D112). `ankare` (D102) utökades med Vanliga frågor och med `ny-flik-prisplan` i `1280x800`, `chunkfel` (D105, D106) med `Faq` (D107, D108, D110), och `instabil` kördes som i 1.17. Beviset kördes enligt 5.1, "Beviset för UI-paketen", "Bara i 1.18" och "Mutationerna i 1.18" (D79, D82, D91, D98, D103), med de nya loggarna `faq` och `faq-prov`, `timeout 240` per post (D97), datorn vaken under `mutationer` (D100), belastningen redovisad enligt "Tidsgränser" (D109) och samma `HEAD` för alla loggar efter commit (D113). Diffbasen för mutationerna var 1.17:s sista kodcommit, 9dd51e5. Koden och beviset är commit 1f2af1b, med `KÖRDA: 29 AV 29`, 633 test som passerade och `FAILED 0` i alla tio körningarna under last. Utfallen står i avsnitt 12, raden "Vanliga frågor 1.18". Granskaren godkände 1.18 2026-11-29 (D83). Not: frågan `appen` och hänvisningen till prisplanen i svaret på `kostnad` tas bort i 1.18b (A18, A19), och svaret på `logga-in` skrivs om till nutid i Fas 3 (A21). | Byggare | Villkoren (1)–(8) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.18 är uppfyllda (D79, D82, D83, D85, D91, D93, D97, D98, D100, D102, D103, D105, D106, D107, D108, D109, D110, D111, D112, D113, D114). Commit gjord. |
 | 1.18b | [ ] | Ta bort mobilappen och prisplanen från startsidan och ur repot, enligt användarens beslut 2026-11-29 (A18, A19). Arkitekten specar paketet i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.18b innan något byggs, med diffbasen 1.18:s sista kodcommit, 1f2af1b. Paketet omfattar: (1) `MobileApp.tsx` och `Pricing.tsx` med sina testfiler; (2) `MOBILE_APP`, `MobileAppContent`, `NotificationExample`, `PRICING`, `PricingTier` och `PricingContent` i `content.ts` och 3.1, med testen i `content.test.ts`; (3) de lata sektionerna `mobilappen` och `prisplan` i `LandingPage.tsx`, och testen i `LandingPage.test.tsx` som räknar med dem (lat laddning, reservyta, ordning i `main`, `afterLoading` och kommentarerna); (4) `'mobilappen'` och `'prisplan'` i `SectionId`, och varje annan hänvisning till dem i källkod och test, till exempel i `LazySection.test.tsx`; (5) frågan `appen` i `FAQ`, och svaret på `kostnad`, som hänvisar till prisplanen; om svaret får ny text eller frågan stryks avgör arkitekten, och Vanliga frågor laddas sedan direkt efter För styrelsen; (6) fallen för Mobilappen och Prisplan i `ankare` och `chunkfel`, och nya mätfönster för Vanliga frågor och För styrelsen, eftersom sidan blir kortare; (7) om `IllustrationFigure` ligger kvar som egen komponent, när bara `ForBoard` använder den, och om `Badge variant="accent"` fortfarande används någonstans; (8) mappen `/mobile` med sin README (A7); (9) hänvisningar i specen för senare uppgifter: footerns länkar till Mobilappen och Prisplan (1.19), metatexterna och spärren (1.21), och sektionerna som mäts (1.22); (10) sökningen efter det gamla värdet i hela `docs/`, enligt posten om ersatta beslut. Heron och pausknappen ingår inte; de hör till 1.18c. Allt enligt avsnitt 11 rad 1.18b. | Byggare | Specen för 1.18b finns i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.18b med numrerade villkor, och de är uppfyllda. Sökningen som specen anger efter Mobilappen, appen och Prisplan i `web/` och i roten ger bara de träffar specen tillåter, med sökningen inklistrad. Startsidan har inte längre sektionerna Mobilappen och Prisplan, och Vanliga frågor nämner varken appen eller prisplanen. `/mobile` finns inte. Testad. Commit gjord. |
 | 1.18c | [ ] | Diskretare pausknapp i heron, enligt användarens beslut 2026-11-29 (A20). Pausknappen för bakgrundsvideon ligger kvar men blir en liten, halvgenomskinlig ikon i ett hörn av videon. Arkitekten specar paketet i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.18c innan något byggs, med diffbasen 1.18b:s sista kodcommit, och bestämmer storlek, placering och kontrast. Specen ska också ange tabbordningen i heron före och efter, hur kontrasten mot videon och postern mäts, och mätningen vid 320 px på varje route. Kraven från A20: knappen syns tydligt vid fokus, har ett tillgängligt namn och klarar 3:1 som icke-textinnehåll (WCAG 1.4.11), och WCAG 2.2.2 är fortfarande uppfyllt. Övrigt i heron ändras inte. Allt enligt avsnitt 11 rad 1.18c. | Byggare | Specen för 1.18c finns i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.18c med numrerade villkor, och de är uppfyllda. Pausknappen har ett tillgängligt namn, syns tydligt vid fokus och har minst 3:1 mot bakgrunden, mätt så som specen anger, med utfallet inklistrat. Tabbordningen i heron är den som specen anger, och ett test med `user.tab()` kräver den. Inget i heron eller sidhuvudet flödar över vid 320 px. Testad. Commit gjord. |
-| 1.19 | [ ] | Footer: länkar, integritetspolicy (sidan `/integritet` och dess route skapas här), kontakt (hej@grannbo.se) och raden "Grannbo är ett portfolioprojekt. Brf Solgläntan är en fiktiv förening." (A6). `SiteFooter` läggs på `/`, på 404-sidan i `MessagePage` och på `/integritet`; `/demo` finns inte (5.7, D87, A17, D93). Länkarna går bara till sektioner som finns efter 1.18b, alltså inte till Mobilappen eller Prisplan, och ingen länk leder till en app eller en appbutik (A18, A19). | Byggare | Raden står exakt så, och inget namn står i footern. Varje länk går till en sida eller sektion som finns. Commit gjord. |
+| **—** | | **Här görs Fas 2 och Fas 3 (A21). Raderna nedan körs efter Fas 3.** | | |
+| 1.19 | [ ] | Footer: länkar, integritetspolicy (sidan `/integritet` och dess route skapas här), kontakt (hej@grannbo.se) och raden "Grannbo är ett portfolioprojekt. Brf Solgläntan är en fiktiv förening." (A6). `SiteFooter` läggs på `/`, på 404-sidan i `MessagePage` och på `/integritet`; `/demo` finns inte (5.7, D87, A17, D93). Länkarna går bara till sektioner som finns efter 1.18b, alltså inte till Mobilappen eller Prisplan, och ingen länk leder till en app eller en appbutik (A18, A19). Integritetspolicyn beskriver också hur personnummer från BankID behandlas, om Fas 3 då har riktig BankID (A21, F12). Kräver riktig BankID en integritetspolicy innan Fas 3 är klar, flyttas `/integritet` dit när Fas 3 planeras. | Byggare | Raden står exakt så, och inget namn står i footern. Varje länk går till en sida eller sektion som finns. Commit gjord. |
 | 1.20 | [ ] | `docs/media-credits.md` med licens och källa för varje mediafil under `web/public/media` (`## Media`) och för varje typsnittspaket (`## Typsnitt`), med formatet i `docs/ARKITEKTUR.md` avsnitt 8, och `tests/media-credits.test.ts`. | Byggare | Varje mediafil under `web/public/media` har en rad under `## Media`, och varje rad har en fil. Varje `@fontsource-variable/*`-paket i `dependencies` i `web/package.json` har en rad under `## Typsnitt` med licensen `OFL-1.1`, och varje rad har ett paket. Båda kontrolleras av `media-credits.test.ts` (avsnitt 8). Commit gjord. |
 | **P8** | | **Kvalitet och avslut** | | |
 | 1.21 | [ ] | SEO och meta (titel, beskrivning, Open Graph med `og-image.jpg`, favicon, robots) och spärren mot påhittade omdömen, riktiga logotyper och riktiga betalningar. Titel, beskrivning och `og-image.jpg` nämner ingen app och ingen prisplan (A18, A19). | Byggare | Testad. Spärren har ett avsnitt "Det spärren inte fångar". Commit gjord. |
-| 1.22 | [ ] | Responsivitetskontroll vid 320, 375, 768 och 1440 px för hela landningssidan och de övriga sidorna enligt `docs/ARKITEKTUR.md` 9.1 (D95). 404-sidan mäts i stället för `/demo` (D93). Sektionerna som mäts är de som finns efter 1.18b, och pausknappen mäts i sin plats från 1.18c. | Byggare | Ingen vågrät rullning vid någon bredd. Kontrollen är redovisad per bredd och sektion, och fynden är rättade. Commit gjord. |
-| 1.23 | [ ] | Lighthouse på en produktionsbyggd landningssida. | Byggare | Performance, Accessibility, Best Practices och SEO ≥ 90 i sista körningen, med rapporten inklistrad. Commit gjord. |
-| 1.24 | [ ] | README i roten för Fas 1: vad projektet är, hur man kör lokalt, hur man testar, och `.env.example`. Projektets struktur i README har ingen `/mobile` och nämner ingen app (A18). | Dokumentator | Varje kommando i README har körts och gett exit 0. Commit gjord. |
+| 1.22 | [ ] | Responsivitetskontroll vid 320, 375, 768 och 1440 px för hela landningssidan och de övriga sidorna enligt `docs/ARKITEKTUR.md` 9.1 (D95). 404-sidan mäts i stället för `/demo` (D93). Sektionerna som mäts är de som finns efter 1.18b, pausknappen mäts i sin plats från 1.18c, och sidorna från Fas 3 (inloggningen) mäts också. | Byggare | Ingen vågrät rullning vid någon bredd. Kontrollen är redovisad per bredd och sektion, och fynden är rättade. Commit gjord. |
+| 1.23 | [ ] | Lighthouse på en produktionsbyggd landningssida, med "Logga in" kopplad från Fas 3. | Byggare | Performance, Accessibility, Best Practices och SEO ≥ 90 i sista körningen, med rapporten inklistrad. Commit gjord. |
+| 1.24 | [ ] | README i roten för Fas 1: vad projektet är, hur man kör lokalt, hur man testar, och `.env.example`. Projektets struktur i README har ingen `/mobile` och nämner ingen app (A18). README tar också med det som Fas 2 och Fas 3 har lagt till för att köra lokalt, till exempel databasen och BankID:s testmiljö (A21). | Dokumentator | Varje kommando i README har körts och gett exit 0. Commit gjord. |
 
 ### Fas 1 är klar när
+
+Fas 1 räknas som klar efter 1.24, alltså efter Fas 2 och Fas 3 (A21). Fas 1,
+första delen, är klar när 1.18b och 1.18c är godkända, och då stannar vi
+och sammanfattar innan Fas 2 planeras.
 
 - [ ] Uppgifterna 0.1–1.24, 1.5b, 1.18b och 1.18c är avbockade, och varje
       arbetspaket har ett skriftligt godkännande från granskaren.
@@ -188,6 +262,7 @@ Uppgifterna körs i tabellens ordning. 1.5b har samma namn som i
 - [ ] Bygge, lint och test är gröna för `/api` och `/web`, lokalt och i CI.
       `docker compose up` har körts (1.4).
 - [ ] Inga hemligheter eller certifikat finns i git, och `.env.example` finns.
+      Det gäller också BankID-certifikatet från Fas 3.
 - [ ] Inga påhittade kundomdömen, inga riktiga företags logotyper och inga
       riktiga betalningar.
 - [ ] Användaren har godkänt fasen.
@@ -252,6 +327,19 @@ Uppgifterna körs i tabellens ordning. 1.5b har samma namn som i
   rörlig video kan hamna under 3:1 mot ljusa partier i filmen. Vi märker det
   om specen för 1.18c inte säger hur kontrasten mäts mot videon och postern;
   då lämnas det tillbaka till arkitekten innan något byggs.
+- **Riktig BankID kräver saker som ligger senare i ordningen.** Ett avtal och
+  ett certifikat (F12), en publik HTTPS-adress (Fas 6) och en
+  integritetspolicy om personnummer (1.19). Vi märker det om F12 inte är
+  besvarad när Fas 2 är klar; då byggs Fas 3 mot testmiljön, och den riktiga
+  inloggningen väntar tills avtal, adress och policy finns.
+- **Ett BankID-certifikat kan hamna i git.** Certifikatet är en hemlighet. Vi
+  märker det på kontrollen "Inga hemligheter eller certifikat finns i git",
+  som ska köras i varje paket i Fas 3, och på att `.gitignore` (1.2) redan
+  utesluter certifikat.
+- **Fas 2 och Fas 3 ändrar det som 1.19–1.24 bygger på.** Inloggningen
+  ändrar sidhuvudet och heron ("Logga in" kopplas), och README får nya
+  kommandon. Vi märker det om 1.19–1.24 specas mot läget före Fas 3; därför
+  specas de först när Fas 3 är klar.
 - **Specen bygger fortfarande på appen för notiserna.** Specen beskriver
   påminnelser och besked om lediga pass som push-notiser i appen. Utan app
   (A18) saknas en kanal. Det är F11, som måste besvaras innan Fas 2 planeras.
