@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -139,7 +139,9 @@ describe('App', () => {
       ).toBeInTheDocument();
       expect(screen.getByRole('banner')).toBeInTheDocument();
       expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
-      expect(document.title).toBe('Sidan kunde inte laddas | Grannbo');
+      await waitFor(() =>
+        expect(document.title).toBe('Sidan kunde inte laddas | Grannbo'),
+      );
     });
   });
 

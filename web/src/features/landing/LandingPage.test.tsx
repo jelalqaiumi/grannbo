@@ -545,7 +545,9 @@ describe('LandingPage', () => {
           name: 'Så fungerar det',
         }),
       ).toBeInTheDocument();
-      expect(wrapperOf('lokalerna')).not.toHaveAttribute('aria-busy');
+      await waitFor(() =>
+        expect(wrapperOf('lokalerna')).not.toHaveAttribute('aria-busy'),
+      );
     });
   });
 
@@ -566,7 +568,9 @@ describe('LandingPage', () => {
       expect(
         await screen.findByRole('heading', { level: 2, name: 'Lokalerna' }),
       ).toBeInTheDocument();
-      expect(wrapperOf('sa-fungerar-det')).not.toHaveAttribute('aria-busy');
+      await waitFor(() =>
+        expect(wrapperOf('sa-fungerar-det')).not.toHaveAttribute('aria-busy'),
+      );
     });
   });
 
