@@ -6,6 +6,7 @@ import {
   MOBILE_APP,
   PREMISES,
   PREMISES_TITLE,
+  PRICING,
   STEPS,
 } from './content';
 
@@ -156,6 +157,36 @@ describe('content', () => {
           body: 'Nu kan du boka tvättstuga och bastu för nästa vecka',
         },
         { title: 'Grannbo', body: 'Din bokning av festlokalen är godkänd' },
+      ],
+    });
+  });
+
+  it('PRICING har texterna i 7.6', () => {
+    expect(PRICING).toEqual({
+      title: 'Prisplan',
+      badge: 'Exempel',
+      intro:
+        'Exempel på prissättning för en fiktiv produkt. Det går inte att köpa eller betala något.',
+      tiers: [
+        {
+          name: 'Bas',
+          price: '490 kr/mån',
+          features: ['Upp till 30 lägenheter', 'Alla lokaler'],
+        },
+        {
+          name: 'Förening',
+          price: '990 kr/mån',
+          features: [
+            'Upp till 150 lägenheter',
+            'BankID',
+            'Mobilapp med notiser',
+          ],
+        },
+        {
+          name: 'Fastighetsägare',
+          price: 'Pris på förfrågan',
+          features: ['Flera föreningar', 'Gemensam administration'],
+        },
       ],
     });
   });

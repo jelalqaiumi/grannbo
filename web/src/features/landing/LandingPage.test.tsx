@@ -255,6 +255,40 @@ describe('LandingPage', () => {
     ).toBeTruthy();
   });
 
+  it('Prisplan laddas via LazySection', async () => {
+    await renderFreshPage();
+    expect(
+      screen.queryByRole('heading', { level: 2, name: 'Prisplan' }),
+    ).toBeNull();
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Prisplan' }),
+    ).toBeInTheDocument();
+  });
+
+  it('reservytan för Prisplan har min-h-[35rem]', async () => {
+    await renderFreshPage();
+    const skeleton = document.getElementById('prisplan')?.firstElementChild;
+    expect(skeleton).toHaveClass('min-h-[35rem]');
+    expect(
+      await screen.findByRole('heading', { level: 2, name: 'Prisplan' }),
+    ).toBeInTheDocument();
+  });
+
+  it('Prisplan ligger efter Mobilappen i main', async () => {
+    renderPage();
+    const main = screen.getByRole('main');
+    const mobileApp = await within(main).findByRole('region', {
+      name: 'Mobilappen',
+    });
+    const pricing = await within(main).findByRole('region', {
+      name: 'Prisplan',
+    });
+    expect(
+      mobileApp.compareDocumentPosition(pricing) &
+        Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
+
   it('Se hur det fungerar pekar på ett element som finns', () => {
     renderPage();
     expect(document.getElementById('sa-fungerar-det')).not.toBeNull();
@@ -278,13 +312,15 @@ describe('LandingPage', () => {
   });
 
   // Rullningen till ankaret (7.3, "Rullningen till ankaret från 1.14", D102).
-  // "Efter laddningen": h2 Så fungerar det, h2 Lokalerna, h2 För styrelsen och
-  // h2 Mobilappen har hittats (från 1.15, D107; Mobilappen från 1.16, D108).
+  // "Efter laddningen": h2 Så fungerar det, h2 Lokalerna, h2 För styrelsen,
+  // h2 Mobilappen och h2 Prisplan har hittats (från 1.15, D107; Mobilappen
+  // från 1.16, D108; Prisplan från 1.17, D110).
   async function afterLoading() {
     await screen.findByRole('heading', { level: 2, name: 'Så fungerar det' });
     await screen.findByRole('heading', { level: 2, name: 'Lokalerna' });
     await screen.findByRole('heading', { level: 2, name: 'För styrelsen' });
     await screen.findByRole('heading', { level: 2, name: 'Mobilappen' });
+    await screen.findByRole('heading', { level: 2, name: 'Prisplan' });
   }
 
   const pause = () => new Promise((r) => setTimeout(r, 50));
@@ -554,56 +590,70 @@ describe('LandingPage', () => {
     });
   });
 
-  it('ger upp efter 10 s om en sektion aldrig laddar', async () => {
-    window.history.pushState({}, '', '/#lokalerna');
-    let release!: () => void;
-    const gate = new Promise<void>((r) => {
-      release = r;
-    });
-    vi.resetModules();
-    vi.doMock('./sections/Premises', async () => {
-      await gate;
-      return vi.importActual<typeof import('./sections/Premises')>(
-        './sections/Premises',
-      );
-    });
-    try {
-      const { LandingPage: Fresh } = await import('./LandingPage');
-      const removeEventListener = vi.spyOn(window, 'removeEventListener');
-      const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
-      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
-      render(
-        <MemoryRouter initialEntries={['/']}>
-          <Fresh />
-        </MemoryRouter>,
-      );
-      act(() => {
-        vi.advanceTimersByTime(9_999);
+  // Tidsgränserna för testet nedan (1.17, D110). Premises laddas före
+  // grinden, så att inget efter release() väntar på att en modul ska laddas.
+  const LATE_LOAD_TIMEOUT_MS = 5_000;
+  const GIVE_UP_TEST_TIMEOUT_MS = 20_000;
+
+  it(
+    'ger upp efter 10 s om en sektion aldrig laddar',
+    { timeout: GIVE_UP_TEST_TIMEOUT_MS },
+    async () => {
+      window.history.pushState({}, '', '/#lokalerna');
+      let release!: () => void;
+      const gate = new Promise<void>((r) => {
+        release = r;
       });
-      expect(removeEventListener).not.toHaveBeenCalledWith(
-        'wheel',
-        expect.any(Function),
-      );
-      act(() => {
-        vi.advanceTimersByTime(1);
+      vi.resetModules();
+      const premises = await vi.importActual<
+        typeof import('./sections/Premises')
+      >('./sections/Premises');
+      vi.doMock('./sections/Premises', async () => {
+        await gate;
+        return premises;
       });
-      for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
-        expect(removeEventListener).toHaveBeenCalledWith(
-          type,
+      try {
+        const { LandingPage: Fresh } = await import('./LandingPage');
+        const removeEventListener = vi.spyOn(window, 'removeEventListener');
+        const disconnect = vi.spyOn(MutationObserver.prototype, 'disconnect');
+        vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        render(
+          <MemoryRouter initialEntries={['/']}>
+            <Fresh />
+          </MemoryRouter>,
+        );
+        act(() => {
+          vi.advanceTimersByTime(9_999);
+        });
+        expect(removeEventListener).not.toHaveBeenCalledWith(
+          'wheel',
           expect.any(Function),
         );
+        act(() => {
+          vi.advanceTimersByTime(1);
+        });
+        for (const type of ['wheel', 'touchstart', 'keydown', 'pointerdown']) {
+          expect(removeEventListener).toHaveBeenCalledWith(
+            type,
+            expect.any(Function),
+          );
+        }
+        expect(disconnect).toHaveBeenCalled();
+        vi.useRealTimers();
+        release();
+        await screen.findByRole(
+          'heading',
+          { level: 2, name: 'Lokalerna' },
+          { timeout: LATE_LOAD_TIMEOUT_MS },
+        );
+        await pause();
+        expect(scrollIntoView).not.toHaveBeenCalled();
+      } finally {
+        vi.useRealTimers();
+        vi.doUnmock('./sections/Premises');
       }
-      expect(disconnect).toHaveBeenCalled();
-      vi.useRealTimers();
-      release();
-      await screen.findByRole('heading', { level: 2, name: 'Lokalerna' });
-      await pause();
-      expect(scrollIntoView).not.toHaveBeenCalled();
-    } finally {
-      vi.useRealTimers();
-      vi.doUnmock('./sections/Premises');
-    }
-  });
+    },
+  );
 
   it('tar bort tidsgränsen när den har rullat', async () => {
     window.history.pushState({}, '', '/#sa-fungerar-det');

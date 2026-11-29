@@ -190,3 +190,40 @@ export const MOBILE_APP: MobileAppContent = {
     { title: 'Grannbo', body: 'Din bokning av festlokalen är godkänd' },
   ],
 };
+
+export interface PricingTier {
+  name: 'Bas' | 'Förening' | 'Fastighetsägare';
+  price: string;
+  features: readonly string[];
+}
+
+export interface PricingContent {
+  title: string;
+  badge: string;
+  intro: string;
+  tiers: readonly PricingTier[];
+}
+
+export const PRICING: PricingContent = {
+  title: 'Prisplan',
+  badge: 'Exempel',
+  intro:
+    'Exempel på prissättning för en fiktiv produkt. Det går inte att köpa eller betala något.',
+  tiers: [
+    {
+      name: 'Bas',
+      price: '490 kr/mån',
+      features: ['Upp till 30 lägenheter', 'Alla lokaler'],
+    },
+    {
+      name: 'Förening',
+      price: '990 kr/mån',
+      features: ['Upp till 150 lägenheter', 'BankID', 'Mobilapp med notiser'],
+    },
+    {
+      name: 'Fastighetsägare',
+      price: 'Pris på förfrågan',
+      features: ['Flera föreningar', 'Gemensam administration'],
+    },
+  ],
+};

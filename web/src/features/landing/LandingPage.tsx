@@ -24,6 +24,9 @@ const MobileApp = lazy(() =>
     default: module.MobileApp,
   })),
 );
+const Pricing = lazy(() =>
+  import('./sections/Pricing').then((module) => ({ default: module.Pricing })),
+);
 
 const USER_SCROLL_EVENTS = [
   'wheel',
@@ -85,6 +88,11 @@ export function LandingPage(): JSX.Element {
           id="mobilappen"
           component={MobileApp}
           minHeightClass="min-h-[45rem]"
+        />
+        <LazySection
+          id="prisplan"
+          component={Pricing}
+          minHeightClass="min-h-[35rem]"
         />
       </main>
     </>
