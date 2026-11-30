@@ -4,11 +4,10 @@ import {
   FOR_BOARD,
   HERO,
   HOW_IT_WORKS_TITLE,
-  MOBILE_APP,
   PREMISES,
   PREMISES_TITLE,
-  PRICING,
   STEPS,
+  type SectionId,
 } from './content';
 
 describe('content', () => {
@@ -143,54 +142,6 @@ describe('content', () => {
     });
   });
 
-  it('MOBILE_APP har texterna i 7.5', () => {
-    expect(MOBILE_APP).toEqual({
-      title: 'Mobilappen',
-      intro:
-        'Boka, se dina bokningar och avboka från mobilen. Appen påminner dig innan ditt pass och säger till när ett tvättpass blir ledigt.',
-      badge: 'Illustration',
-      label: 'Illustration av mobilappen med notiser',
-      caption: 'Illustration av appen.',
-      notifications: [
-        { title: 'Grannbo', body: 'Ett tvättpass har blivit ledigt i dag' },
-        {
-          title: 'Grannbo',
-          body: 'Nu kan du boka tvättstuga och bastu för nästa vecka',
-        },
-        { title: 'Grannbo', body: 'Din bokning av festlokalen är godkänd' },
-      ],
-    });
-  });
-
-  it('PRICING har texterna i 7.6', () => {
-    expect(PRICING).toEqual({
-      title: 'Prisplan',
-      badge: 'Exempel',
-      intro:
-        'Exempel på prissättning för en fiktiv produkt. Det går inte att köpa eller betala något.',
-      tiers: [
-        {
-          name: 'Bas',
-          price: '490 kr/mån',
-          features: ['Upp till 30 lägenheter', 'Alla lokaler'],
-        },
-        {
-          name: 'Förening',
-          price: '990 kr/mån',
-          features: [
-            'Upp till 150 lägenheter',
-            'BankID',
-            'Mobilapp med notiser',
-          ],
-        },
-        {
-          name: 'Fastighetsägare',
-          price: 'Pris på förfrågan',
-          features: ['Flera föreningar', 'Gemensam administration'],
-        },
-      ],
-    });
-  });
   it('FAQ har texterna i 7.7', () => {
     expect(FAQ).toEqual({
       title: 'Vanliga frågor',
@@ -242,15 +193,30 @@ describe('content', () => {
           id: 'kostnad',
           question: 'Kostar det något?',
           answer:
-            'Grannbo är ett portfolioprojekt. Prisplanen på sidan är ett exempel för en fiktiv produkt, och det går inte att betala för något.',
-        },
-        {
-          id: 'appen',
-          question: 'Finns det en app?',
-          answer:
-            'Ja, en mobilapp för boende med bokning, avbokning och push-notiser, till exempel en påminnelse 30 min innan passet.',
+            'Grannbo är ett portfolioprojekt, och det går inte att betala för något.',
         },
       ],
     });
+  });
+
+  it('SectionId har bara sektionerna som finns', () => {
+    const ids: SectionId[] = [
+      'sa-fungerar-det',
+      'lokalerna',
+      'for-styrelsen',
+      'vanliga-fragor',
+    ];
+    // @ts-expect-error Mobilappen togs bort (A18, 1.18b).
+    const app: SectionId = 'mobilappen';
+    // @ts-expect-error Prisplanen togs bort (A19, 1.18b).
+    const pricing: SectionId = 'prisplan';
+    expect([...ids, app, pricing]).toEqual([
+      'sa-fungerar-det',
+      'lokalerna',
+      'for-styrelsen',
+      'vanliga-fragor',
+      'mobilappen',
+      'prisplan',
+    ]);
   });
 });

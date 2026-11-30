@@ -19,14 +19,6 @@ const ForBoard = lazy(() =>
     default: module.ForBoard,
   })),
 );
-const MobileApp = lazy(() =>
-  import('./sections/MobileApp').then((module) => ({
-    default: module.MobileApp,
-  })),
-);
-const Pricing = lazy(() =>
-  import('./sections/Pricing').then((module) => ({ default: module.Pricing })),
-);
 const Faq = lazy(() =>
   import('./sections/Faq').then((module) => ({ default: module.Faq })),
 );
@@ -86,16 +78,6 @@ export function LandingPage(): JSX.Element {
           id="for-styrelsen"
           component={ForBoard}
           minHeightClass="min-h-[50rem]"
-        />
-        <LazySection
-          id="mobilappen"
-          component={MobileApp}
-          minHeightClass="min-h-[45rem]"
-        />
-        <LazySection
-          id="prisplan"
-          component={Pricing}
-          minHeightClass="min-h-[35rem]"
         />
         <LazySection
           id="vanliga-fragor"

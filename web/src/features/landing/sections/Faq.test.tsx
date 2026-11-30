@@ -12,7 +12,6 @@ const QUESTIONS = [
   'Hur bokar jag festlokalen?',
   'Kan styrelsen ändra reglerna?',
   'Kostar det något?',
-  'Finns det en app?',
 ];
 
 const ANSWERS = [
@@ -23,8 +22,7 @@ const ANSWERS = [
   'Nej, kvoter och regler gäller per lägenhet. I demoföreningen får varje lägenhet till exempel boka högst 2 tvättpass per vecka.',
   'Festlokalen bokas högst 3 månader och minst 7 dagar i förväg, och styrelsen behöver godkänna bokningen. Avbokning går senast 14 dagar innan.',
   'Ja. Styrelsen ställer in reglerna per lokal i adminpanelen, till exempel kvoter, bokningsfönster och avbokningstid.',
-  'Grannbo är ett portfolioprojekt. Prisplanen på sidan är ett exempel för en fiktiv produkt, och det går inte att betala för något.',
-  'Ja, en mobilapp för boende med bokning, avbokning och push-notiser, till exempel en påminnelse 30 min innan passet.',
+  'Grannbo är ett portfolioprojekt, och det går inte att betala för något.',
 ];
 
 function classSet(element: Element | null): string[] {
@@ -100,7 +98,6 @@ describe('Faq', () => {
       'false',
       'false',
       'false',
-      'false',
     ]);
     for (const answer of ANSWERS) {
       expect(screen.getByText(answer)).not.toBeVisible();
@@ -132,7 +129,6 @@ describe('Faq', () => {
     ).toEqual([
       'false',
       'true',
-      'false',
       'false',
       'false',
       'false',
@@ -200,7 +196,7 @@ describe('Faq', () => {
 
   it('svaren har sina klasser', () => {
     render(<Faq />);
-    expect(questionButtons()).toHaveLength(9);
+    expect(questionButtons()).toHaveLength(8);
     for (const button of questionButtons()) {
       expect(classSet(panelOf(button).children[0] ?? null)).toEqual(
         sorted(['text-neutral-600']),

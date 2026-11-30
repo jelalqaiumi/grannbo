@@ -7,12 +7,7 @@ export const HERO = {
 } as const;
 
 export type SectionId =
-  | 'sa-fungerar-det'
-  | 'lokalerna'
-  | 'for-styrelsen'
-  | 'mobilappen'
-  | 'prisplan'
-  | 'vanliga-fragor';
+  'sa-fungerar-det' | 'lokalerna' | 'for-styrelsen' | 'vanliga-fragor';
 
 export interface Step {
   title: string;
@@ -160,74 +155,6 @@ export const FOR_BOARD: ForBoardContent = {
   ],
 };
 
-export interface NotificationExample {
-  title: 'Grannbo';
-  body: string;
-}
-
-export interface MobileAppContent {
-  title: string;
-  intro: string;
-  badge: string;
-  label: string;
-  caption: string;
-  notifications: readonly NotificationExample[];
-}
-
-export const MOBILE_APP: MobileAppContent = {
-  title: 'Mobilappen',
-  intro:
-    'Boka, se dina bokningar och avboka från mobilen. Appen påminner dig innan ditt pass och säger till när ett tvättpass blir ledigt.',
-  badge: 'Illustration',
-  label: 'Illustration av mobilappen med notiser',
-  caption: 'Illustration av appen.',
-  notifications: [
-    { title: 'Grannbo', body: 'Ett tvättpass har blivit ledigt i dag' },
-    {
-      title: 'Grannbo',
-      body: 'Nu kan du boka tvättstuga och bastu för nästa vecka',
-    },
-    { title: 'Grannbo', body: 'Din bokning av festlokalen är godkänd' },
-  ],
-};
-
-export interface PricingTier {
-  name: 'Bas' | 'Förening' | 'Fastighetsägare';
-  price: string;
-  features: readonly string[];
-}
-
-export interface PricingContent {
-  title: string;
-  badge: string;
-  intro: string;
-  tiers: readonly PricingTier[];
-}
-
-export const PRICING: PricingContent = {
-  title: 'Prisplan',
-  badge: 'Exempel',
-  intro:
-    'Exempel på prissättning för en fiktiv produkt. Det går inte att köpa eller betala något.',
-  tiers: [
-    {
-      name: 'Bas',
-      price: '490 kr/mån',
-      features: ['Upp till 30 lägenheter', 'Alla lokaler'],
-    },
-    {
-      name: 'Förening',
-      price: '990 kr/mån',
-      features: ['Upp till 150 lägenheter', 'BankID', 'Mobilapp med notiser'],
-    },
-    {
-      name: 'Fastighetsägare',
-      price: 'Pris på förfrågan',
-      features: ['Flera föreningar', 'Gemensam administration'],
-    },
-  ],
-};
-
 export interface FaqItem {
   id: string;
   question: string;
@@ -288,13 +215,7 @@ export const FAQ: FaqContent = {
       id: 'kostnad',
       question: 'Kostar det något?',
       answer:
-        'Grannbo är ett portfolioprojekt. Prisplanen på sidan är ett exempel för en fiktiv produkt, och det går inte att betala för något.',
-    },
-    {
-      id: 'appen',
-      question: 'Finns det en app?',
-      answer:
-        'Ja, en mobilapp för boende med bokning, avbokning och push-notiser, till exempel en påminnelse 30 min innan passet.',
+        'Grannbo är ett portfolioprojekt, och det går inte att betala för något.',
     },
   ],
 };

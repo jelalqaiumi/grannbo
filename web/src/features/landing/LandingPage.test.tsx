@@ -221,74 +221,6 @@ describe('LandingPage', () => {
     ).toBeTruthy();
   });
 
-  it('Mobilappen laddas via LazySection', async () => {
-    await renderFreshPage();
-    expect(
-      screen.queryByRole('heading', { level: 2, name: 'Mobilappen' }),
-    ).toBeNull();
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Mobilappen' }),
-    ).toBeInTheDocument();
-  });
-
-  it('reservytan för Mobilappen har min-h-[45rem]', async () => {
-    await renderFreshPage();
-    const skeleton = document.getElementById('mobilappen')?.firstElementChild;
-    expect(skeleton).toHaveClass('min-h-[45rem]');
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Mobilappen' }),
-    ).toBeInTheDocument();
-  });
-
-  it('Mobilappen ligger efter För styrelsen i main', async () => {
-    renderPage();
-    const main = screen.getByRole('main');
-    const forBoard = await within(main).findByRole('region', {
-      name: 'För styrelsen',
-    });
-    const mobileApp = await within(main).findByRole('region', {
-      name: 'Mobilappen',
-    });
-    expect(
-      forBoard.compareDocumentPosition(mobileApp) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
-  it('Prisplan laddas via LazySection', async () => {
-    await renderFreshPage();
-    expect(
-      screen.queryByRole('heading', { level: 2, name: 'Prisplan' }),
-    ).toBeNull();
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Prisplan' }),
-    ).toBeInTheDocument();
-  });
-
-  it('reservytan för Prisplan har min-h-[35rem]', async () => {
-    await renderFreshPage();
-    const skeleton = document.getElementById('prisplan')?.firstElementChild;
-    expect(skeleton).toHaveClass('min-h-[35rem]');
-    expect(
-      await screen.findByRole('heading', { level: 2, name: 'Prisplan' }),
-    ).toBeInTheDocument();
-  });
-
-  it('Prisplan ligger efter Mobilappen i main', async () => {
-    renderPage();
-    const main = screen.getByRole('main');
-    const mobileApp = await within(main).findByRole('region', {
-      name: 'Mobilappen',
-    });
-    const pricing = await within(main).findByRole('region', {
-      name: 'Prisplan',
-    });
-    expect(
-      mobileApp.compareDocumentPosition(pricing) &
-        Node.DOCUMENT_POSITION_FOLLOWING,
-    ).toBeTruthy();
-  });
-
   it('Vanliga frågor laddas via LazySection', async () => {
     await renderFreshPage();
     expect(
@@ -309,18 +241,38 @@ describe('LandingPage', () => {
     ).toBeInTheDocument();
   });
 
-  it('Vanliga frågor ligger efter Prisplan i main', async () => {
+  it('Vanliga frågor ligger efter För styrelsen i main', async () => {
     renderPage();
     const main = screen.getByRole('main');
-    const pricing = await within(main).findByRole('region', {
-      name: 'Prisplan',
+    const forBoard = await within(main).findByRole('region', {
+      name: 'För styrelsen',
     });
     const faq = await within(main).findByRole('region', {
       name: 'Vanliga frågor',
     });
     expect(
-      pricing.compareDocumentPosition(faq) & Node.DOCUMENT_POSITION_FOLLOWING,
+      forBoard.compareDocumentPosition(faq) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
+  });
+
+  it('main har bara sektionerna som finns, i ordning', async () => {
+    renderPage();
+    const main = screen.getByRole('main');
+    await within(main).findByRole('region', { name: 'Så fungerar det' });
+    await within(main).findByRole('region', { name: 'Lokalerna' });
+    await within(main).findByRole('region', { name: 'För styrelsen' });
+    await within(main).findByRole('region', { name: 'Vanliga frågor' });
+    expect(
+      within(main)
+        .getAllByRole('region')
+        .map((region) => region.querySelector('h1, h2')?.textContent),
+    ).toEqual([
+      'Boka föreningens lokaler utan krångel',
+      'Så fungerar det',
+      'Lokalerna',
+      'För styrelsen',
+      'Vanliga frågor',
+    ]);
   });
 
   it('Se hur det fungerar pekar på ett element som finns', () => {
@@ -346,16 +298,13 @@ describe('LandingPage', () => {
   });
 
   // Rullningen till ankaret (7.3, "Rullningen till ankaret från 1.14", D102).
-  // "Efter laddningen": h2 Så fungerar det, h2 Lokalerna, h2 För styrelsen,
-  // h2 Mobilappen, h2 Prisplan och h2 Vanliga frågor har hittats (från 1.15,
-  // D107; Mobilappen från 1.16, D108; Prisplan från 1.17, D110; Vanliga
-  // frågor från 1.18, D114).
+  // "Efter laddningen": h2 Så fungerar det, h2 Lokalerna, h2 För styrelsen
+  // och h2 Vanliga frågor har hittats (från 1.15, D107; Vanliga frågor från
+  // 1.18, D114; två sektioner togs bort i 1.18b, D115).
   async function afterLoading() {
     await screen.findByRole('heading', { level: 2, name: 'Så fungerar det' });
     await screen.findByRole('heading', { level: 2, name: 'Lokalerna' });
     await screen.findByRole('heading', { level: 2, name: 'För styrelsen' });
-    await screen.findByRole('heading', { level: 2, name: 'Mobilappen' });
-    await screen.findByRole('heading', { level: 2, name: 'Prisplan' });
     await screen.findByRole('heading', { level: 2, name: 'Vanliga frågor' });
   }
 
