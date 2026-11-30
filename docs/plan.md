@@ -31,16 +31,19 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
 - **"ett skapande-nummer högre än uppgiftens eget är ett fel"** (posten om
   förkrav). Därför skapade 1.5b app-skalet före heron, och Playwright
   installerades i 1.8. Kraven i 1.12 gäller bara herons egna filer. Med A21
-  gäller samma prov för den nya ordningen: riktig BankID i Fas 3 behöver en
-  publik HTTPS-adress (Fas 6) och sidan `/integritet` (1.19), som båda
-  ligger senare. Det avgörs när F12 är besvarad.
+  gäller samma prov för den nya ordningen: riktig BankID behöver en publik
+  HTTPS-adress (Fas 6) och sidan `/integritet` (1.19), som båda ligger
+  senare. F12 besvarades 2026-11-30 med (c): Fas 3 byggs mot BankID:s
+  testmiljö, och den riktiga inloggningen tas när användaren har ett avtal.
+  Provet görs om när den riktiga inloggningen planeras.
 - **"Varje förutsättning som kräver att något installeras eller att användaren
   gör något skrivs som en F-fråga ... och planen anger vad som händer med
   paketordningen."** Docker besvarades i A12. Docker fanns inte när 1.3 blev
   klar, och paketordningen som då gällde står under "Arbetsgång". Docker
-  Desktop 29.9.3 fanns 2026-11-22. Notiserna utan app är F11, som blockerar
-  att Fas 2 planeras. Avtal, certifikat och adress för riktig BankID är F12,
-  som blockerar att Fas 3 planeras.
+  Desktop 29.9.3 fanns 2026-11-22. Notiserna utan app (F11) och avtal,
+  certifikat och adress för riktig BankID (F12) besvarade användaren
+  2026-11-30, F11 med (b) och F12 med (c), så ingen av dem blockerar längre
+  att Fas 2 eller Fas 3 planeras.
 - **"det körs fem gånger i rad direkt efter startkommandot med EXIT=0 varje
   gång"** och **"En uppgift med K-kommandon lämnas till granskaren först när
   avsnitt 12 har en rad per K-id med datum, commit, sista körningens utdata och
@@ -121,8 +124,12 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
 
   Fas 1 räknas som klar först efter 1.24. Efter 1.18c stannar vi och
   sammanfattar Fas 1, första delen, och användaren godkänner innan Fas 2
-  planeras i detalj. Fas 2 planeras när F11 är besvarad, och Fas 3 när
-  Fas 2 är godkänd och F3 (för Fas 3) och F12 är besvarade.
+  planeras i detalj. F11 besvarades 2026-11-30 med (b), bara på webbsidan:
+  Fas 2 har inga e-postutskick och ingen kö för utskick. F12 besvarades
+  samma dag med (c), bara testmiljön för nu: Fas 3 byggs mot BankID:s
+  testmiljö, och den riktiga inloggningen tas när användaren har ett
+  avtal. Fas 3 planeras när Fas 2 är godkänd och F3 (för Fas 3) är
+  besvarad.
 - Efter varje fas stannar vi och sammanfattar. Användaren godkänner innan
   nästa fas planeras i detalj.
 
@@ -137,11 +144,14 @@ Faserna står i den ordning de körs (A21).
 - [ ] **Fas 2 – Backend + databas.** Domänmodell, EF Core-migrationer,
       seed-data, regelmotor med tester och boknings-API.
       *Klar när (specen):* alla regeltester och samtidighetstestet går igenom.
-      Planeras när F11 (påminnelser och besked utan app) är besvarad.
-- [ ] **Fas 3 – Inloggning.** BankID, demo-inloggning (F10) och JWT. Ska ge
-      riktig BankID-inloggning för alla, inte bara testmiljön (A21). Hur den
-      riktiga inloggningen ordnas avgörs i F12; testmiljön kan byggas utan
-      avtal. *Klar när:* specen anger inget (F3), och kriterierna avgörs när
+      F11 (påminnelser och besked utan app) besvarades 2026-11-30 med (b):
+      påminnelser och besked visas bara på webbsidan, och Fas 2 har inga
+      e-postutskick.
+- [ ] **Fas 3 – Inloggning.** BankID, demo-inloggning (F10) och JWT. Målet
+      är riktig BankID-inloggning för alla (A21). F12 besvarades 2026-11-30
+      med (c): Fas 3 byggs mot BankID:s testmiljö, som kan byggas utan
+      avtal, och den riktiga inloggningen tas när användaren har ett avtal.
+      *Klar när:* specen anger inget (F3), och kriterierna avgörs när
       Fas 3 planeras.
 - [ ] **Fas 1, andra delen – 1.19–1.24.** Footer med integritetspolicy,
       mediekrediter, SEO och meta, responsivitet, Lighthouse och README.
@@ -149,16 +159,18 @@ Faserna står i den ordning de körs (A21).
       ≥ 90 på Performance, Accessibility, Best Practices och SEO.
 - [ ] **Fas 4 – Webbappen.** Bokningskalender per lokal, mina bokningar,
       avbokning och adminpanel (regler, godkännanden, bilduppladdning,
-      utskick). *Klar när:* specen anger inget (F3). Vilken kanal utskicken
-      använder utan push-notiser avgörs i F11.
+      utskick). *Klar när:* specen anger inget (F3). F11 besvarades
+      2026-11-30 med (b): inga meddelanden skickas ut, och påminnelser,
+      besked och utskick visas på webbsidan.
 - **Fas 5 – Mobilappen: struken** enligt användarens beslut 2026-11-29 (A18).
   Den skulle ha haft inloggning, bokning, mina bokningar, avbokning och
   push-notiser i Expo.
 - [ ] **Fas 6 – Driftsättning.** Produktionsdatabas, objektlagring + CDN,
       domän (grannbo.se), HTTPS och felövervakning (Sentry).
-      *Klar när:* specen anger inget (F3). Domänen och HTTPS kan behöva
-      flyttas före den riktiga BankID-inloggningen i Fas 3, beroende på
-      svaret på F12.
+      *Klar när:* specen anger inget (F3). F12 besvarades 2026-11-30 med
+      (c), så Fas 3 byggs mot testmiljön. Om domänen och HTTPS behöver
+      flyttas före den riktiga BankID-inloggningen avgörs när den riktiga
+      inloggningen planeras.
 
 Fas 2, Fas 3, Fas 4 och Fas 6 bryts ner i arbetspaket först när fasen före
 är godkänd och frågorna ovan är besvarade.
@@ -182,23 +194,27 @@ bestämmer tekniken.
   felmeddelanden och en global felhanterare.
 - Samtidighetsskydd mot dubbelbokning i databasen, med ett test som kör
   parallella anrop.
-- Påminnelser och besked enligt svaret på F11, om svaret kräver något i
-  backend.
+- Påminnelser och besked enligt F11, besvarad med (b) 2026-11-30: de visas
+  bara på webbsidan, till exempel under "Mina bokningar". Inga
+  e-postutskick och ingen kö för utskick. Vad det kräver i backend avgör
+  arkitekten.
 
 **Fas 3 – Inloggning**
 - Arkitektur för Fas 3 i `docs/ARKITEKTUR.md`: inloggningsflöde, sessioner
   eller token, roller (boende och styrelse) och behandling av personnummer
   (arkitekt).
 - Token (JWT) och skyddade endpoints i API:et från Fas 2.
-- BankID mot testmiljön, som kan byggas utan avtal.
+- BankID mot testmiljön, som kan byggas utan avtal (F12 besvarad med (c)
+  2026-11-30).
 - Demo-inloggning med "Logga in som boende" och "Logga in som styrelse"
   (F10 besvarad med (a)).
 - Inloggningssidan på webben. "Logga in" i heron och sidhuvudet, som är
   inaktiv sedan A17, kopplas till den, och svaret på `logga-in` i Vanliga
   frågor skrivs om till nutid (`docs/ARKITEKTUR.md` 7.7).
-- Riktig BankID-inloggning enligt svaret på F12. Den förutsätter ett avtal
-  och ett certifikat som användaren ordnar, en publik HTTPS-adress och en
-  integritetspolicy om personnummer.
+- Riktig BankID-inloggning ingår inte i Fas 3 för nu (F12 besvarad med (c)
+  2026-11-30). Den tas när användaren har ett avtal, och förutsätter då ett
+  avtal och ett certifikat som användaren ordnar, en publik HTTPS-adress och
+  en integritetspolicy om personnummer.
 
 ## Fas 1 – uppgifter
 
@@ -237,7 +253,7 @@ direkt efter 1.18 (A18, A19, A20). 1.19–1.24 körs efter Fas 3 (A21).
 | 1.16 | [x] | Sektionen Mobilappen, lazy-laddad, och den delade illustrationen byggdes enligt `docs/ARKITEKTUR.md` 7.5 med "Den delade illustrationen" och "Testerna i 1.16", med `MobileAppContent` i 3.1 (D108): rubrik, ingress och en telefonmockup i HTML/CSS med notiserna ordagrant från specens avsnitt 5. `MobileApp` laddas lat i `LandingPage` direkt efter `for-styrelsen`, och `content.ts` fick `MobileAppContent` och `MOBILE_APP`. Granskarens fynd från 1.15 och den tredje kopian rättades enligt D108: ytans innehåll och `Badge` fick `aria-hidden="true"`, och `ForBoard` och `MobileApp` använder den delade `IllustrationFigure`. `ankare` (D102) och `chunkfel` (D105, D106) utökades med Mobilappen, som i 1.15 (D107). Beviset kördes enligt 5.1, "Beviset för UI-paketen", "Bara i 1.16" och "Mutationerna i 1.16" (D79, D82, D98, D103), med `timeout 240` per post (D97) och datorn vaken under `mutationer` (D100). Diffbasen för mutationerna var 1.15:s sista kodcommit, 0d35070. Koden och beviset är commit 15cfc5b, med `KÖRDA: 53 AV 53` och 590 test som passerade. Ett annat projekt belastade datorn under `mutationer`, och användaren valde att köra ändå; regeln om belastning ändrades efteråt (D109). Testet `ger upp efter 10 s om en sektion aldrig laddar` fallerade vid M16, som inte kan påverka det, och lämnades som instabilt till 1.17. Under körningen visade sig två saker i specen vara fel och rättades efteråt: `NotificationExample` fanns inte i `content.ts`, och M40–M48 blev extra-poster. Utfallen står i avsnitt 12, raden "Mobilappen 1.16". Granskaren godkände 1.16 2026-11-26 (D83). Not: sektionen tas bort i 1.18b (A18). | Byggare | Villkoren (1)–(6) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.16 är uppfyllda (D79, D82, D83, D97, D98, D100, D102, D103, D105, D106, D107, D108, D109). Commit gjord. |
 | 1.17 | [x] | Sektionen Prisplan, lazy-laddad, och det instabila testet från 1.16 byggdes enligt `docs/ARKITEKTUR.md` 7.6 och "Testerna i 1.17", med `PricingTier` och `PricingContent` i 3.1 (D110). Innehållet följer F6, märkt som exempel och utan betalningsväg (A10, D27), och nivåerna har ingen knapp och ingen länk (A17, D93). `Pricing` laddas lat i `LandingPage` direkt efter `mobilappen`, och `content.ts` fick `PricingTier`, `PricingContent` och `PRICING`. Det instabila testet `ger upp efter 10 s om en sektion aldrig laddar` (D109) gjordes stabilt: `Premises` laddas före grinden (D110), hela sviten fick gemensamma tidsgränser i `src/test/setup.ts` och `vite.config.ts` med testen i `src/test/setup.test.ts` (D111), och kontroller av det som sätts i en effekt görs i `waitFor` (D112). K29-urvalet blev `N=3` utan `setup.ts`, eftersom Vitest utesluter setupfiler från täckningen (D113). `ankare` (D102) och `chunkfel` (D105, D106) utökades med Prisplan (D107, D108). Beviset kördes enligt 5.1, "Beviset för UI-paketen", "Bara i 1.17" och "Mutationerna i 1.17" (D79, D82, D98, D103), med loggarna `finns`, `instabil`, `instabil-fore` och `instabil-fordrojd`, `timeout 240` per post (D97), datorn vaken under `mutationer` (D100) och belastningen redovisad enligt "Tidsgränser". Diffbasen för mutationerna var 1.16:s sista kodcommit, 15cfc5b. Historik: första bygget (f0bb40f) och andra bygget (f509cfb) stoppades av `instabil`, och den första körningen mot 9dd51e5 av `k29`; deras loggar är ersatta. Kodcommiten är 9dd51e5, och beviset kördes mot 3f9b94b med `KÖRDA: 38 AV 38`, 616 test som passerade och `FAILED 0` i alla tio körningarna under last. Utfallen står i avsnitt 12, raden "Prisplan 1.17". Granskaren godkände 1.17 2026-11-29 (D83). Not: sektionen tas bort i 1.18b (A19); testmiljöns gränser och väntan i `waitFor` ligger kvar. | Byggare | Villkoren (1)–(8) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.17 är uppfyllda (D27, D79, D82, D83, D93, D97, D98, D100, D102, D103, D105, D106, D107, D108, D109, D110, D111, D112, D113). Commit gjord. |
 | 1.18 | [x] | Sektionen Vanliga frågor, lazy-laddad, byggdes enligt `docs/ARKITEKTUR.md` 7.7 och "Testerna i 1.18", med `FaqItem` och `FaqContent` i 3.1 (D114). `content.ts` fick `FaqItem`, `FaqContent` och `FAQ` efter `PRICING`, och `Faq` laddas lat i `LandingPage` direkt efter `prisplan`. Frågorna och svaren är tabellens i 7.7, tecken för tecken. Svaret på `logga-in` nämner BankID och att den som vill prova utan BankID kan logga in som boende eller som styrelse i demoföreningen när inloggningen öppnar, som ren text i ett `<p>` utan länk och utan knapp (F10 besvarad med (a), "Behåll demoknapparna", 2026-11-24; A17, D93). `Accordion` används oförändrad med `headingLevel={3}`, alla stängda från början (6.8, D85). Testmiljöns gränser från 1.17 gällde (D111), och kontroller av det som sätts i en effekt görs i `waitFor` (D112). `ankare` (D102) utökades med Vanliga frågor och med `ny-flik-prisplan` i `1280x800`, `chunkfel` (D105, D106) med `Faq` (D107, D108, D110), och `instabil` kördes som i 1.17. Beviset kördes enligt 5.1, "Beviset för UI-paketen", "Bara i 1.18" och "Mutationerna i 1.18" (D79, D82, D91, D98, D103), med de nya loggarna `faq` och `faq-prov`, `timeout 240` per post (D97), datorn vaken under `mutationer` (D100), belastningen redovisad enligt "Tidsgränser" (D109) och samma `HEAD` för alla loggar efter commit (D113). Diffbasen för mutationerna var 1.17:s sista kodcommit, 9dd51e5. Koden och beviset är commit 1f2af1b, med `KÖRDA: 29 AV 29`, 633 test som passerade och `FAILED 0` i alla tio körningarna under last. Utfallen står i avsnitt 12, raden "Vanliga frågor 1.18". Granskaren godkände 1.18 2026-11-29 (D83). Not: frågan `appen` och hänvisningen till prisplanen i svaret på `kostnad` tas bort i 1.18b (A18, A19), och svaret på `logga-in` skrivs om till nutid i Fas 3 (A21). | Byggare | Villkoren (1)–(8) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.18 är uppfyllda (D79, D82, D83, D85, D91, D93, D97, D98, D100, D102, D103, D105, D106, D107, D108, D109, D110, D111, D112, D113, D114). Commit gjord. |
-| 1.18b | [ ] | Ta bort mobilappen och prisplanen från startsidan och ur repot, enligt användarens beslut 2026-11-29 (A18, A19). Arkitekten specar paketet i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.18b innan något byggs, med diffbasen 1.18:s sista kodcommit, 1f2af1b. Paketet omfattar: (1) `MobileApp.tsx` och `Pricing.tsx` med sina testfiler; (2) `MOBILE_APP`, `MobileAppContent`, `NotificationExample`, `PRICING`, `PricingTier` och `PricingContent` i `content.ts` och 3.1, med testen i `content.test.ts`; (3) de lata sektionerna `mobilappen` och `prisplan` i `LandingPage.tsx`, och testen i `LandingPage.test.tsx` som räknar med dem (lat laddning, reservyta, ordning i `main`, `afterLoading` och kommentarerna); (4) `'mobilappen'` och `'prisplan'` i `SectionId`, och varje annan hänvisning till dem i källkod och test, till exempel i `LazySection.test.tsx`; (5) frågan `appen` i `FAQ`, och svaret på `kostnad`, som hänvisar till prisplanen; om svaret får ny text eller frågan stryks avgör arkitekten, och Vanliga frågor laddas sedan direkt efter För styrelsen; (6) fallen för Mobilappen och Prisplan i `ankare` och `chunkfel`, och nya mätfönster för Vanliga frågor och För styrelsen, eftersom sidan blir kortare; (7) om `IllustrationFigure` ligger kvar som egen komponent, när bara `ForBoard` använder den, och om `Badge variant="accent"` fortfarande används någonstans; (8) mappen `/mobile` med sin README (A7); (9) hänvisningar i specen för senare uppgifter: footerns länkar till Mobilappen och Prisplan (1.19), metatexterna och spärren (1.21), och sektionerna som mäts (1.22); (10) sökningen efter det gamla värdet i hela `docs/`, enligt posten om ersatta beslut. Heron och pausknappen ingår inte; de hör till 1.18c. Allt enligt avsnitt 11 rad 1.18b. | Byggare | Specen för 1.18b finns i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.18b med numrerade villkor, och de är uppfyllda. Sökningen som specen anger efter Mobilappen, appen och Prisplan i `web/` och i roten ger bara de träffar specen tillåter, med sökningen inklistrad. Startsidan har inte längre sektionerna Mobilappen och Prisplan, och Vanliga frågor nämner varken appen eller prisplanen. `/mobile` finns inte. Testad. Commit gjord. |
+| 1.18b | [ ] | Ta bort mobilappen och prisplanen från startsidan och ur repot, enligt användarens beslut 2026-11-29 (A18, A19), enligt `docs/ARKITEKTUR.md` avsnitt 11 rad 1.18b, 7.12 med "Det som finns och det som läggs till" och "Testerna i 1.18b", och 5.1 med "Bara i 1.18b", "Mutationerna i 1.18b" och "Undantag i 1.18b". Körs efter att 1.18 är godkänd. Diffbasen för mutationerna är 1.18:s sista kodcommit, 1f2af1b. Paketet omfattar: (1) `MobileApp.tsx` och `Pricing.tsx` med sina testfiler, och `mobile/README.md` med mappen `/mobile` (A7), tas bort; (2) `content.ts` och 3.1 utan `NotificationExample`, `MobileAppContent`, `PricingTier` och `PricingContent` och deras konstanter, och `SectionId` utan `'mobilappen'` och `'prisplan'`; (3) `tokens.css`, 4.4 och 4.6 utan `--radius-xl` (D115); (4) `LandingPage.tsx`, där Vanliga frågor laddas direkt efter För styrelsen; (5) Vanliga frågor med åtta frågor (7.7): frågan `appen` stryks, och frågan om `kostnad` besvarade användaren 2026-11-30 med (a) (F13), så frågan står kvar med svaret `Grannbo är ett portfolioprojekt, och det går inte att betala för något.` och hänvisar inte till prisplanen (A18, A19, F13); (6) 7.8 utan länkarna till Mobilappen och Prisplan (D115); (7) `IllustrationFigure` och `Badge variant="accent"` står kvar (D115); (8) testen i `content.test.ts`, `Faq.test.tsx` och `LandingPage.test.tsx` enligt "Testerna i 1.18b". Kravet att sidan inte har några riktiga betalningar står kvar (A19, 7.11). Testmiljöns gränser (D111) och regeln om väntan på det som sätts i en effekt (D112) gäller. Varje typ, konstant, fil och test som specen säger finns söks i diffbasen med `finns` (LARDOMAR 2026-11-29), och att det borttagna är borta visar `borta`, `borta-test`, `css-borta` och `mobile-borta`. Beviset körs enligt 5.1, "Beviset för UI-paketen" (D79, D82, D91, D98, D103), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100), belastning från annat hanterad enligt "Tidsgränser" (D109) och samma `HEAD` för alla loggar efter commit, också när bara `docs/` har ändrats (D113). `ankare` (D102) utan Mobilappen och Prisplan, med `ny-flik-for-styrelsen` och `ny-flik-vanliga-fragor` i alla tre fönstren och fallen för gamla bokmärken, `chunkfel` (D105, D106) utan `mobileapp` och `pricing`, `instabil` som i 1.17 (D110), och `faq.mjs` med åtta frågor och `<fokus>` = `BODY` (D114). Heron och pausknappen ingår inte; de hör till 1.18c. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). | Byggare | Villkoren (1)–(9) i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.18b är uppfyllda (D79, D82, D83, D91, D97, D98, D100, D102, D103, D105, D106, D109, D110, D111, D112, D113, D114, D115). Commit gjord. |
 | 1.18c | [ ] | Diskretare pausknapp i heron, enligt användarens beslut 2026-11-29 (A20). Pausknappen för bakgrundsvideon ligger kvar men blir en liten, halvgenomskinlig ikon i ett hörn av videon. Arkitekten specar paketet i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.18c innan något byggs, med diffbasen 1.18b:s sista kodcommit, och bestämmer storlek, placering och kontrast. Specen ska också ange tabbordningen i heron före och efter, hur kontrasten mot videon och postern mäts, och mätningen vid 320 px på varje route. Kraven från A20: knappen syns tydligt vid fokus, har ett tillgängligt namn och klarar 3:1 som icke-textinnehåll (WCAG 1.4.11), och WCAG 2.2.2 är fortfarande uppfyllt. Övrigt i heron ändras inte. Allt enligt avsnitt 11 rad 1.18c. | Byggare | Specen för 1.18c finns i `docs/ARKITEKTUR.md` avsnitt 11 rad 1.18c med numrerade villkor, och de är uppfyllda. Pausknappen har ett tillgängligt namn, syns tydligt vid fokus och har minst 3:1 mot bakgrunden, mätt så som specen anger, med utfallet inklistrat. Tabbordningen i heron är den som specen anger, och ett test med `user.tab()` kräver den. Inget i heron eller sidhuvudet flödar över vid 320 px. Testad. Commit gjord. |
 | **—** | | **Här görs Fas 2 och Fas 3 (A21). Raderna nedan körs efter Fas 3.** | | |
 | 1.19 | [ ] | Footer: länkar, integritetspolicy (sidan `/integritet` och dess route skapas här), kontakt (hej@grannbo.se) och raden "Grannbo är ett portfolioprojekt. Brf Solgläntan är en fiktiv förening." (A6). `SiteFooter` läggs på `/`, på 404-sidan i `MessagePage` och på `/integritet`; `/demo` finns inte (5.7, D87, A17, D93). Länkarna går bara till sektioner som finns efter 1.18b, alltså inte till Mobilappen eller Prisplan, och ingen länk leder till en app eller en appbutik (A18, A19). Integritetspolicyn beskriver också hur personnummer från BankID behandlas, om Fas 3 då har riktig BankID (A21, F12). Kräver riktig BankID en integritetspolicy innan Fas 3 är klar, flyttas `/integritet` dit när Fas 3 planeras. | Byggare | Raden står exakt så, och inget namn står i footern. Varje länk går till en sida eller sektion som finns. Commit gjord. |
@@ -329,9 +345,10 @@ och sammanfattar innan Fas 2 planeras.
   då lämnas det tillbaka till arkitekten innan något byggs.
 - **Riktig BankID kräver saker som ligger senare i ordningen.** Ett avtal och
   ett certifikat (F12), en publik HTTPS-adress (Fas 6) och en
-  integritetspolicy om personnummer (1.19). Vi märker det om F12 inte är
-  besvarad när Fas 2 är klar; då byggs Fas 3 mot testmiljön, och den riktiga
-  inloggningen väntar tills avtal, adress och policy finns.
+  integritetspolicy om personnummer (1.19). F12 besvarades 2026-11-30 med
+  (c), så Fas 3 byggs mot testmiljön, och den riktiga inloggningen väntar
+  tills avtal, adress och policy finns. Vi märker risken när användaren har
+  ett avtal och den riktiga inloggningen planeras.
 - **Ett BankID-certifikat kan hamna i git.** Certifikatet är en hemlighet. Vi
   märker det på kontrollen "Inga hemligheter eller certifikat finns i git",
   som ska köras i varje paket i Fas 3, och på att `.gitignore` (1.2) redan
@@ -342,4 +359,7 @@ och sammanfattar innan Fas 2 planeras.
   specas de först när Fas 3 är klar.
 - **Specen bygger fortfarande på appen för notiserna.** Specen beskriver
   påminnelser och besked om lediga pass som push-notiser i appen. Utan app
-  (A18) saknas en kanal. Det är F11, som måste besvaras innan Fas 2 planeras.
+  (A18) saknades en kanal (F11). Användaren besvarade F11 2026-11-30 med
+  (b): påminnelser och besked visas bara på webbsidan, och inga meddelanden
+  skickas ut. Vi märker ett återfall om specen för Fas 2 eller Fas 4 räknar
+  med push-notiser eller e-post.

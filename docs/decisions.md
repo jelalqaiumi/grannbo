@@ -301,11 +301,14 @@ byggd kod, git-historik eller något som redan är publicerat.
   - Fas 3 ska ge riktig BankID-inloggning för alla på sidan, inte bara
     testmiljön. Hur det ordnas avgör användaren i F12. Testmiljön kan
     byggas utan avtal.
+    Ändrat av F12 (c), 2026-11-30: Fas 3 byggs tills vidare bara mot
+    testmiljön, och den riktiga inloggningen tas när användaren har ett
+    avtal.
   - Fas 1 räknas som klar först när 1.19–1.24 är klara, alltså efter
     Fas 3.
   - **Genomförandet:** ordningen i `docs/plan.md`. Fas 2 och Fas 3 bryts
     ner i arbetspaket när 1.18b och 1.18c är planerade och F11 respektive
-    F12 är besvarade.
+    F12 är besvarade. F11 och F12 besvarades 2026-11-30.
 - **Skäl:** Användarens önskan att inloggningen ska finnas så tidigt som
   möjligt. Specens ordning (Fas 1 före Fas 2) gäller inte längre.
 - **Svårt att ändra i efterhand:** Nej. Ordningen kan ändras igen, så länge
@@ -481,6 +484,10 @@ byggd kod, git-historik eller något som redan är publicerat.
   1.18c) påverkas.
 - **Svårt att ändra i efterhand:** Nej, så länge det avgörs innan Fas 2
   byggs.
+- **Besvarad 2026-11-30 (användarens beslut):** (b) Bara på webbsidan.
+  Den boende ser påminnelser och besked när hen loggar in, till exempel
+  under "Mina bokningar". Inga meddelanden skickas ut, så ingen
+  e-posttjänst och ingen kö för utskick behövs i Fas 2.
 
 ### F12 – Hur ska riktig BankID-inloggning ordnas
 - **Datum:** 2026-11-29
@@ -509,3 +516,19 @@ byggd kod, git-historik eller något som redan är publicerat.
 - **Blockerar:** att Fas 3 planeras i detalj. Fas 2 påverkas inte.
 - **Svårt att ändra i efterhand:** Delvis. Ett avtal kan ha bindningstid,
   och certifikatet är knutet till den som tecknar avtalet.
+- **Besvarad 2026-11-30 (användarens beslut):** (c) Bara testmiljön för
+  nu. Fas 3 byggs mot BankID:s testmiljö, och den riktiga inloggningen
+  tas när användaren har ett avtal.
+
+### F13 – Svaret på "Kostar det något?" när prisplanen är borta
+- **Datum:** 2026-11-29 (ställd av arkitekten i `docs/ARKITEKTUR.md`
+  avsnitt 13, D115)
+- **Fråga till användaren:** A19 säger att svaret på `kostnad` i Vanliga
+  frågor inte får hänvisa till prisplanen.
+  - (a) Frågan står kvar med texten `Grannbo är ett portfolioprojekt, och
+    det går inte att betala för något.`
+  - (b) Frågan `kostnad` stryks, och Vanliga frågor får sju frågor.
+- **Blockerade:** 1.18b.
+- **Svårt att ändra i efterhand:** Nej.
+- **Besvarad 2026-11-30 (användarens beslut):** (a). Specen för 1.18b i
+  `docs/ARKITEKTUR.md` 7.12 är skriven för (a) och gäller oförändrad.
