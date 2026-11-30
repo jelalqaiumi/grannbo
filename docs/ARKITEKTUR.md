@@ -235,10 +235,8 @@ innehållet på landningssidan, tokenfilen och miljövariablerna.
 
 ```ts
 export type SectionId =         // 'mobilappen' och 'prisplan' togs bort i 1.18b (A18, A19, D115)
-  | 'sa-fungerar-det'
-  | 'lokalerna'
-  | 'for-styrelsen'
-  | 'vanliga-fragor';
+  'sa-fungerar-det' | 'lokalerna' | 'for-styrelsen' | 'vanliga-fragor';
+                                 // Prettiers form: typen ryms på en rad (7.12, D115)
 
 export interface Step {          // alla fält obligatoriska
   title: string;
@@ -3031,16 +3029,27 @@ mutationerna. Allt körs i Git Bash.
   ```
 
   `borta-test`, väntade rader efter `<radnummer>:`, ordagrant utom
-  inledande blanktecken:
+  inledande blanktecken, i den ordningen:
 
   ```
   // @ts-expect-error Mobilappen togs bort (A18, 1.18b).
   const app: SectionId = 'mobilappen';
   // @ts-expect-error Prisplanen togs bort (A19, 1.18b).
   const pricing: SectionId = 'prisplan';
+  expect([...ids, app, pricing]).toEqual([
   'mobilappen',
   'prisplan',
   ```
+
+  Radnumren jämförs inte med något värde. Kravet på dem: de är
+  strängt stigande, de fem första är fem rader i följd (`<r>` till
+  `<r>+4`), och de två sista är `<r>+9` och `<r>+10`. Det är
+  testet `SectionId har bara sektionerna som finns` i 7.12 ordagrant:
+  efter `expect(…).toEqual([` kommer de fyra kvarvarande id:na, var på
+  sin rad. Raden `expect([...ids, app, pricing]).toEqual([` träffas av
+  ` app\b` (variabeln `app`) och hör till testet; mönstret och testet
+  ändras inte (byggarens körning 2026-11-30 gav raderna 209–213, 218
+  och 219).
 
   `oforandrade-rot` filtrerar bort `docs/`, `web/` och `LARDOMAR.md`, som
   andra commitar mellan 1f2af1b och `<k>` kan ha ändrat. `borta` är
@@ -4406,8 +4415,8 @@ faller.
 | Z2 | `LandingPage.tsx` | raden med `<LazySection id="vanliga-fragor" … />` tas bort (extra) | vitest | `Vanliga frågor laddas via LazySection` |
 | Z3 | `LandingPage.tsx` | `<section aria-label="Mobilappen"><h2>Mobilappen</h2></section>` läggs till direkt efter `<Hero />` (extra) | vitest | `main har bara sektionerna som finns, i ordning` |
 | Z4 | `LandingPage.tsx` | `<section aria-label="Prisplan"><h2>Prisplan</h2></section>` läggs till direkt före `</main>` (extra) | vitest | `main har bara sektionerna som finns, i ordning` |
-| Z5 | `content.ts` | `  \| 'for-styrelsen'` -> `  \| 'for-styrelsen'` följt av en ny rad `  \| 'mobilappen'` (extra) | tsc | `TS2578` |
-| Z6 | `content.ts` | `  \| 'for-styrelsen'` -> `  \| 'for-styrelsen'` följt av en ny rad `  \| 'prisplan'` (extra) | tsc | `TS2578` |
+| Z5 | `content.ts` | `'for-styrelsen' \| 'vanliga-fragor';` -> `'for-styrelsen' \| 'mobilappen' \| 'vanliga-fragor';` (extra) | tsc | `TS2578` |
+| Z6 | `content.ts` | `'for-styrelsen' \| 'vanliga-fragor';` -> `'for-styrelsen' \| 'prisplan' \| 'vanliga-fragor';` (extra) | tsc | `TS2578` |
 | Z7 | `content.ts` | `'Grannbo är ett portfolioprojekt, och det går inte att betala för något.'` -> `'Grannbo är ett portfolioprojekt. Prisplanen på sidan är ett exempel för en fiktiv produkt, och det går inte att betala för något.'` (extra) | vitest | `FAQ har texterna i 7.7` |
 | Z8 | `content.ts` | en post `{ id: 'appen', question: 'Finns det en app?', answer: 'Ja.' },` läggs till sist i `FAQ.items`, alltså före den sista förekomsten av `  ],` i filen (extra) | vitest | `FAQ har texterna i 7.7` |
 
@@ -4416,14 +4425,20 @@ rader i tabellen, alltså m = 8 (Z1–Z8; ≤ 119, D82; 8 × 240 = 1 920 s <
 28 800 s). Z5 och Z6 körs med `tsc` (D80): `@ts-expect-error` i testet
 `SectionId har bara sektionerna som finns` blir oanvänt och ger
 `error TS2578: Unused '@ts-expect-error' directive.` i `content.test.ts`,
-som då ska stå bland filerna i felraderna (egen testfil). Z3 och Z4 ger en
+som då ska stå bland filerna i felraderna (egen testfil). Ankaret
+`'for-styrelsen' | 'vanliga-fragor';` står
+exakt en gång i `content.ts`, på andra raden av `SectionId` i
+Prettiers enradsform (7.12); mutanten behöver inte klara Prettier,
+eftersom posten bara körs med `tsc`. Före körningen kontrollerar
+skriptet ankaret som för alla poster (en träff). Z3 och Z4 ger en
 region med namnet `Mobilappen` respektive `Prisplan` i `main`. Ankaret i
 Z7 står en gång i `content.ts`. Z8:s ankare: `FAQ` är sista konstanten i
 filen, så den sista förekomsten av en rad som bara är `  ],` avslutar
 `FAQ.items`. Regel 1–9 ger inga träffar som kräver en post: diffen i
-`LandingPage.tsx` tar bara bort rader, och den enda tillagda raden i
-`content.ts` är det nya svaret, som regel 3 skriver som
-`INGEN KLASS (D91 …)`. `detektor-prov` lägger in `<i id="for-styrelsen" />`
+`LandingPage.tsx` tar bara bort rader, och de tillagda raderna i
+`content.ts` är det nya svaret och raden
+`  'sa-fungerar-det' | 'lokalerna' | 'for-styrelsen' | 'vanliga-fragor';`,
+som regel 3 skriver som `INGEN KLASS (D91 …)`. `detektor-prov` lägger in `<i id="for-styrelsen" />`
 för att få en regel 5-träff i diffen.
 
 Undantag i 1.18b (D115): inga. Ger detektorn en träff som listan inte
@@ -9659,15 +9674,19 @@ säger finns men som saknas, lämnar det till arkitekten.
   står kvar (A19: inga riktiga betalningar). 7.8 (footern) har inte
   längre länkarna `Mobilappen` och `Prisplan`.
 
-**`content.ts`.** `SectionId` blir, ordagrant:
+**`content.ts`.** `SectionId` blir, ordagrant och med radbrytningen och
+indraget exakt så här (två rader, indrag två mellanslag):
 
 ```ts
 export type SectionId =
-  | 'sa-fungerar-det'
-  | 'lokalerna'
-  | 'for-styrelsen'
-  | 'vanliga-fragor';
+  'sa-fungerar-det' | 'lokalerna' | 'for-styrelsen' | 'vanliga-fragor';
 ```
+
+Det är formen som `prettier --write` ger (byggarens förprov 2026-11-30,
+`.scratch/1.18b/forprov-prettier-20261130T215333.log`: formen med en rad
+per medlem gav en varning och EXIT=1 i `prettier --check`). Ingen
+`// prettier-ignore`. Ankaret för Z5 och Z6 ("Mutationerna i 1.18b") är
+den andra raden.
 
 Allt från och med `export interface NotificationExample {` till och med
 `PRICING`:s avslutande `};` tas bort, alltså `NotificationExample`,
@@ -13364,6 +13383,15 @@ Kvar är förutsättningar som inte är öppna frågor:
     är beviset. Fallen `gammalt-mobilappen` och `gammalt-prisplan` visar
     att gamla bokmärken öppnar sidan högst upp utan fel.
   - **Mutationer:** Z1–Z8, m = 8, `N=2`, diffbas 1f2af1b, inga undantag.
+  - **Rättat 2026-11-30 efter byggarens förprov, före commit:** `SectionId`
+    skrivs i Prettiers enradsform (formen med en rad per medlem gav EXIT=1
+    i `prettier --check`), och Z5 och Z6 har ankaret
+    `'for-styrelsen' | 'vanliga-fragor';`. Bortvalt: `// prettier-ignore`
+    (ett undantag från formateringen för att ett ankare ska passa).
+    Det väntade blocket för `borta-test` fick raden
+    `expect([...ids, app, pricing]).toEqual([`, som ` app\b` träffar.
+    Bortvalt: att byta namn på variabeln eller ändra mönstret (testet och
+    `borta` är redan körda gröna i arbetsträdet).
   - **Ersatt i specen, inte raderat:** 7.5, 7.6, mutationstabellerna för
     1.16 och 1.17, Y26 och Y28, D27, D108 och D110 (delvis), avsnitt 1
     (`mobile/`, Expo och Fas 5), 3.1, 6.4 (Badge "Exempel") och 7.8
