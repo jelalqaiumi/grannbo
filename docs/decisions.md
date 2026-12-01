@@ -823,10 +823,10 @@ byggd kod, git-historik eller något som redan är publicerat.
   testcertifikat för förlitande part och CA-certifikatet till
   `secrets/bankid/`, som git ignorerar (`*.p12` och `secrets/` i
   `.gitignore`); (3) logga in med sitt test-BankID och bekräfta K44 i två
-  steg (QR-kod med telefonen, autostart på datorn).
+  steg (QR-kod med telefonen, autostart på datorn); (4) installera BankID
+  Security Application på datorn, inställd för testmiljön, för steg 2 i K44
+  (F22).
 - **Blockerar:** bara 3.8 (K42 behöver (2); K44 behöver (1), (2), (3) och
   (4)), och därmed att Fas 3 är klar (F22). 3.1–3.7 byggs, granskas och
   bockas av utan, och vid stoppet efter 3.7 (A23) avgör användaren om Fas 2,
   andra delen, får starta medan 3.8 väntar.
-  (4) Installera BankID Security Application på datorn, inställd för
-  testmiljön, för steg 2 i K44 (F22).
