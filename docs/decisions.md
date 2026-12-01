@@ -223,6 +223,8 @@ byggd kod, git-historik eller något som redan är publicerat.
   kodändring, men det som en gång publicerats i git-historiken ligger kvar.
 
 ### A17 – "Logga in" i stället för demo på landningssidan
+- **Delvis ersatt av A28 (2026-12-01):** knappen "Testa demon" kommer
+  tillbaka; "Logga in" står kvar.
 - **Datum:** 2026-11-24
 - **Beslut (användarens beslut):** "De ska inte finnas demo. de ska finnas
   logga in bara."
@@ -413,6 +415,23 @@ byggd kod, git-historik eller något som redan är publicerat.
   principer som en modern bokningstjänst: ljus och luftig layout, kalendern
   i centrum och få steg till en bokning. Inget utseende, ingen text och
   ingen bild tas från boka.se eller någon annan tjänst.
+- **Svårt att ändra i efterhand:** Nej.
+
+### A28 – "Testa demon" på startsidan, direkt in i demoföreningen
+- **Datum:** 2026-12-01
+- **Beslut (användarens beslut):** "Sidan ska erbjuda ett demo-version."
+  Användaren valde "Bara direkt demo":
+  - Startsidan får knappen "Testa demon", som loggar in direkt i
+    demoföreningen Brf Solgläntan, som boende eller som styrelse, utan
+    registrering och utan BankID (samma demo-inloggning som A23, "Testa som
+    boende" / "Testa som styrelse").
+  - "Logga in" står kvar (A17). Var "Testa demon" står (heron, sidhuvudet)
+    avgör arkitekten med A27:s principer.
+  - Provperioden på 7 dagar (A25, F20) startas inte från knappen; den nås
+    till exempel från prisplanen eller registreringen (A26).
+  - Demoföreningen spärras aldrig och märks som demo (A22).
+- **Följd:** A17 delvis ersatt; ändringen av startsidan blir ett eget paket
+  efter inloggningen (A23), eftersom knappen kräver demo-inloggningen.
 - **Svårt att ändra i efterhand:** Nej.
 
 ## Frågor
