@@ -779,6 +779,13 @@ byggd kod, git-historik eller något som redan är publicerat.
   testcertifikat; K44, inloggning med användarens eget test-BankID,
   bekräftad av användaren; och sammanfattningen med testresultat som A23
   kräver. Besvarar också F3 för Fas 3.
+- **Ändrat 2026-12-01 efter granskningen av 2.0:** K44 kunde inte utföras
+  mot `npm run dev` med autostart på mobilen. K44 görs nu i två steg: QR-kod
+  från datorns webbläsare på `localhost`, skannad med test-BankID i
+  telefonen, och autostart på datorn med BankID Security Application
+  inställd för testmiljön. Användaren installerar den (användarens svar
+  2026-12-01). Autostart på mobilen prövas i Fas 6, när sidan har en publik
+  HTTPS-adress (`docs/ARKITEKTUR.md` 15.15).
 
 ### F23 – Får en gäst avboka andras bokningar
 - **Datum:** 2026-12-01 (ställd av arkitekten, A29)
@@ -802,6 +809,11 @@ byggd kod, git-historik eller något som redan är publicerat.
   `.env` för en demoanvändare (D136); (2) ladda ner BankID:s officiella
   testcertifikat för förlitande part och CA-certifikatet till
   `secrets/bankid/`, som git ignorerar (`*.p12` och `secrets/` i
-  `.gitignore`); (3) logga in med sitt test-BankID och bekräfta K44.
-- **Blockerar:** 3.2 (K42) behöver (2); 3.7 och Fas 3 klar (F22) behöver
-  (1) och (3). Allt annat i Fas 2 och Fas 3 kan byggas utan.
+  `.gitignore`); (3) logga in med sitt test-BankID och bekräfta K44 i två
+  steg (QR-kod med telefonen, autostart på datorn).
+- **Blockerar:** bara 3.8 (K42 behöver (2); K44 behöver (1), (2), (3) och
+  (4)), och därmed att Fas 3 är klar (F22). 3.1–3.7 byggs, granskas och
+  bockas av utan, och vid stoppet efter 3.7 (A23) avgör användaren om Fas 2,
+  andra delen, får starta medan 3.8 väntar.
+  (4) Installera BankID Security Application på datorn, inställd för
+  testmiljön, för steg 2 i K44 (F22).

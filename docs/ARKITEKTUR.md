@@ -219,6 +219,7 @@ Regler för strukturen:
 | **Fas 2:** Täckning med insamlaren `Code Coverage` (Microsoft.CodeCoverage, följer med `Microsoft.NET.Test.Sdk`), format cobertura (K38) | LARDOMAR kräver täckning för nya filer. Inget nytt paket. | `coverlet.collector`; Stryker.NET för mutationer (verktyg till; mutationerna görs med byggarens skript som i webben, 14.12). |
 | **Fas 2, valt bort:** Hangfire, e-post, MediatR, FluentValidation, AutoMapper, `Microsoft.Extensions.TimeProvider.Testing` | Inga utskick i Fas 2 (F11 (b)) och inget schemalagt jobb (D129). Validering och mappning är några rader egen kod. `TestClock` är egen (14.10). | - |
 | **Fas 3:** `Microsoft.AspNetCore.Authentication.JwtBearer` (samma version som ASP.NET Core 10) i Api (3.5) | Specen: JWT med kort livslängd och refresh token. Ramverkets egen validering av JWT. | Egen validering av JWT (säkerhetskritisk kod att skriva själv); sessionskakor på servern (specen säger JWT); Duende/OpenIddict (en hel identitetsserver för en inloggningsväg). |
+| **Fas 3:** `Microsoft.IdentityModel.JsonWebTokens` (samma version som JwtBearer drar in) i Infrastructure (3.4) | `JwtIssuer` skapar token i 3.4 med `JsonWebTokenHandler`, före JwtBearer i 3.5. | `System.IdentityModel.Tokens.Jwt` (det äldre API:t); egen signering. |
 | **Fas 3:** BankID-klienten med `HttpClient` och `SocketsHttpHandler` (3.2) | RP API v6.0 är fyra JSON-anrop med mTLS; inget paket behövs. | BankID-bibliotek från tredje part (ett beroende för fyra anrop, och okänd underhållsstatus). |
 | **Fas 3:** npm-paketet `qrcode` (exakt version, `--save-exact`) i `web/` (3.7) | QR-koden byts varje sekund och ska ritas i webbläsaren; en egen QR-kodare är för lätt att göra fel. Byggaren redovisar version och licens (MIT enligt arkitektens kunskap, okontrollerat) innan installationen. | QR ritad på servern (ett .NET-paket i stället och en bild per sekund); TanStack Query i Fas 3 (D145). |
 | `ffmpeg-static` (devDependency) | ffmpeg finns inte i systemet (K18), och ingen programvara installeras i systemet (F7). Paketet levererar en ffmpeg-binär via npm, låst i lockfilen. Konverterar användarens hero-video och dess poster (A16, D81) och skapar platshållarnas bildformat (AVIF/WebP/JPEG). Ett verktyg för all media. | ffmpeg installerat i systemet (F7). sharp (täcker inte video). |
@@ -347,11 +348,22 @@ innehåller `--color-`; reglerna och felen står i feltabellen i 4.2.
 Webben läser inga miljövariabler i Fas 1. API:t läser ingen anslutningssträng i
 Fas 1. Från 2.2 läser API:t `ConnectionStrings:Grannbo`, som Compose bygger av
 variablerna ovan (14.9); Fas 2 lägger inte till någon variabel i `.env.example`.
-Fas 3 lägger till variablerna i 15.10 (`GRANNBO_PERSONAL_NUMBER_HASH_KEY`,
-`GRANNBO_DEMO_RESIDENT_PERSONAL_NUMBER`, `GRANNBO_DEMO_BOARD_PERSONAL_NUMBER`,
-`BANKID_CLIENT_CERT_PATH`, `BANKID_CLIENT_CERT_PASSWORD`, `BANKID_CA_CERT_PATH`
-och `GRANNBO_JWT_SIGNING_KEY`), var och en med en rad i tabellen ovan i den
-uppgift som läser den (3.1, 3.2, 3.4), med tomt värde i `.env.example`. Varje variabel som någon kod eller Compose-filen läser ska stå i tabellen
+Fas 3 lägger till variablerna nedan; 3.1 skriver in alla i `.env.example`
+och `docker-compose.yml` (15.10, "Compose från 3.1", D147). Läses av:
+api-tjänsten i Compose.
+
+| Namn | Obligatorisk | Platshållare i `.env.example` | Läses av API:t från |
+|------|--------------|-------------------------------|---------------------|
+| `GRANNBO_PERSONAL_NUMBER_HASH_KEY` | ja (Compose stoppar utan den) | tom | 3.1 |
+| `GRANNBO_DEMO_RESIDENT_PERSONAL_NUMBER` | nej | tom | 3.1 |
+| `GRANNBO_DEMO_BOARD_PERSONAL_NUMBER` | nej | tom | 3.1 |
+| `GRANNBO_DEMO_LOGIN_ENABLED` | nej (standard `true` i Compose) | `true` | 3.6 |
+| `GRANNBO_BANKID_ENABLED` | nej (standard `false`) | `false` | 3.2 |
+| `BANKID_BASE_URL` | när BankID är på | `https://appapi2.test.bankid.com/rp/v6.0` | 3.2 |
+| `BANKID_CLIENT_CERT_PATH` | när BankID är på | `/run/secrets/bankid/klientcertifikat.p12` | 3.2 |
+| `BANKID_CLIENT_CERT_PASSWORD` | när BankID är på | tom | 3.2 |
+| `BANKID_CA_CERT_PATH` | när BankID är på | `/run/secrets/bankid/ca.crt` | 3.2 |
+| `GRANNBO_JWT_SIGNING_KEY` | från 3.4 | tom | 3.4 | Varje variabel som någon kod eller Compose-filen läser ska stå i tabellen
 och i `.env.example`; en ny variabel läggs till här först.
 
 ## 4. Design tokens
@@ -11037,23 +11049,25 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.22 | Avsnitt 9.1, K12, K19. | `playwright.config.ts`, `e2e/responsive.spec.ts` | Playwright (1.8), alla sidor (1.5b-1.19) |
 | 1.23 | Avsnitt 9.2, K13, K19. | `scripts/lighthouse.mjs`, paketet `lighthouse` | produktionsbygget (1.5) |
 | 1.24 | Bara kommandon med status "körd, exit 0" i avsnitt 12 får stå i README. | - | `README.md` (stommen från 1.1, skrivs om med Fas 1-innehåll) |
-| 2.1 | Avsnitt 14.1, 14.2, `StockholmTime` i 14.4 och `TestClock` i 14.10 (D121, D122, D133, D134, D139, D140, D146). Körs först i Fas 2 (A23). Klar när: (1) Domain-filerna för 2.1 i 14.1 (också `Subscriptions/`, `Invitations/` och `Time/StockholmTime.cs`) finns med signaturerna i 14.2 och 14.4 ordagrant, och Domain har fortfarande ingen `PackageReference` och ingen `FrameworkReference`; (2) `Grannbo.UnitTests` finns i `Grannbo.slnx`, raden står i projekttabellen i 5.2, `tests/Shared/TestClock.cs` är inlänkad, och varje källfil har en egen testfil; (3) varje rad i feltabellen i 14.2 har ett test som asserterar hela meddelandet, längdgränserna prövas på gränsen och gränsen + 1 (också med emoji), `Booking.StatusAt` och `Subscription.StatusAt` med gränsen − 1 tick, gränsen och + 1 tick, `AssociationAccess.CanBook` med fallen i 14.2, och varje enum mot en literal lista; (4) testfallen för `StockholmTime` i 14.4 och för `TestClock` i 14.10 finns; (5) "Beviset för Fas 2" (14.12) är uppfyllt: K3–K6 och K38 med EXIT=0, `otackt` med `FILER N AV N` och `OTÄCKTA 0`, `otackt-prov` med EXIT=1, `mutationer` med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, `kod-oforandrad` och `d-id`; (6) `ProjectReferenceTests` är grön; (7) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.1 (14.1), `tests/Grannbo.UnitTests/` med testfilerna, `tests/Shared/TestClock.cs` | lösningen och `Directory.Packages.props` (1.3), `ProjectReferenceTests` (1.3) |
+| 2.1 | Avsnitt 14.1, 14.2, `StockholmTime` i 14.4 och `TestClock` i 14.10 (D121, D122, D133, D134, D139, D140, D146, D150). Körs först i Fas 2 (A23). Klar när: (1) Domain-filerna för 2.1 i 14.1 (också `Subscriptions/`, `Invitations/` och `Time/StockholmTime.cs`) finns med signaturerna i 14.2 och 14.4 ordagrant, och Domain har fortfarande ingen `PackageReference` och ingen `FrameworkReference`; (2) `Grannbo.UnitTests` finns i `Grannbo.slnx`, raden står i projekttabellen i 5.2, `tests/Shared/TestClock.cs` är inlänkad, och varje källfil har en egen testfil; (3) varje rad i feltabellen i 14.2 har ett test som asserterar hela meddelandet, längdgränserna prövas på gränsen och gränsen + 1 (också med emoji), `Booking.StatusAt`, `Subscription.StatusAt` och `Invitation.EnsureUsable` med gränsen − 1 tick, gränsen och + 1 tick, `AssociationAccess.CanBook` med fallen i 14.2 (inga fall för `Active`, `UsedAtUtc` eller `RevokedAtUtc`, D150), och varje enum mot en literal lista; (4) testfallen för `StockholmTime` i 14.4 och för `TestClock` i 14.10 finns; (5) "Beviset för Fas 2" (14.12) är uppfyllt: K3–K6 och K38 med EXIT=0, `otackt` med `FILER N AV N` och `OTÄCKTA 0`, `otackt-prov` med EXIT=1, `mutationer` med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, `kod-oforandrad` och `d-id`; (6) `ProjectReferenceTests` är grön; (7) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.1 (14.1), `tests/Grannbo.UnitTests/` med testfilerna, `tests/Shared/TestClock.cs` | lösningen och `Directory.Packages.props` (1.3), `ProjectReferenceTests` (1.3) |
 | 2.2 | Avsnitt 14.3, 14.9, 14.10 (fixturen, `TestTimeouts`, `TestData` med två föreningar, `GrannboApiFactory`), 5.2 (`.editorconfig` och tjänst 4 i 14.8), K32–K37 (D121, D124, D125, D128, D129, D133, D139, D146). Föreningsgränsen i databasen (de sammansatta främmande nycklarna och alternativnycklarna i 14.3) och tabellerna `Subscriptions` och `Invitations` ingår i `InitialCreate`. Klar när: (1) K14 med blocket i 14.9 ger EXIT=0 före allt annat; (2) K32, K33 och K34 ger EXIT=0, och `InitialCreate` innehåller utöver det genererade bara de två `Sql`-anropen i 14.3; (3) K35, K15, K16 (fem gånger enligt "Beviset för K16" i 5.1), K36 och K17 ger det förväntade i 5.1 och 14.12, alltså migrerar API:t en tom databas från Compose; (4) `MigrationTests` kräver varje tabell, kolumn, index och villkor i 14.3 med exakt namn (läst ur `information_schema` och `pg_indexes`/`pg_constraint`); (5) `BookingConstraintTests` visar att samma resurs och starttid ger `23505` med `IX_Bookings_ResourceId_StartUtc_Active`, att en överlappning med annan start ger `23P01` med `EX_Bookings_ResourceId_Period_Active`, att en `Cancelled` och en `Rejected` bokning inte spärrar, och att `CK_Bookings_Period` och `CK_Bookings_Status` stoppar fel värden; (6) `StartupTests` visar att saknad anslutningssträng och en databas som inte nås (port 1, `Timeout=3`) ger `DatabaseStartupException` med hela texten i 14.3 inom `TestTimeouts.Request`; (7) `PostgresFixtureTests` prövar varje rad i fixturens feltabell som går att framkalla, och K37 ger `Docker nås inte`, EXIT ≠ 0 och ≠ 124 och `SEKUNDER` ≤ 60; (8) Fas 1-testerna är oförändrat gröna med `GrannboApiFactory()` utan argument; (9) `BookingConstraintTests` visar också, för varje sammansatt främmande nyckel i 14.3, att en rad som blandar förening A och B ger `23503`, och att `CK_Associations_Demo`, `IX_Associations_OrganizationNumber`, `IX_Subscriptions_AssociationId`, `CK_Invitations_CodeHash`, `IX_Invitations_CodeHash`, `CK_Users_Guest` och `CK_Invitations_Guest` stoppar fel värden; (10) "Beviset för Fas 2" (14.12) är uppfyllt; (11) utfallen står i avsnitt 12, en rad per K-id. Commit gjord. | `api/.config/dotnet-tools.json`, Infrastructure-filerna för 2.2 (14.1) med `Migrations/`, `PostgresFixture.cs`, `PostgresCollection.cs`, `TestDatabase.cs`, `TestData.cs`, `TestTimeouts.cs` och testfilerna för 2.2 | domänmodellen (2.1), `Program.cs`, `appsettings.json`, `GrannboApiFactory.cs`, `.editorconfig` och `Directory.Packages.props` (1.3), `docker-compose.yml` (1.4), Docker (A12) |
-| 2.3 | `SwedishDates` i 14.4 och 14.5, med den inbyggda kontrollen `GuestPeriod` (D123, D128, D134, D146). Körs efter Fas 3 (A23). Klar när: (1) filerna för 2.3 i 14.1 finns med signaturerna i 14.4 och 14.5 ordagrant, och `IBookingRule` är specens gränssnitt tecken för tecken; (2) varje rad i feltabellerna i 14.4 och 14.5 har ett test med hela meddelandet; (3) testfallen i 14.4 och de krav på motorn som står sist i 14.5 är prövade, bland dem att alla överträdelser kommer i ett svar i listans ordning och att klockan läses exakt en gång; (4) ingen fil under `api/src/` innehåller något av namnen i första stycket i 14.4 (sökningen `grep -rnE "DateTime(Offset)?\.(Now\|UtcNow)\|TimeZoneInfo\.Local\|GetLocalNow\|CurrentCulture" api/src` klistras in med 0 träffar, med avsnittet "Det sökningen inte fångar": alias via `using static`); (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.3 (14.1), testfilerna | domänmodellen, `StockholmTime`, `TestClock` och `Grannbo.UnitTests` (2.1) |
+| 2.3 | `SwedishDates` i 14.4 och 14.5, med den inbyggda kontrollen `GuestPeriod`, och K46 (D123, D128, D134, D146, D149). Körs efter Fas 3 (A23). Klar när: (1) filerna för 2.3 i 14.1 finns med signaturerna i 14.4 och 14.5 ordagrant, och `IBookingRule` är specens gränssnitt tecken för tecken; (2) varje rad i feltabellerna i 14.4 och 14.5 har ett test med hela meddelandet; (3) testfallen i 14.4 och de krav på motorn som står sist i 14.5 är prövade, bland dem att alla överträdelser kommer i ett svar i listans ordning och att klockan läses exakt en gång; (4) K46 (14.12) ger inga träffar och EXIT=1, och förprovet `k46-prov` gav två träffar med EXIT=0 respektive ingen träff med EXIT=1 (båda inklistrade); (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.3 (14.1), testfilerna | domänmodellen, `StockholmTime`, `TestClock` och `Grannbo.UnitTests` (2.1) |
 | 2.4 | Avsnitt 14.6: `ResourceRuleSet`, `FixedTimeSlots`, `WeeklyBookingWindow` (D123, D128). Klar när: (1) filerna för 2.4 i 14.1 finns, `RuleFactory` skapar båda typerna, och parametrarna har exakt formen i 14.6; (2) varje fall i tabellen för `WeeklyBookingWindow` har ett eget test med hela texten, och testen för `FixedTimeSlots` och `ResourceRuleSet` i 14.6 finns; (3) varje fel i `RuleParameters` som de två reglerna kan ge har ett test med hela meddelandet; (4) "Beviset för Fas 2" (14.12) är uppfyllt; (5) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.4 (14.1) och testfilerna | regelmotorns ram, `StockholmTime`, `SwedishDates` och `TestClock` (2.3) |
 | 2.5 | Avsnitt 14.6: `BookingWindow`, `SlotCategory`, festlokalens pass (D123, D128, D130, D135). Klar när: (1) filerna för 2.5 i 14.1 finns, `ResourceRuleSet` har `Window` och `Category`, och `RuleFactory` skapar båda typerna med parametrarna i 14.6; (2) varje fall i tabellen för `BookingWindow` har ett eget test med hela texten; (3) testfallen för `SlotCategory` och festlokalens pass i 14.6 finns, och en bokning på ett Dam-pass ger ingen överträdelse; (4) varje parameterfel för de två reglerna har ett test med hela meddelandet; (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.5 (14.1) och testfilerna | 2.3, `ResourceRuleSet` och `FixedTimeSlots` (2.4) |
 | 2.6 | Avsnitt 14.6: `MaxBookingsPerPeriod`, `CancellationDeadline`, `RequiresApproval` och "Seed-datan följer reglerna" (D122, D123, D128, D130, D134). Klar när: (1) filerna för 2.6 i 14.1 finns och `RuleFactory` skapar de tre typerna; (2) testen i 14.6 för varje regel finns, med varje gräns på båda sidor och precis på gränsen, och kvoten räknas per lägenhet (två användare i samma lägenhet) och per lokaltyp; (3) varje text har ett test med hela meddelandet; (4) `DemoDataRulesTests` (14.6) är grön vid alla tre seed-tiderna, utan ändring av seed-datan; (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.6 (14.1), `Seed/DemoDataRulesTests.cs` och testfilerna | regelmotorns ram och `SwedishDates` (2.3), reglerna (2.4, 2.5), seed-datan (2.7) |
-| 2.7 | Avsnitt 14.11, standardreglerna i 14.6 (som JSON-text), tjänst 5 i 14.8 och raden i 14.9 (D128, D132, D134, D136, D140). Körs direkt efter 2.2 (A23) och använder inget från 2.3–2.6. Klar när: (1) `DemoData` och `DemoDataSeeder` finns enligt 14.11 (id, förening med `IsDemo`, lägenheter, användare, lokaler, regler som JSON-text, bilder och bokningsmönstret); (2) `DemoDataSeederTests` uppfyller testet i 14.11 vid alla tre tiderna, och `grep -rn "Grannbo.Domain.Rules" api/src/Grannbo.Infrastructure/Seed api/tests/Grannbo.Api.Tests/Seed/DemoDataSeederTests.cs` ger 0 träffar (inklistrad); (3) med seed på ger K35, K15, K16 och K17 EXIT=0, och en andra start (K15 utan K35) lägger inte till några rader (`SELECT count(*)` per tabell före och efter, loggen `seed-igen`); (4) `grep -rnE "[0-9]{12}" api/src/Grannbo.Infrastructure/Seed` ger 0 träffar (inga personnummer, D136); (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | `Seed/DemoData.cs`, `Seed/DemoDataSeeder.cs`, `Seed/DemoDataSeederTests.cs` | databasen och `DatabaseInitializer` (2.2), `StockholmTime` och `TestClock` (2.1), `docker-compose.yml` (2.2), resurserna i 7.3 (1.14), filnamnen i avsnitt 8 (1.14) |
-| 2.8 | Avsnitt 14.7 (`QueryValidation`, `ResourceNotFoundTitle`, `GET /api/resources`, `GET …/slots`, `GET /openapi/v1.json`, `ResourceService`), 14.8 (`AddOpenApi`, tjänst 8 för 2.8 och pipelinen för 2.8) och K39–K40 (D127, D128, D133). Körs efter Fas 3 (A23). Klar när: (1) varje rad i statustabellerna för de tre endpoints, också 401, har ett integrationstest som asserterar kod, `Content-Type` och hela titeln, och varje fältfel i 14.7 som gäller frågan har ett test; (2) varje `SlotStatus` och `OpensAt`/`Category` prövas med `TestClock`, också gränsen `now` = start och `now` = `OpensAt` ± 1 tick; (3) tiderna i svaren har Stockholms offset, prövat för december och juni; (4) `TenantIsolationTests` har fallen för `GET /api/resources` och `…/slots` (14.10); (5) K39 och K40 ger det förväntade; (6) "Beviset för Fas 2" (14.12) är uppfyllt; (7) utfallen står i avsnitt 12. Commit gjord. | `QueryValidation.cs`, Application-filerna under `Resources/`, `ResourceEndpoints.cs`, `Stores/EfResourceStore.cs`, testfilerna | databasen (2.2), `ResourceRuleSet` och reglerna (2.4, 2.5), seed-datan (2.7), `TimeProvider` (2.7), `ApiProblems`, `JsonBody`, `CurrentUser` och `ICurrentUserAccessor` (3.4), JWT (3.5), demo-inloggningen (3.6) |
+| 2.7 | Avsnitt 14.11, standardreglerna i 14.6 (som JSON-text), tjänst 5 i 14.8, raden i 14.9 och K47 (D128, D132, D134, D136, D140, D149). Körs direkt efter 2.2 (A23) och använder inget från 2.3–2.6. Klar när: (1) `DemoData` och `DemoDataSeeder` finns enligt 14.11 (id, förening med `IsDemo`, lägenheter, användare, lokaler, regler som JSON-text, bilder och bokningsmönstret); (2) `DemoDataSeederTests` uppfyller testet i 14.11 vid alla tre tiderna, och K48 (14.12) ger inga träffar och EXIT=1, med förprovet `k48-prov` (inklistrat); (3) med seed på ger K35, K15, K16 och K17 EXIT=0, och en andra start (K15 utan K35) lägger inte till några rader (`SELECT count(*)` per tabell före och efter, loggen `seed-igen`); (4) K47 (14.12) ger inga träffar och EXIT=1, och förprovet `k47-prov` gav utfallen i 14.12 (inklistrade; inga personnummer, D136); (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | `Seed/DemoData.cs`, `Seed/DemoDataSeeder.cs`, `Seed/DemoDataSeederTests.cs` | databasen och `DatabaseInitializer` (2.2), `StockholmTime` och `TestClock` (2.1), `docker-compose.yml` (2.2), resurserna i 7.3 (1.14), filnamnen i avsnitt 8 (1.14) |
+| 2.8 | Avsnitt 14.7 (`QueryValidation`, `ResourceNotFoundTitle`, `GET /api/resources`, `GET …/slots`, `GET /openapi/v1.json`, `ResourceService`), 14.8 (`AddOpenApi`, tjänst 8 för 2.8 och pipelinen för 2.8) och K39–K40 (D127, D128, D133). Körs efter Fas 3 (A23). Klar när: (1) varje rad i statustabellerna för de tre endpoints, också 401, har ett integrationstest som asserterar kod, `Content-Type` och hela titeln, och varje fältfel i 14.7 som gäller frågan har ett test; (2) varje `SlotStatus` och `OpensAt`/`Category` prövas med `TestClock`, också gränsen `now` = start och `now` = `OpensAt` ± 1 tick; (3) tiderna i svaren har Stockholms offset, prövat för december och juni; (4) `TenantIsolationTests` har fallen för `GET /api/resources` och `…/slots` (14.10); (5) K39 och K40 ger det förväntade; (6) "Beviset för Fas 2" (14.12) är uppfyllt; (7) utfallen står i avsnitt 12. Commit gjord. | `QueryValidation.cs`, Application-filerna under `Resources/`, `ResourceEndpoints.cs`, `Stores/EfResourceStore.cs`, testfilerna | databasen (2.2), `ResourceRuleSet` och reglerna (2.4, 2.5), seed-datan (2.7), `TimeProvider` (2.7), `ApiProblems`, `JsonBody` och `CurrentUser` (3.4), `ICurrentUserAccessor` och JWT-valideringen (3.5), demo-inloggningen (3.6) |
 | 2.9 | Avsnitt 14.7 (`POST /api/bookings`, `GET /api/bookings/mine`, `POST …/cancel` utom 409 `SlotTakenTitle`, spärren 403, `BookingService`, texterna för 2.9) och 14.8 (tjänst 8 för 2.9) (D122, D125, D127, D128, D133, D137, D140, D146). Klar när: (1) varje rad i statustabellerna för de tre endpoints, utom 409 `SlotTakenTitle`, har ett integrationstest mot databasen med kod, `Content-Type`, hela titeln och för 422 alla `violations` i ordning; (2) varje fältfel i 14.7 för kroppen har ett test, flera fel i samma förfrågan ger alla fel i ett svar, och okända och dubblerade fält avvisas; (3) integrationstest visar en lyckad bokning (`Confirmed`, och `Pending` för en lokal med `RequiresApproval`), en bokning med minst två överträdelser i samma svar, en avbokning före och efter `CancellationDeadline` (± 1 tick), att ett avbokat pass kan bokas igen, och att en misslyckad bokning (400, 403, 404, 422) lämnar tabellen `Bookings` oförändrad (alla rader jämförda före och efter); (4) spärren: en förening vars provperiod slutade (`TrialEndsAtUtc` = now och now − 1 tick) ger 403 med hela texten vid bokning och avbokning, en förening en tick före slutet kan boka, och demoföreningen utan abonnemang kan boka; (4b) en gäst (D146) får 403 `GuestOutsidePeriodTitle` dagen före `From` och dagen efter `To` (lokal tid, också vid lokal midnatt), kan boka och avboka sina egna bokningar från och med `From` till och med `To`, får 403 `GuestNotOwnBookingTitle` när gästen inom sin tid försöker avboka en bokning som en boende i samma lägenhet har gjort (och bokningen står kvar), får 422 med `GuestPeriod`-texten för ett pass utanför sin tid, och gästens bokningar räknas i lägenhetens kvot (F23); (5) `TenantIsolationTests` (14.10) får fallen för de tre endpoints; (6) "Beviset för Fas 2" (14.12) är uppfyllt; (7) utfallen står i avsnitt 12. Commit gjord. | Application- och Api-filerna för 2.9 (14.1), `EfBookingStore.cs`, `EfApartmentSession.cs`, testfilerna | databasen och `Subscriptions` (2.2), `AssociationAccess` (2.1), regelmotorn och reglerna (2.3–2.6), API-grunden (3.4, 2.8), JWT och `TestTokens` (3.5) |
-| 2.10 | Avsnitt 14.7 ("Samtidighet", `TryAddAsync` från 2.10, 409 `SlotTakenTitle`, `InfrastructureTexts.SaveFailed`) (D125, D127, D128). Skyddet gäller i databasen, inte i processen, och därmed också med flera instanser. Klar när: (1) `ConcurrencyTests` kör 20 omgångar, var och en i en ny testdatabas, med 8 samtidiga `POST /api/bookings` av samma pass från 8 olika lägenheter (start samtidigt via en gemensam `TaskCompletionSource`), och kräver i varje omgång exakt ett 201, sju 409 med titeln `Passet är redan bokat.` och exakt en aktiv rad för passet; (2) samma upplägg med testlokalens överlappande pass (`10:00–12:00` och `11:00–13:00`, 14.10) ger exakt ett 201 per omgång; (3) 20 omgångar med 8 samtidiga bokningar av olika tvättpass samma vecka från samma lägenhet (kvot 2) ger exakt två 201 och sex 422 med kvottexten, och lika många aktiva rader som 201; (4) ett annat databasfel i `TryAddAsync` ger 500 utan undantagets text; (5) mutationerna av regel 6 i 14.12 (delindexet, uteslutningsvillkoret, `FOR UPDATE`, fångsten av 23505 respektive 23P01) körs tio gånger var och faller varje gång; (6) "Beviset för Fas 2" (14.12) är uppfyllt; (7) utfallen står i avsnitt 12. Commit gjord. | `Bookings/ConcurrencyTests.cs` | spärrarna (2.2), bokningen och `EfApartmentSession` (2.9) |
-| 3.1 | Avsnitt 15.3, 15.4 (`Users.PersonalNumberHash`), `DemoIdentityLinker`, inställningarna för personnummer och demo i 15.10, K41 (`AddPersonalNumber`) (D136, D141, D142). Körs efter 2.7 (A23). Klar när: (1) `PersonalNumber`, `IPersonalNumberHasher`, `PersonalNumberHasher`, `DemoIdentityLinker`, `AuthConfigurationException` och `AuthConfigurationCheck` (med raderna för personnummer och demo i 15.10, var och en med ett test med hela texten och ett test att API:t avslutas med 1) finns med signaturerna i 15.3; (2) `TryParse` prövas med de två testpersonnumren (godtas), 11 och 13 siffror, bindestreck, fel kontrollsiffra, ogiltigt datum, samordningsnummer (dag 61 och 92) och `null`; `ToString()` ger det maskerade; (3) hashen är 32 byte, lika för samma nummer och nyckel och olika för olika nycklar; (4) `DemoIdentityLinker` kopplar, byter och tar bort kopplingen enligt 15.3, och ett ogiltigt värde ger hela texten i 15.10; (5) migrationen ger delindexet och villkoret i 15.4 (`MigrationTests`), K41 och K34 EXIT=0; (6) `.env.example` har variablerna utan giltiga värden; (7) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.1; (8) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.1 i 15.1 | `User` och databasen (2.1, 2.2), seed-datan och `DemoData` (2.7), `DatabaseInitializer` (2.2) |
-| 3.2 | Avsnitt 15.2 (efter `AVVIKELSER:`, 15.0), 15.5, BankID-raderna i 15.10, `FakeBankIdClient` och mTLS-testet i 15.11, K42 (D142, D145). Klar när: (1) listan `AVVIKELSER:` mot BankID:s dokumentation för v6.0 är lämnad till arkitekten och avgjord innan koden skrevs; (2) `IBankIdClient`, `BankIdHttpClient`, `BankIdHandlerFactory` och `BankIdOptions` finns enligt 15.5, och `AuthConfigurationCheck` prövar BankID-raderna i 15.10; (3) varje rad i feltabellen i 15.5 och varje inställning i 15.10 för BankID har ett test med hela meddelandet; (4) mTLS-testet avvisar en server med ett annat CA; (5) `secrets/` står i `.gitignore`, och `git check-ignore -v secrets/bankid/x.p12` ger EXIT=0 (inklistrad); (6) K42 med användarens testcertifikat gav `Passed: 1` (eller, tills användaren har lagt certifikatet på plats, står K42 som okörd och 3.2 är inte klar); (7) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.2; (8) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.2 i 15.1, `.gitignore` (ändras) | `PersonalNumber` (3.1), `appsettings.json` (2.2) |
-| 3.3 | Avsnitt 15.6, `BankIdQrCode` (D145). Klar när: (1) `BankIdQrCode.Create` och `AutoStartUrl` finns; (2) testet i 15.6 med HMAC uträknad i testet för tiderna 0, 1 och 10, och `qrTimeSeconds` −1 ger hela meddelandet; (3) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.3; (4) utfallen står i avsnitt 12. Commit gjord. | `BankIdQrCode.cs` och testfilen | `Grannbo.UnitTests` (2.1) |
-| 3.4 | Avsnitt 15.6 (flödet och meddelandena), 15.7 (det 3.4 bygger), 15.8 (`CurrentUser`, `IUserDirectory`), endpoints `bankid/start`, `status`, `choose` och `cancel` i 15.9, `BankIdLogins` och `RefreshTokens` i 15.4, JWT-raderna i 15.10, `ApiProblems` och `JsonBody` med texterna märkta 3.4 i 14.7, 405 i 5.2, och K41 (`AddBankIdLoginsAndRefreshTokens`) (D133, D137, D138, D141, D143, D145). Klar när: (1) varje rad i statustabellerna för de fyra endpoints har ett test med kod, `Content-Type` och hela titeln; (2) `BankIdLoginFlowTests` uppfyller listan i 15.11, och en lyckad inloggning ger en JWT med claims enligt 15.7 och kakan `grannbo_refresh` med attributen i 15.7; (3) varje rad i meddelandetabellen i 15.6 har ett test med hela texten; (4) `PersonalNumberLoggingTests` är grön; (5) `JsonBody` har egen testfil som prövar varje utfall (också `charset=utf-8`, `application/jsonx`, 4096 och 4097 byte, djup 4 och 5); (6) K41 och K34 EXIT=0; (7) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.4; (8) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.4 i 15.1, `ApiProblems.cs`, `JsonBody.cs` | BankID-klienten (3.2), QR (3.3), personnummer (3.1), databasen (2.2) |
-| 3.5 | Avsnitt 15.7 (det 3.5 bygger), 15.8 (`ICurrentUserAccessor`, `ClaimsCurrentUserAccessor`, `TestTokens`), `refresh`, `logout` och `GET /api/me` i 15.9, och autentiseringen i 14.8 (D133, D137, D138, D140). Klar när: (1) `RefreshAsync`, `LogoutAsync`, `AddJwtBearer` och `ClaimsCurrentUserAccessor` finns; (2) `SessionTests` uppfyller listan i 15.11, och varje 401-fall i 15.8 har ett test; (3) `GET /api/me` ger fälten i 15.9, också `canBook` `false` efter provperiodens slut och `true` för demo; (4) `TenantIsolationTests` skapas med fallet för `GET /api/me` (2.8 och 2.9 lägger till sina); (5) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.5; (6) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.5 i 15.1, `tests/Shared/TestTokens.cs`, `Tenancy/TenantIsolationTests.cs` | `SessionService`, `CurrentUser` och `IUserDirectory` (3.4), `AssociationAccess` (2.1) |
+| 2.10 | Avsnitt 14.7 ("Samtidighet", `TryAddAsync` från 2.10, 409 `SlotTakenTitle`, "Dödläge och serialiseringsfel" med 503 `BusyTitle`, `InfrastructureTexts.SaveFailed`) och 14.12, "Budget i 2.10" (D125, D127, D128, D152). Skyddet gäller i databasen, inte i processen, och därmed också med flera instanser. Klar när: (1) `ConcurrencyTests` kör 20 omgångar, var och en i en ny testdatabas, med 8 samtidiga `POST /api/bookings` av samma pass från 8 olika lägenheter (start samtidigt via en gemensam `TaskCompletionSource`), och kräver i varje omgång exakt ett 201, sju 409 med titeln `Passet är redan bokat.` och exakt en aktiv rad för passet; (2) samma upplägg med testlokalens överlappande pass (`10:00–12:00` och `11:00–13:00`, 14.10) ger exakt ett 201 och sju 409 med titeln `Passet är redan bokat.` per omgång, och inget 500; ett dödläge (`40P01`) under omgången görs om enligt 14.7, "Dödläge och serialiseringsfel", och testen för omförsöken där (3 försök och 503, 2 försök och 201) finns; (3) 20 omgångar med 8 samtidiga bokningar av olika tvättpass samma vecka från samma lägenhet (kvot 2) ger exakt två 201 och sex 422 med kvottexten, och lika många aktiva rader som 201; (4) ett annat databasfel i `TryAddAsync` ger 500 utan undantagets text; (5) mutationerna av regel 6 i 14.12 (delindexet, uteslutningsvillkoret, `FOR UPDATE`, fångsten av 23505 respektive 23P01) körs tio gånger var och faller varje gång, i loggen `mutationer-samtidighet` med budgeten i 14.12, "Budget i 2.10" (D152), och `mut-matt` gav högst 210 s; (6) "Beviset för Fas 2" (14.12) är uppfyllt; (7) utfallen står i avsnitt 12. Commit gjord. | `Bookings/ConcurrencyTests.cs` | spärrarna (2.2), bokningen och `EfApartmentSession` (2.9) |
+| 3.1 | Avsnitt 15.3, 15.4 (`Users.PersonalNumberHash`), `DemoIdentityLinker`, inställningarna för personnummer och demo i 15.10, K41 (`AddPersonalNumber`), och ändringarna som 3.1 äger enligt tabellen "Filer som Fas 3 ändrar" i 15.1: `docker-compose.yml` ("Compose från 3.1" i 15.10), `.env.example`, `.gitignore` (`secrets/`), `Program.cs` (`catch (AuthConfigurationException …)`) och `GrannboApiFactory.cs` (`HashKey`) (D136, D141, D142, D147, D148). Körs efter 2.7 (A23). Utöver villkoren nedan: (9) förprovet för Compose i 15.10 (a) och (b) gav EXIT=0 respektive EXIT≠0 med texten, K45 gav en nyckel som byggaren skrev in i `.env`, K14, K15, K16 (fem gånger enligt 5.1) och K17 gav EXIT=0 utan certifikat, och `git check-ignore -v secrets/bankid/x.p12` gav EXIT=0 (alla inklistrade). Klar när: (1) `PersonalNumber`, `IPersonalNumberHasher`, `PersonalNumberHasher`, `DemoIdentityLinker`, `AuthConfigurationException` och `AuthConfigurationCheck` (med raderna för personnummer och demo i 15.10, var och en med ett test med hela texten och ett test att API:t avslutas med 1) finns med signaturerna i 15.3; (2) `TryParse` prövas med de två testpersonnumren (godtas), 11 och 13 siffror, bindestreck, fel kontrollsiffra, ogiltigt datum, samordningsnummer (dag 61 och 92) och `null`; `ToString()` ger det maskerade; (3) hashen är 32 byte, lika för samma nummer och nyckel och olika för olika nycklar; (4) `DemoIdentityLinker` kopplar, byter och tar bort kopplingen enligt 15.3, och ett ogiltigt värde ger hela texten i 15.10; (5) migrationen ger delindexet och villkoret i 15.4 (`MigrationTests`), K41 och K34 EXIT=0; (6) `.env.example` har variablerna utan giltiga värden; (7) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.1; (8) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.1 i 15.1 | `User` och databasen (2.1, 2.2), seed-datan och `DemoData` (2.7), `DatabaseInitializer` (2.2) |
+| 3.2 | Avsnitt 15.2 (efter `AVVIKELSER:`, avsnitt 15, "Okontrollerade fakta om BankID"), 15.5, BankID-raderna i 15.10, `FakeBankIdClient` och mTLS-testet i 15.11 (D142, D145, D148). K42 görs i 3.8. Klar när: (1) listan `AVVIKELSER:` mot BankID:s dokumentation för v6.0 är lämnad till arkitekten och avgjord innan koden skrevs; (2) `IBankIdClient`, `BankIdHttpClient`, `BankIdHandlerFactory` och `BankIdOptions` finns enligt 15.5, och `AuthConfigurationCheck` prövar BankID-raderna i 15.10; (3) varje rad i feltabellen i 15.5 och varje inställning i 15.10 för BankID har ett test med hela meddelandet; (4) mTLS-testet avvisar en server med ett annat CA; (5) med `GRANNBO_BANKID_ENABLED` osatt startar API:t i Compose utan certifikat (K15, K16), och med `true` utan certifikat avslutas det med 1 och texten i 15.10; (6) flyttat till rad 3.8 (K42); (7) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.2; (8) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.2 i 15.1 | `PersonalNumber` (3.1), `appsettings.json` (2.2) |
+| 3.3 | Avsnitt 15.6, `BankIdQrCode` (D145). Klar när: (1) `BankIdQrCode.Create` finns; (2) testet i 15.6 med HMAC uträknad i testet för tiderna 0, 1 och 10, och `qrTimeSeconds` −1 ger hela meddelandet; (3) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.3; (4) utfallen står i avsnitt 12. Commit gjord. | `BankIdQrCode.cs` och testfilen | `Grannbo.UnitTests` (2.1) |
+| 3.4 | Avsnitt 15.6 (flödet och meddelandena), 15.7 (det 3.4 bygger), 15.8 (`CurrentUser`, `IUserDirectory`), endpoints `bankid/start`, `status`, `choose` och `cancel` i 15.9, `BankIdLogins` och `RefreshTokens` i 15.4, JWT-raderna i 15.10, `ApiProblems` och `JsonBody` med texterna märkta 3.4 i 14.7, 405 i 5.2, och K41 (`AddBankIdLoginsAndRefreshTokens`), `endUserIp` i 15.6 och `GRANNBO_JWT_SIGNING_KEY` i `.env` skapad med K45 av byggaren (D133, D137, D138, D141, D143, D145, D147, D155, D159). Utöver villkoren nedan: (9) testen för `endUserIp` i 15.6 (`null`, IPv4-mappad och IPv6) finns. Klar när: (1) varje rad i statustabellerna för de fyra endpoints har ett test med kod, `Content-Type` och hela titeln; (2) `BankIdLoginFlowTests` uppfyller listan i 15.11, och en lyckad inloggning ger en JWT med claims enligt 15.7 och kakan `grannbo_refresh` med attributen i 15.7; (3) varje rad i meddelandetabellen i 15.6 har ett test med hela texten; (4) `PersonalNumberLoggingTests` är grön; (5) `JsonBody` har egen testfil som prövar varje utfall (också `charset=utf-8`, `application/jsonx`, 4096 och 4097 byte, djup 4 och 5); (6) K41 och K34 EXIT=0; (7) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.4; (8) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.4 i 15.1, `ApiProblems.cs`, `JsonBody.cs` | BankID-klienten (3.2), QR (3.3), personnummer (3.1), databasen (2.2) |
+| 3.5 | Avsnitt 15.7 (det 3.5 bygger), 15.8 (`ICurrentUserAccessor`, `ClaimsCurrentUserAccessor`, `TestTokens`), `refresh`, `logout` och `GET /api/me` i 15.9, och autentiseringen i 14.8, med `LifetimeValidator` och förprovet `jwt-prov` (D153) och återanvändningsfönstret `Jwt:RefreshReuseGrace` med testen i 15.7 (D154) (D133, D137, D138, D140, D153, D154). Utöver villkoren nedan: (7) `jwt-prov` gav 401, 401 och 200 (inklistrat), och testen för två samtidiga `refresh` och för fönstrets gräns finns. Klar när: (1) `RefreshAsync`, `LogoutAsync`, `AddJwtBearer` och `ClaimsCurrentUserAccessor` finns; (2) `SessionTests` uppfyller listan i 15.11, och varje 401-fall i 15.8 har ett test; (3) `GET /api/me` ger fälten i 15.9, också `canBook` `false` efter provperiodens slut och `true` för demo; (4) `TenantIsolationTests` skapas med fallet för `GET /api/me` (2.8 och 2.9 lägger till sina); (5) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.5; (6) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.5 i 15.1, `tests/Shared/TestTokens.cs`, `Tenancy/TenantIsolationTests.cs` | `SessionService`, `CurrentUser` och `IUserDirectory` (3.4), `AssociationAccess` (2.1) |
 | 3.6 | Demo-inloggningen i 15.9 och raden `Demo:LoginEnabled` i 15.10, K43 (A28, D144). Klar när: (1) `DemoLoginService` och `POST /api/auth/demo` finns; (2) `DemoLoginTests` uppfyller testet i 15.9, också att endpointen aldrig loggar in en användare i en förening som inte är demo; (3) K43 ger EXIT=0 med `accessToken`; (4) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.6; (5) utfallen står i avsnitt 12. Commit gjord. | `DemoLoginService.cs`, testfilerna | `DemoData` (2.7), sessionen (3.5) |
-| 3.7 | Avsnitt 15.13 och 15.14, K44 (A17, A23, A28, D145). Klar när: (1) `/logga-in`, `/inloggad`, `BankIdQr`, `authSession`, `api.ts` och den ändrade `LoginButton` finns, med tester för varje komponent och modul (polling med `vi.setSystemTime`, avbrott vid unmount, `aria-live`, QR-kodens `aria-label`, demoknapparna, utloggning); (2) K8–K11 och K29 för de nya filerna med EXIT=0; (3) `docs/bankid.md` har rubrikerna i 15.14 och inga personnummer, lösenord eller certifikat; (4) användaren har bekräftat K44 för QR och autostart; (5) utfallen står i avsnitt 12; (6) villkoren för att Fas 3 är klar (F22, 15.15) är uppfyllda, med sammanfattningen och testresultaten lämnade till användaren. Commit gjord. | filerna under `web/` i 15.1, `docs/bankid.md` | API:t för inloggningen (3.4–3.6), `LoginButton` (1.12), routern (1.5b) |
+| 3.7 | Avsnitt 15.13 och 15.14 (A17, A23, A28, D145, D151, D154, D156). K44 görs i 3.8. Klar när: (1) `/logga-in`, `/inloggad`, `BankIdQr`, `authSession`, `bankIdLinks`, `authTexts`, `api.ts`, `server.proxy` i `vite.config.ts` och den ändrade `LoginButton` finns med gränssnitten och texterna i 15.13, med tester för varje komponent och modul (polling med `vi.setSystemTime`, avbrott vid unmount, `aria-live`, QR-kodens `aria-label`, demoknapparna, utloggning, varje rad i feltabellen i 15.13, dubbelklick på varje knapp med exakt ett anrop, och ett `refresh` under `StrictMode`); (2) K8–K11 och K29 för de nya filerna med EXIT=0; (3) `docs/bankid.md` har rubrikerna i 15.14 och inga personnummer, lösenord eller certifikat; (4) flyttat till rad 3.8 (K44); (5) utfallen står i avsnitt 12; (6) flyttat till rad 3.8 (Fas 3 klar). Commit gjord. | filerna under `web/` i 15.1, `docs/bankid.md` | API:t för inloggningen (3.4–3.6), `LoginButton` (1.12), routern (1.5b) |
+| 3.8 | K42 och K44 enligt 15.12 och "K44, stegen", och villkoren i 15.15 för att Fas 3 är klar (F22) (D145, D148, D151). **Väntar på F25** (användarens test-BankID med personnumret i `.env`, testcertifikatet och CA-certifikatet i `secrets/bankid/`, och BankID Security Application på datorn). Är ingen grind för andra paket. Ingen kod skrivs i 3.8. Klar när: (1) K42 gav `Passed: 1` med användarens testcertifikat och `GRANNBO_BANKID_ENABLED=true` (loggen inklistrad, utan lösenord); (2) användaren har bekräftat båda stegen i "K44, stegen" (15.12), QR med telefonen och autostart på datorn, och arkitekten har skrivit in bekräftelsen i avsnitt 12; (3) villkoren (1)–(4) i 15.15 ("Fas 3 är klar när") är uppfyllda, med sammanfattningen och testresultaten lämnade till användaren; (4) `git status --porcelain -uall` visar ingen fil under `secrets/` och ingen ändrad fil under `api/` eller `web/`; (5) utfallen står i avsnitt 12. | - | BankID-klienten (3.2), inloggningsflödet och sessionen (3.4, 3.5), webben och `docs/bankid.md` (3.7), `docker-compose.yml` (3.1) |
+| 2.14 | Avsnitt 14.14 (D133, D141, D146, D150, D158). Körs efter 2.10 och före 2.11. Klar när: (1) filerna för 2.14 i 14.1 finns med signaturerna i 14.14, `Invitation` har `Accept`, `Revoke` och kontrollerna för använd och återkallad inbjudan, och migrationen `AddInvitationToBankIdLogins` är skapad med K41 och K34 gav EXIT=0; (2) varje rad i feltabellen i 14.14 har ett test med hela meddelandet; (3) varje rad i statustabellerna för `POST /api/invitations`, `GET /api/invitations` och `…/revoke`, och de nya svaren på `bankid/start`, har ett integrationstest med kod, `Content-Type` och hela titeln, och varje fältfel i 14.14 har ett test; (4) testerna i 14.14 finns och är gröna: hela vägen för en boende och en gäst, föreningsgränsen med `TenantIsolationTests`, att bara hashen lagras, giltighetens gräns (− 1 tick, exakt, + 1 tick), 20 omgångar med samtidig inlösen och inga utskick; (5) "Beviset för Fas 2" (14.12) gäller med `<U>` = 2.14; (6) utfallen står i avsnitt 12. Commit gjord. | filerna för 2.14 i 14.1, `Invitations/…Tests.cs` | `Invitations`-tabellen och domänen (2.1, 2.2), `PersonalNumberHasher` och `HashKey` (3.1), inloggningsflödet och `BankIdLogins` (3.4), JWT (3.5), boka och avboka för gäster (2.9), `TenantIsolationTests` (3.5) |
 | 2.11 | Avsnitt 14.12, "CI från 2.11", och 5.4 (D128, D131). Klar när: (1) `ci.yml` har jobbet `api` exakt enligt 14.12, och jobbet `web` är oförändrat; (2) lokalt ger K32, K3, K4, K5, K34 och K6 EXIT=0, med antalet test och `Failed: 0` ordagrant; (3) en körning på GitHub (remote `origin`, F4) är grön i båda jobben, och jobbet `api` visar att testerna mot PostgreSQL och `ConcurrencyTests` kördes (testnamnen eller antalet i loggen), med körningens länk och tid redovisade; (4) `d-id` och `kod-oforandrad` (med sökvägen `.github`) enligt 14.12; (5) utfallen står i avsnitt 12. Commit gjord. | - | CI (1.6), testerna från 2.1–2.10 |
 
 ## 12. Verifieringsstatus (den enda platsen för "körd/okörd")
@@ -11101,9 +11115,13 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | K39 | demo-inloggning och `curl.exe … /api/resources` mot Compose (14.12) | Okörd. Skriven i 2.0, ändrad 2026-12-01 (D137); körs i 2.8. |
 | K40 | `curl.exe … /slots` för december och juni mot Compose (14.12) | Okörd. Skriven i 2.0; körs i 2.8. |
 | K41 | `timeout 600 dotnet ef migrations add <Namn> …` för Fas 3 (15.12) | Okörd. Skriven 2026-12-01; körs i 3.1 och 3.4. |
-| K42 | `BankIdLive`-testet mot BankID:s testmiljö (15.12) | Okörd. Skriven 2026-12-01; körs i 3.2 när användaren har lagt testcertifikatet på plats. |
+| K42 | `BankIdLive`-testet mot BankID:s testmiljö (15.12) | Okörd. Skriven 2026-12-01; körs i 3.8 när användaren har lagt testcertifikatet på plats (F25). |
 | K43 | demo-inloggningen mot Compose med `curl.exe` (15.12) | Okörd. Skriven 2026-12-01; körs i 3.6. |
-| K44 | inloggning med test-BankID i webbläsaren, bekräftad av användaren (15.12) | Okörd. Skriven 2026-12-01; körs i 3.7. |
+| K44 | inloggning med test-BankID, QR med telefonen och autostart på datorn, bekräftad av användaren (15.12, "K44, stegen") | Okörd. Skriven 2026-12-01; görs i 3.8 (F25). |
+| K45 | `node -e "…randomBytes(32)…"` för nycklarna (14.12) | Okörd. Skriven 2026-12-01; körs i 3.1 och 3.4. |
+| K46 | sökningen efter förbjudna sätt att läsa tid och kultur (14.12) | Okörd. Skriven 2026-12-01, förprov `k46-prov`; körs i 2.3. |
+| K47 | sökningen efter personnummer i seed-datan (14.12) | Okörd. Skriven 2026-12-01, förprov `k47-prov`; körs i 2.7. |
+| K48 | sökningen efter regelmotorn i seed-datan (14.12) | Okörd. Skriven 2026-12-01, förprov `k48-prov`; körs i 2.7. |
 | - | Typsnittspaketen | Kontrollerade av byggaren i en kopia i 1.7-förstudien 2026-11-20: `@fontsource-variable/fraunces` 5.3.0 och `@fontsource-variable/inter` 5.3.0, båda med licens `OFL-1.1` och `font-family` `'Fraunces Variable'` respektive `'Inter Variable'`. Alla `url()` i paketens CSS pekade på lokala `./files/*.woff2`; sökningen efter `http` gav 0 träffar. Kontrollerade av byggaren i 1.7 (2026-11-20, commit 1ac1aef): `npm view` gav version 5.3.0 och licens `OFL-1.1` för båda paketen; `./index.css` exporteras via mönstret `"./*.css"`; `prettier --check` på `tokens.css`, `index.css` och `main.tsx`, maskinellt utdragna ur 4.6, gav EXIT=0. `font-family` ingick inte i byggarens redovisning i 1.7; arkitekten läste 2026-11-20 de installerade `web/node_modules/@fontsource-variable/fraunces/index.css` och `.../inter/index.css`: första `@font-face` har `font-family: 'Fraunces Variable';` respektive `font-family: 'Inter Variable';`, och båda paketens `package.json` har `"version": "5.3.0"`, `"license": "OFL-1.1"` och exporten `"./*.css"`. |
 | - | Spärren mot externa typsnittsvärdar, M1–M3 (4.3) | Körda av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i kopian `.scratch/tc`, en i taget: M1, M2 och M3 gav alla EXIT=1 i K11, och varje gång var `fonts-local.test.ts` den enda fallerade testfilen. |
 | - | Låsta webbversioner | Låsta av byggaren 2026-11-20 i 1.5 (`--save-exact`): react och react-dom 19.3.1, vite 8.3.8, @vitejs/plugin-react 6.3.0, typescript 6.0.3, tailwindcss och @tailwindcss/vite 4.3.5, eslint och @eslint/js 9.39.5, typescript-eslint 8.73.0, eslint-plugin-react-hooks 7.1.1, eslint-plugin-react-refresh 0.5.8, eslint-plugin-jsx-a11y 6.10.2, globals 17.14.0, eslint-config-prettier 10.1.8, prettier 3.10.1, vitest 5.1.1, jsdom 31.0.1, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/user-event 14.6.13, @testing-library/jest-dom 8.0.0, @types/react och @types/react-dom 19.3.0, @types/node 24.19.2. Låsta av byggaren 2026-11-20 i 1.8 (commit e5237ad, `web/package.json`): @playwright/test 1.65.1 (D56) och @vitest/coverage-v8 5.1.1 (D54). |
@@ -11364,6 +11382,8 @@ api/
 │  │  ├─ Resources/Resource.cs, ResourceType.cs, ResourceImage.cs, ResourceRule.cs (2.1)
 │  │  ├─ Bookings/Booking.cs, Bookings/BookingStatus.cs      (2.1)
 │  │  ├─ Subscriptions/Subscription.cs, SubscriptionStatus.cs (2.1, D139)
+│  │  ├─ Subscriptions/AssociationAccess.cs                  (2.1, D140)
+│  │  ├─ Users/GuestPeriod.cs                                (2.1, D146)
 │  │  ├─ Invitations/Invitation.cs                           (2.1, D139)
 │  │  ├─ Time/StockholmTime.cs                               (2.1, D134)
 │  │  ├─ Time/SwedishDates.cs                                (2.3)
@@ -11383,6 +11403,8 @@ api/
 │  │  │  SlotView.cs, SlotStatus.cs, SlotListResult.cs, ResourceService.cs (2.8)
 │  │  ├─ Users/CurrentUser.cs, Users/IUserDirectory.cs       (3.4, 15.8)
 │  │  ├─ Auth/…                                              (3.1–3.6, filerna i 15.1)
+│  │  ├─ Invitations/IInvitationCodes.cs, IInvitationStore.cs, InvitationModels.cs,
+│  │  │  InvitationService.cs                                (2.14, 14.14)
 │  │  └─ Bookings/IBookingStore.cs, IApartmentSession.cs, BookingView.cs,
 │  │     CreateBookingCommand.cs, CreateBookingResult.cs, CancelBookingResult.cs,
 │  │     BookingService.cs                                   (2.9)
@@ -11397,15 +11419,18 @@ api/
 │  │  ├─ Stores/EfBookingStore.cs, EfApartmentSession.cs     (2.9)
 │  │  ├─ Stores/EfUserDirectory.cs                           (3.4)
 │  │  ├─ Auth/…, BankId/…                                    (3.1–3.6, filerna i 15.1)
+│  │  ├─ Invitations/InvitationCodes.cs, EfInvitationStore.cs (2.14)
+│  │  ├─ Persistence/Migrations/<ts>_AddInvitationToBankIdLogins.cs (2.14, K41)
 │  │  └─ Seed/DemoData.cs, Seed/DemoDataSeeder.cs            (2.7; DemoIdentityLinker.cs i 3.1)
 │  └─ Grannbo.Api/
-│     ├─ Program.cs                   (ändras i 2.2, 2.7, 3.4–3.6, 2.8, 2.9; ordningen i 14.8)
-│     ├─ ProblemTexts.cs              (utökas i 3.4, 2.8, 2.9, 2.10; texterna i 14.7 och 15.9)
-│     ├─ appsettings.json, appsettings.Development.json (ändras i 2.2, 3.1, 3.2, 3.5, 3.6; 14.8 och 15.10)
+│     ├─ Program.cs                   (ändras i 2.2, 2.7, 3.1, 3.4–3.6, 2.8, 2.9, 2.14; ordningen i 14.8)
+│     ├─ ProblemTexts.cs              (utökas i 3.4, 3.6, 2.8, 2.9, 2.10, 2.14; texterna i 14.7, 14.14 och 15.9)
+│     ├─ appsettings.json             (ändras i 2.2, 3.2, 3.4, 3.5, 3.6, 2.14; 14.8, 14.14 och 15.10)
 │     ├─ Http/ApiProblems.cs, Http/JsonBody.cs                (3.4, D134)
 │     ├─ Http/QueryValidation.cs                             (2.8)
 │     ├─ Auth/…                       (3.4–3.6, filerna i 15.1)
 │     ├─ Resources/ResourceEndpoints.cs                      (2.8)
+│     ├─ Invitations/InvitationEndpoints.cs                  (2.14)
 │     └─ Bookings/BookingEndpoints.cs, Bookings/CreateBookingInput.cs (2.9)
 └─ tests/
    ├─ Shared/TestClock.cs             Länkas in i båda testprojekten (2.1; i Api.Tests från 2.7)
@@ -11413,7 +11438,7 @@ api/
    ├─ Grannbo.UnitTests/              xUnit utan Docker. Refererar Domain och Application (2.1)
    │  └─ <samma mappar som src>/<Klass>Tests.cs, en testfil per källfil (14.10)
    └─ Grannbo.Api.Tests/              Fanns från 1.3
-      ├─ GrannboApiFactory.cs         (ändras i 2.2, 2.7, 3.4; 14.10)
+      ├─ GrannboApiFactory.cs         (ändras i 2.2, 2.7, 3.1, 3.2, 3.4; 14.10 och 15.1)
       ├─ Tenancy/TenantIsolationTests.cs (3.5; utökas av 2.8 och 2.9 och varje senare uppgift med en endpoint, 14.10)
       ├─ Auth/…                       (3.1–3.6, filerna i 15.1)
       ├─ Database/PostgresFixture.cs, PostgresCollection.cs, TestDatabase.cs,
@@ -11424,6 +11449,7 @@ api/
       ├─ Bookings/CreateBookingEndpointTests.cs, CancelBookingEndpointTests.cs,
       │  MyBookingsEndpointTests.cs (2.9)
       ├─ Bookings/ConcurrencyTests.cs (2.10)
+      ├─ Invitations/InvitationEndpointsTests.cs, InvitationRedeemTests.cs (2.14)
       └─ Seed/DemoDataSeederTests.cs (2.7)
 ```
 
@@ -11530,13 +11556,15 @@ public sealed class Invitation                 // inbjudan av en boende eller g�
     public Guid Id { get; }  public Guid AssociationId { get; }  public Guid ApartmentId { get; }
     public UserRole Role { get; }
     public GuestPeriod? GuestPeriod { get; }  // satt om och bara om Role == Guest
-    public void EnsureUsable(DateTimeOffset nowUtc); // kastar om inbjudan är använd, återkallad eller utgången
+    public void EnsureUsable(DateTimeOffset nowUtc); // i 2.1: kastar om inbjudan har gått ut (D150)
     public byte[] CodeHash { get; }           // 32 byte, HMAC-SHA256 av koden; koden själv lagras aldrig
     public Guid CreatedByUserId { get; }
     public DateTimeOffset CreatedAtUtc { get; }  public DateTimeOffset ExpiresAtUtc { get; }
     public DateTimeOffset? UsedAtUtc { get; }  public Guid? UsedByUserId { get; }
     public DateTimeOffset? RevokedAtUtc { get; }
-    // Hur koden skapas, delas ut och löses in specas med F21
+    // F21 (delvis besvarad): Grannbo visar koden eller länken (som bär koden) för den som bjuder in,
+    // och den personen delar den själv; Grannbo skickar inget. Koden lagras bara som hash, så den
+    // visas en gång när inbjudan skapas. Flödet specas i paketet för inbjudan.
 }
 
 namespace Grannbo.Domain.Apartments;
@@ -11641,12 +11669,20 @@ Beteende (D122):
   `Completed` för bokningar. `AssociationAccess.CanBook` är `true` när
   föreningen är demo (`IsDemo`, oavsett abonnemang); annars `false` om
   `subscription` är `null`; annars `true` bara när `StatusAt(now)` är
-  `Trial`, eller `Active` med `CurrentPeriodEndsAtUtc` `null` eller senare
-  än `now`. Spärren stoppar boka och avboka (14.7), inte läsning; datan
+  `Trial`. Spärren stoppar boka och avboka (14.7), inte läsning; datan
   sparas, och när den raderas avgörs senare (F20). Testen: `now` =
   `TrialEndsAtUtc` − 1 tick (`true`), exakt (`false`) och + 1 tick
   (`false`); demo utan abonnemang (`true`); ingen demo utan abonnemang
-  (`false`); `Active` med och utan periodslut.
+  (`false`). Ingen publik metod i 2.1 når `Active`, `PastDue` eller
+  `Cancelled`, så `CanBook` har ingen gren för dem; den läggs till, med
+  test, av uppgiften som bygger övergången till `Active` (betalningen, F19)
+  (D150).
+- **Inbjudningar i 2.1:** bara `Create` och `EnsureUsable` med kontrollen
+  av giltighetstiden finns. `UsedAtUtc`, `UsedByUserId` och `RevokedAtUtc`
+  är kolumner som ingen metod sätter än; metoderna som löser in och
+  återkallar en inbjudan, och kontrollerna i `EnsureUsable` för använd och
+  återkallad inbjudan, läggs till med testen av uppgiften som bygger
+  inbjudan (F21) (D150).
 - **F16 besvarad: bara märkning.** Grannbo lagrar inget kön, och `User`
   får inget fält för det (14.13).
 - **Föreningen (D133):** domänen kan inte själv se att lägenhet, lokal och
@@ -11655,7 +11691,8 @@ Beteende (D122):
   hämtar aldrig en rad utan att filtrera på föreningens id.
 
 Feltabell, `DomainException` (alla publika konstruktorer och metoder i
-Domain/Associations, Apartments, Users, Resources och Bookings). Villkoren
+Domain/Associations, Apartments, Users, Resources, Bookings, Subscriptions
+och Invitations). Villkoren
 prövas i tabellens ordning per anrop, och första träffen kastas. Textlängd
 mäts i textelement (`StringInfo.LengthInTextElements`), och tom betyder
 `string.IsNullOrWhiteSpace`.
@@ -11675,9 +11712,9 @@ mäts i textelement (`StringInfo.LengthInTextElements`), och tom betyder
 | `Invitation.Create`: `createdByRole` är `Guest` | `En gäst kan inte bjuda in någon.` |
 | `Invitation.Create`: `role` är `Guest` och `guestPeriod` är `null`, eller `role` är inte `Guest` och `guestPeriod` är satt | `En gästinbjudan måste ha en tid, och bara en gästinbjudan får ha en.` |
 | `Invitation.Create`, `User`, `SetGuestPeriod`: `GuestPeriod.To < GuestPeriod.From` | `Gästens tid måste sluta samma dag eller efter att den börjar.` |
-| `Invitation.EnsureUsable`: `UsedAtUtc` satt | `Inbjudan har redan använts.` |
-| `Invitation.EnsureUsable`: `RevokedAtUtc` satt | `Inbjudan har återkallats.` |
 | `Invitation.EnsureUsable`: `nowUtc >= ExpiresAtUtc` (utgången inbjudan) | `Inbjudan har gått ut.` |
+| `AssociationAccess.CanBook`: `association` är `null` | `Föreningen saknas.` |
+| `AssociationAccess.CanBook`: `nowUtc` har `Offset != TimeSpan.Zero` | `Tiden måste anges i UTC.` |
 | `User`: `role` är `Guest` utan `guestPeriod` eller utan `invitedByUserId`, eller en annan roll med något av dem | `En gäst måste ha en tid och en värd, och bara en gäst får ha dem.` |
 | `SetGuestPeriod`: användaren är inte gäst | `Bara en gäst har en tid.` |
 | `Invitation.Create`: `codeHash` inte 32 byte | `Inbjudans kod måste vara en hash på 32 byte.` |
@@ -12331,6 +12368,7 @@ tom kropp, ogiltig JSON, djup > 4 eller något annat än ett objekt → `Unreada
 | `AlreadyCancelledTitle` | `Bokningen är redan avbokad.` | 2.9 |
 | `NotCancellableTitle` | `Bokningen kan inte avbokas.` | 2.9 |
 | `SlotTakenTitle` | `Passet är redan bokat.` | 2.10 |
+| `BusyTitle` | `Många bokar samtidigt just nu. Försök igen.` | 2.10 (D152) |
 | `BookingLockedTitle` | `Föreningens provperiod är slut, så det går inte att boka eller avboka. Datan finns kvar.` | 2.9 (D140) |
 | `GuestOutsidePeriodTitle` | `Din tid som gäst har inte börjat eller har gått ut.` | 2.9 (D146) |
 | `GuestNotOwnBookingTitle` | `Som gäst kan du bara avboka bokningar som du själv har gjort.` | 2.9 (D146, F23) |
@@ -12404,6 +12442,7 @@ Kontrollerna görs i tabellens ordning; första som slår till avgör svaret.
 | 404 | lokalen finns inte i användarens förening | `ResourceNotFoundTitle` |
 | 422 | motorn gav överträdelser | `RulesViolatedTitle` och alla `violations` |
 | 409 | spärren i databasen slog till (23505 eller 23P01) | `SlotTakenTitle` (från 2.10) |
+| 503 | `40P01` eller `40001` också i tredje försöket (från 2.10, D152) | `BusyTitle` |
 | 201 | bokningen sparades | `BookingView`, `Location: /api/bookings/<id>`, `status` `Pending` eller `Confirmed` |
 | 405 | annan metod än POST mot `/api/bookings` | problem |
 | 500 | oväntat fel | problem |
@@ -12562,6 +12601,16 @@ flera instanser av API:t:
   eller (`23P01`, `EX_Bookings_ResourceId_Period_Active`) och returnerar
   `false`; varje annat databasfel kastas om med
   `InfrastructureTexts.SaveFailed` och originalet som inre undantag.
+- **Dödläge och serialiseringsfel (D152, från 2.10).** Samtidiga inserts
+  mot uteslutningsvillkoret kan ge `40P01` (deadlock_detected), och
+  PostgreSQL kan ge `40001`. `InApartmentLockAsync` kör då om hela `work`
+  i en ny transaktion, högst `MaxAttempts = 3` gånger totalt (namngiven
+  konstant i `EfBookingStore`). Omförsöket ser den andra bokningen och ger
+  `23505`/`23P01`, alltså 409. Ger tredje försöket fortfarande `40P01` eller
+  `40001` svarar API:t 503 `BusyTitle` (`Många bokar samtidigt just nu. Försök igen.`,
+  ny rad i `ProblemTexts`, 2.10), aldrig 500. Testet räknar försöken med en
+  dubblett som kastar `40P01` tre gånger och kräver 503 och exakt 3
+  försök, och en som kastar en gång och kräver 201 och 2 försök.
 
 ### 14.8 Vem som bokar, och `Program.cs` (2.2–2.9, 3.1–3.6)
 
@@ -12592,13 +12641,15 @@ ordningen 2.2, 2.7, 3.1–3.6, 2.8, 2.9):
 7. Autentiseringen (3.5): `AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(…)` enligt 15.7
    och `AddAuthorization()`; `AddScoped<ICurrentUserAccessor, ClaimsCurrentUserAccessor>()` (3.5)
 8. Application-tjänster: `AddScoped<SessionService>()` och `AddScoped<BankIdLoginService>()` (3.4), `AddScoped<DemoLoginService>()` (3.6), `AddScoped<ResourceService>()` (2.8),
-   `AddScoped<BookingRuleEngine>()` och `AddScoped<BookingService>()` (2.9)
+   `AddScoped<BookingRuleEngine>()` och `AddScoped<BookingService>()` (2.9),
+   `AddScoped<InvitationService>()`, `AddSingleton(new InvitationOptions(<Grannbo:Invitations:CodeLifetime>))`,
+   `IInvitationCodes` och `IInvitationStore` (2.14)
 
 **Pipeline:** `UseExceptionHandler()`, `UseStatusCodePages()`,
 `UseSerilogRequestLogging()`, `UseAuthentication()` och `UseAuthorization()`
 (3.5), `MapHealthChecks("/health")`, `MapAuthEndpoints()` (3.4–3.6),
 `MapOpenApi()` (2.8), `MapResourceEndpoints()` (2.8), `MapBookingEndpoints()`
-(2.9). Sist:
+(2.9), `MapInvitationEndpoints()` (2.14). Sist:
 
 ```csharp
 try { app.Run(); return 0; }
@@ -12634,7 +12685,8 @@ ger det fel lämnas det tillbaka till arkitekten.
 ```
 
 2.7 lägger till raden `Grannbo__Database__SeedDemoData: "true"` direkt
-efter `Grannbo__Database__MigrateOnStartup`. Lösenordet i `.env` får inte
+efter `Grannbo__Database__MigrateOnStartup`. Från 3.1 ersätts hela blocket
+för `api` av 15.10, "Compose från 3.1". Lösenordet i `.env` får inte
 innehålla `;` eller `"` (det bryter anslutningssträngen). Inga nya
 variabler i `.env.example` (3.3).
 
@@ -12685,9 +12737,10 @@ variabler i `.env.example` (3.3).
   `ConnectionStrings:Grannbo = Host=127.0.0.1;Port=1;Database=grannbo;Username=grannbo;Password=x;Timeout=3`
   och `Grannbo:Database:MigrateOnStartup = false` (Fas 1-testerna rör ingen
   databas). Konstruktorn `GrannboApiFactory(string connectionString, TestClock clock)`
-  (2.7) sätter anslutningen och ersätter `TimeProvider` med `clock`; från
-  3.2 ersätts BankID-klienten med `FakeBankIdClient` och inloggningens
-  inställningar sätts till testvärdena i 15.11. Allt med `UseSetting` och
+  (2.7) sätter anslutningen och ersätter `TimeProvider` med `clock`. Båda
+  konstruktorerna får testvärdena i 15.11: `HashKey` från 3.1, och
+  `SigningKey` från 3.4; från 3.2 ersätts BankID-klienten med
+  `FakeBankIdClient` (tabellen i 15.1, D147). Allt med `UseSetting` och
   `ConfigureServices`; `/__test/throw` finns kvar.
 - **`TestData`** (2.2, utökas): skapar föreningar, lägenheter, användare och
   lokaler med regler direkt via `GrannboDbContext`. Varje databastest som
@@ -12840,6 +12893,62 @@ den uppgift som står inom parentes.
 | K39 | roten | `timeout 60 bash -c 'set -a; . ./.env; set +a; B="http://localhost:${API_PORT:-8080}"; T=$(curl.exe -fsS --retry 12 --retry-delay 1 --retry-all-errors -H "Content-Type: application/json" -d "{\"role\":\"Resident\"}" "$B/api/auth/demo" \| sed -E "s/.*\"accessToken\":\"([^\"]+)\".*/\1/"); curl.exe -fsS -H "Authorization: Bearer $T" "$B/api/resources"'` | EXIT=0, en JSON-lista med de tre lokalerna från 2.7 (2.8) |
 | K40 | roten | samma som K39, med sista anropet mot `/api/resources/d0000000-0000-4000-8004-000000000001/slots?from=2026-12-07&to=2026-12-07` och `…from=2026-06-08&to=2026-06-08` | EXIT=0; varje `startsAt` slutar med `+01:00` respektive `+02:00`, alltså finns tidszonsdata i containern (2.8) |
 
+**Sökningar som står utanför tabellen (D149),** eftersom `|` i en tabellcell
+inte kan skrivas utan att ändra kommandot. Arbetskatalog roten.
+
+K45 (15.10, nycklarna):
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+Förväntat: en rad med 44 tecken som slutar med `=`, EXIT=0.
+
+K46 (2.3, förbjudna sätt att läsa tid och kultur):
+
+```bash
+grep -rnE 'DateTime(Offset)?\.(Now|UtcNow)|TimeZoneInfo\.Local|GetLocalNow|CurrentCulture' api/src
+```
+
+Förväntat i 2.3: inga träffar och EXIT=1. Förprov (loggen `k46-prov`): i en
+katalog `.scratch/2.3/k46-prov/` med filen `Traff.cs` som innehåller
+`var t = DateTime.UtcNow; var z = TimeZoneInfo.Local;` och filen `Ren.cs`
+som innehåller `var t = clock.GetUtcNow();` ska kommandot med sökvägen
+`.scratch/2.3/k46-prov/Traff.cs` ge två träffar och EXIT=0, och med
+`.scratch/2.3/k46-prov/Ren.cs` ingen träff och EXIT=1. Det sökningen inte
+fångar: alias via `using static System.DateTime;` följt av `Now`, och
+reflektion; testerna med `TestClock` (`LocalTimeZone = Utc`) fångar dem i
+stället.
+
+K47 (2.7, inga personnummer i seed-datan, D136):
+
+```bash
+grep -rnE '(^|[^0-9A-Fa-f-])([0-9]{12}|[0-9]{8}-[0-9]{4})([^0-9A-Fa-f-]|$)' api/src/Grannbo.Infrastructure/Seed
+```
+
+Förväntat i 2.7: inga träffar och EXIT=1. Förprov (loggen `k47-prov`): en
+fil med raden `var p = "180001010016";` ska ge en träff och EXIT=0, en fil
+med `var p = "18000101-0016";` en träff och EXIT=0, och en fil med alla id
+i formen från 14.11, t.ex. `d0000000-0000-4000-8001-000000001001` och
+`d0000000-0000-4000-8007-000000000098`, ingen träff och EXIT=1. Det
+sökningen inte fångar: ett personnummer som byggs av delar vid körning,
+och ett med mellanslag.
+
+K48 (2.7, seed-datan använder inte regelmotorn, D134):
+
+```bash
+grep -rn -F 'Grannbo.Domain.Rules' api/src/Grannbo.Infrastructure/Seed api/tests/Grannbo.Api.Tests/Seed/DemoDataSeederTests.cs
+```
+
+Förväntat i 2.7: inga träffar och EXIT=1. Förprov (loggen `k48-prov`): med
+sökvägen bytt mot en fil `.scratch/2.7/k48-prov/Traff.cs` som innehåller
+`using Grannbo.Domain.Rules;` ska kommandot ge en träff och EXIT=0, och mot
+`.scratch/2.7/k48-prov/Ren.cs` med `using Grannbo.Domain.Time;` ingen
+träff och EXIT=1. Det sökningen inte fångar: en hjälpare utanför de två
+sökvägarna som `Seed` anropar och som i sin tur använder regelmotorn, och
+reflektion. I 2.7 finns regelmotorn inte än (2.3 kommer senare, A23), så
+bygget (K4) fångar i praktiken varje användning.
+
 K39 och K40 körs efter K15 (seed-data och demo-inloggning på; 3.6 finns
 då, A23). `\|` i tabellen är `|` i kommandot. Ger K40 fel
 tidszon, eller startar API:t inte för att zonen saknas, lämnas det
@@ -12891,6 +13000,16 @@ avsnitt 11). `<U>` är uppgiftens nummer. Allt körs i Git Bash från roten.
   (`X.cs` → `XTests.cs`) bland de fallerade. Mutationer av regel 6 i
   2.10 körs tio gånger var och ska falla varje gång (LARDOMAR: "En
   mutation som bara fälls ibland är inget skydd").
+- **Budget i 2.10 (D152).** Regel 6 i 2.10 ger fem poster (delindexet,
+  uteslutningsvillkoret, `FOR UPDATE`, fångsten av 23505, fångsten av
+  23P01), som körs i en egen logg `mutationer-samtidighet` med
+  `dotnet test tests/Grannbo.Api.Tests -c Release --filter "FullyQualifiedName~ConcurrencyTests|FullyQualifiedName~BookingConstraintTests"`
+  och `timeout 420` per körning: 5 × 10 × 420 s = 21 000 s, under den
+  yttre gränsen `timeout 28800`. Före loggen mäts en körning av filtret
+  på oförändrad kod (loggen `mut-matt`), och den ska ta högst 210 s (halva
+  postgränsen); annars lämnas det tillbaka till arkitekten med mätningen.
+  Övriga mutationer i 2.10 körs i loggen `mutationer` med budgeten ovan
+  (`timeout 900` per post, m × 900 s < 28 800 s, alltså m ≤ 31).
 - **LUCKOR:** byggaren skriver före första körningen en lista `LUCKOR:`
   (LARDOMAR 2026-12-01) och lämnar den till arkitekten; inget bevis körs
   förrän den är tom eller varje punkt har ett D-beslut.
@@ -12918,13 +13037,255 @@ också testerna mot PostgreSQL i container (Docker finns på
 | F19, betalning senare (alla alternativ) | (a) faktura utanför Grannbo: `Subscription.Status`, `PlanCode` och `CurrentPeriodEndsAtUtc` sätts av styrelsen eller Grannbo; (b) kort via en betaltjänst: samma kolumner | (b) behöver dessutom två nullbara kolumner för betaltjänstens kund- och abonnemangs-id och en tabell för betaltjänstens händelser (tillägg i en ny migration, ingen ändring av befintliga tabeller) |
 | F20, beloppet | en enda nivå med pris per lägenhet: beloppet blir en inställning eller en rad i en pristabell senare, och fakturans summa = belopp × antal lägenheter; `PlanCode` står kvar `null` tills en nivå behöver ett namn | - |
 | F21, rätt att företräda föreningen | organisationsnummer + BankID: `OrganizationNumber`, `RegisteredByUserId`, `VerifiedAtUtc` | granskning av en person hos Grannbo: en roll för Grannbos personal, som inte hör till någon förening (ny tabell eller ny typ av användare, eftersom `User` alltid hör till en lägenhet) |
-| F21, inbjudan av boende och gäster (A29) | en kod eller länk som styrelsen eller en boende delar ut: `Invitations` med `CodeHash`, `Role` (också `Guest`) och gästens tid; länken bär koden, så samma tabell räcker | e-post bara för inbjudan: en nullbar kolumn för adressen och en tjänst som skickar e-post (ändrar F11 (b)) |
+| F21, inbjudan av boende och gäster (besvarad 2026-12-01: en kod eller länk som Grannbo visar för den som bjuder in, och som den personen delar själv; Grannbo skickar inget) | `Invitations` med `CodeHash`, `Role` (också `Guest`), gästens tid och `CreatedByUserId` (styrelsen för boende, en boende för gäster); länken bär koden, så samma tabell räcker | - |
 | Samma person i flera föreningar | en användare per förening, personnumret unikt per förening (15.4), och inloggningen låter personen välja förening (15.6) | - |
+
+### 14.15 Filer per uppgift i körordningen (D147, D159)
+
+Körordning (A23, `docs/plan.md`): 2.1, 2.2, 2.7, 3.1, 3.2, 3.3, 3.4, 3.5,
+3.6, 3.7, 3.8, 2.3, 2.4, 2.5, 2.6, 2.8, 2.9, 2.10, 2.14, 2.11 (2.13 specas
+senare). Kontrollen från LARDOMAR (P9, 2.0): varje fil har exakt en
+skapande uppgift, och ingen uppgift använder en fil före den som skapar
+den. Sökvägar under `api/src/Grannbo.<Projekt>/` förkortas med projektets
+namn. "Används först i" är den första uppgift i körordningen som behöver
+filen och som inte skapar den.
+
+| Fil eller grupp | Skapas i | Ändras i | Används först i |
+|---|---|---|---|
+| Domain: `DomainException`, `Associations/Association`, `Apartments/Apartment`, `Resources/*`, `Bookings/*`, `Subscriptions/Subscription`, `SubscriptionStatus`, `AssociationAccess`, `Users/User`, `UserRole`, `GuestPeriod`, `Invitations/Invitation`, `Time/StockholmTime` | 2.1 | `User` 3.1; `Invitation` 2.14 | 2.2 |
+| Domain: `Users/PersonalNumber` | 3.1 | - | 3.2 |
+| Domain: `Time/SwedishDates`, `Rules/` (ramen i 14.5) | 2.3 | `RuleFactory` 2.4, 2.5, 2.6 | 2.4 |
+| Domain: `ResourceRuleSet`, `SlotOccurrence`, `FixedTimeSlotsRule`, `WeeklyBookingWindowRule` | 2.4 | `ResourceRuleSet` 2.5 | 2.5 |
+| Domain: `BookingWindowRule`, `SlotCategoryRule`, `SlotCategoryKind` | 2.5 | - | 2.6 |
+| Domain: `MaxBookingsPerPeriodRule`, `QuotaPeriod`, `CancellationDeadlineRule`, `DeadlineUnit`, `RequiresApprovalRule` | 2.6 | - | 2.8 |
+| Application: `Auth/IPersonalNumberHasher` | 3.1 | - | 3.4 |
+| Application: `Auth/BankId/IBankIdClient`, `BankIdModels`, `BankIdException` | 3.2 | - | 3.4 |
+| Application: `Auth/BankId/BankIdQrCode` | 3.3 | - | 3.4 |
+| Application: `Auth/BankId/BankIdHintMessages`, `Auth/IBankIdLoginStore`, `BankIdLogin`, `BankIdLoginService`, `LoginResults`, `ISessionIssuer`, `IRefreshTokenStore`, `SessionService`, `Users/CurrentUser`, `IUserDirectory` | 3.4 | `SessionService` 3.5; `BankIdLoginService` 2.14 | 3.5 |
+| Application: `Auth/DemoLoginService` | 3.6 | - | 3.7 |
+| Application: `Resources/*` | 2.8 | - | 2.9 |
+| Application: `Bookings/*` | 2.9 | 2.10 | 2.10 |
+| Application: `Invitations/*` | 2.14 | - | - |
+| Infrastructure: `DependencyInjection` | 2.2 | 2.7, 3.1, 3.2, 3.4, 2.8, 2.9, 2.14 | 2.2 |
+| Infrastructure: `Persistence/GrannboDbContext`, `GrannboDbContextFactory`, `DatabaseInitializer`, `DatabaseStartupException`, `InfrastructureTexts`, `PostgresConstraints`, `Configurations/*`, `Migrations/<ts>_InitialCreate` | 2.2 | `DatabaseInitializer` 2.7, 3.1; `GrannboDbContext` och `Configurations/*` 3.1, 3.4, 2.14; `InfrastructureTexts` 2.10 | 2.7 |
+| Infrastructure: `Migrations/<ts>_AddPersonalNumber` | 3.1 | - | 3.4 |
+| Infrastructure: `Migrations/<ts>_AddBankIdLoginsAndRefreshTokens` | 3.4 | - | 3.5 |
+| Infrastructure: `Migrations/<ts>_AddInvitationToBankIdLogins` | 2.14 | - | - |
+| Infrastructure: `Seed/DemoData`, `Seed/DemoDataSeeder` | 2.7 | - | 3.1 |
+| Infrastructure: `Seed/DemoIdentityLinker`, `Auth/PersonalNumberHasher`, `AuthConfigurationException`, `AuthConfigurationCheck` | 3.1 | `AuthConfigurationCheck` 3.2, 3.4 | 3.2 |
+| Infrastructure: `BankId/BankIdHttpClient`, `BankIdOptions`, `BankIdHandlerFactory` | 3.2 | - | 3.4 |
+| Infrastructure: `Auth/EfBankIdLoginStore`, `Stores/EfUserDirectory`, `Auth/JwtIssuer`, `JwtOptions`, `EfRefreshTokenStore` | 3.4 | `EfRefreshTokenStore` 3.5; `EfBankIdLoginStore` 2.14 | 3.5 |
+| Infrastructure: `Stores/EfResourceStore` | 2.8 | - | - |
+| Infrastructure: `Stores/EfBookingStore`, `EfApartmentSession` | 2.9 | 2.10 | 2.10 |
+| Infrastructure: `Invitations/InvitationCodes`, `EfInvitationStore` | 2.14 | - | - |
+| Api: `Program.cs` | 1.3 | 2.2, 2.7, 3.1, 3.4, 3.5, 3.6, 2.8, 2.9, 2.14 | - |
+| Api: `ProblemTexts.cs` | 1.3 | 3.4, 3.6, 2.8, 2.9, 2.10, 2.14 | - |
+| Api: `appsettings.json` | 1.3 | 2.2, 3.2, 3.4, 3.5, 3.6, 2.14 | - |
+| Api: `Http/ApiProblems`, `Http/JsonBody` | 3.4 | - | 3.5 |
+| Api: `Http/QueryValidation` | 2.8 | - | - |
+| Api: `Auth/AuthEndpoints`, `Auth/AuthCookies` | 3.4 | 3.5, 3.6, 2.14 | 3.5 |
+| Api: `Users/ICurrentUserAccessor`, `ClaimsCurrentUserAccessor` | 3.5 | - | 2.8 |
+| Api: `Resources/ResourceEndpoints` | 2.8 | - | - |
+| Api: `Bookings/BookingEndpoints`, `CreateBookingInput` | 2.9 | 2.10 | 2.10 |
+| Api: `Invitations/InvitationEndpoints` | 2.14 | - | - |
+| `api/tests/Shared/TestClock.cs` | 2.1 | länkas in i `Grannbo.Api.Tests` 2.7 | 2.2 |
+| `api/tests/Shared/TestTokens.cs` | 3.5 | - | 2.8 |
+| `api/tests/Grannbo.UnitTests/` (projektet) | 2.1 | varje uppgift lägger till testfiler | 2.3 |
+| `Grannbo.Api.Tests/GrannboApiFactory.cs` | 1.3 | 2.2, 2.7, 3.1, 3.2, 3.4 | - |
+| `Grannbo.Api.Tests/Database/PostgresFixture`, `PostgresCollection`, `TestDatabase`, `TestData`, `TestTimeouts` | 2.2 | `TestData` 2.7, 3.4, 2.8, 2.9, 2.14 | 2.7 |
+| `Grannbo.Api.Tests/Seed/DemoDataSeederTests` | 2.7 | - | - |
+| `Grannbo.Api.Tests/Seed/DemoDataRulesTests` | 2.6 | - | - |
+| `Grannbo.Api.Tests/Auth/FakeBankIdClient` | 3.2 | - | 3.4 |
+| `Grannbo.Api.Tests/Auth/TestLogSink` | 3.4 | - | 2.14 |
+| `Grannbo.Api.Tests/Tenancy/TenantIsolationTests` | 3.5 | 2.8, 2.9, 2.14 | - |
+| övriga testfiler (`<Klass>Tests.cs`, flödes- och endpoint-test) | uppgiften som skapar källfilen eller endpointen | - | - |
+| `docker-compose.yml` | 1.4 | 2.2, 2.7, 3.1 | - |
+| `.env.example`, `.gitignore` | 1.2 | 3.1 | - |
+| `api/.config/dotnet-tools.json` | 2.2 | - | 3.1 (K41) |
+| `api/.editorconfig` | 1.3 | 2.2 | - |
+| `api/Directory.Packages.props` | 1.3 | 2.1, 2.2, 3.4, 3.5, 2.8 | - |
+| `api/Grannbo.slnx` | 1.3 | 2.1 | - |
+| `.github/workflows/ci.yml` | 1.6 | 2.11 | - |
+| `web/src/lib/api.ts`, `web/src/features/auth/*` | 3.7 | - | - |
+| `web/src/App.tsx`, `LoginButton.tsx`, `web/vite.config.ts`, `web/package.json` (`qrcode`) | 1.5, 1.12, 1.5, 1.5 | 3.7 | - |
+| `docs/bankid.md` | 3.7 | - | 3.8 |
+
+Ingen rad har två skapande uppgifter, och för varje rad ligger "Används
+först i" och varje "Ändras i" efter "Skapas i" i körordningen (2.6 ändrar
+inget som 2.7 skapar, utan läser seed-datan; 2.7 ligger före 2.6). Ändrar
+en uppgift körordningen eller en filista, skrivs tabellen om i samma
+ändring (D159).
+
+### 14.14 Inbjudningar med kod eller länk (2.14, A26, A29, F21, F23, D158)
+
+Körs efter 2.10 och före 2.11. Styrelsen bjuder in boende till en lägenhet
+i föreningen, och en boende eller styrelseledamot bjuder in en gäst till
+sin egen lägenhet för en tid. Grannbo skapar en kod och visar den, och
+länken som bär den, för den som bjuder in, som delar den själv. Grannbo
+skickar inget (F11 (b), F21). Den inbjudna loggar in med BankID och anger
+koden; då skapas användaren. Demoföreningen har inga inbjudningar. Sidorna
+byggs i Fas 4.
+
+**Koden (D158).** 12 tecken ur alfabetet `0123456789ABCDEFGHJKMNPQRSTVWXYZ`
+(32 tecken, inga `I`, `L`, `O`, `U`), slumpade med `RandomNumberGenerator`
+(60 bitar), visade som `XXXX-XXXX-XXXX`. Länken är
+`<webbens origin>/inbjudan#<kod>`; koden står efter `#`, så att den inte
+hamnar i serverns loggar. Inmatning normaliseras: versaler, bindestreck
+och mellanslag tas bort, och resultatet ska vara 12 tecken ur alfabetet.
+Lagras bara som `HMAC-SHA256(Grannbo:PersonalNumber:HashKey, "invitation:" + kod)`
+i `Invitations.CodeHash`; koden visas en gång, i svaret när inbjudan skapas.
+Giltighet: 7 dygn (`Grannbo:Invitations:CodeLifetime` = `7.00:00:00` i
+`appsettings.json`), för en gäst högst till slutet av gästens sista dag
+(`ToUtcLenient(To + 1 dag, 00:00)`).
+
+```csharp
+namespace Grannbo.Application.Invitations;
+public interface IInvitationCodes
+{
+    string NewCode();                                         // "XXXX-XXXX-XXXX"
+    bool TryNormalize(string? input, out string normalized);  // 12 tecken ur alfabetet
+    byte[] Hash(string normalized);                           // 32 byte
+}
+public sealed record CreateInvitationCommand(UserRole Role, Guid? ApartmentId, GuestPeriod? GuestPeriod);
+public enum InvitationState { Active, Used, Revoked, Expired }
+public sealed record InvitationView(Guid Id, UserRole Role, string ApartmentNumber, InvitationState State,
+    DateTimeOffset ExpiresAt, DateOnly? GuestFrom, DateOnly? GuestTo);          // Stockholms offset
+public sealed record CreatedInvitation(InvitationView Invitation, string Code);  // koden bara här
+public abstract record CreateInvitationResult
+{
+    public sealed record Created(CreatedInvitation Value) : CreateInvitationResult;
+    public sealed record NotAllowed(string Title) : CreateInvitationResult;     // 403
+    public sealed record ApartmentNotFound : CreateInvitationResult;             // 404
+}
+public abstract record RevokeInvitationResult
+{
+    public sealed record Revoked : RevokeInvitationResult;
+    public sealed record NotFound : RevokeInvitationResult;
+    public sealed record NotActive(InvitationState State) : RevokeInvitationResult;
+}
+public sealed record InvitationOptions(TimeSpan CodeLifetime);   // läses ur Grannbo:Invitations:CodeLifetime i Program.cs (Application har inga paket)
+public sealed class InvitationService(IInvitationStore store, IInvitationCodes codes, TimeProvider clock, InvitationOptions options)
+{
+    public Task<CreateInvitationResult> CreateAsync(CurrentUser user, CreateInvitationCommand command, CancellationToken ct);
+    public Task<IReadOnlyList<InvitationView>> ListMineAsync(CurrentUser user, CancellationToken ct);   // bara de användaren skapat
+    public Task<RevokeInvitationResult> RevokeAsync(CurrentUser user, Guid invitationId, CancellationToken ct);
+}
+```
+
+`IInvitationStore` har bara metoder som tar föreningens id, som i 14.7.
+`Invitation` får i 2.14 `Accept(Guid userId, DateTimeOffset nowUtc)` och
+`Revoke(DateTimeOffset nowUtc)`, och `EnsureUsable` får kontrollerna för
+använd och återkallad inbjudan (D150).
+
+| Villkor (`DomainException`, 2.14) | Meddelande |
+|---|---|
+| `EnsureUsable`, `Accept`: `UsedAtUtc` satt | `Inbjudan har redan använts.` |
+| `EnsureUsable`, `Accept`: `RevokedAtUtc` satt | `Inbjudan har återkallats.` |
+| `Accept`: `userId` tomt | `Användarens id får inte vara tomt.` |
+| `Revoke`: inbjudan är inte aktiv (använd, återkallad eller utgången) | `Bara en aktiv inbjudan kan återkallas.` |
+
+Ordningen i `EnsureUsable`: använd, återkallad, utgången.
+
+**Endpoints (2.14).** Alla kräver inloggning; föreningen kommer från
+användaren (D133). Nya texter i `ProblemTexts`:
+
+| Konstant | Text |
+|---|---|
+| `InviteResidentsBoardOnlyTitle` | `Bara styrelsen kan bjuda in boende.` |
+| `GuestCannotInviteTitle` | `En gäst kan inte bjuda in någon.` |
+| `DemoNoInvitationsTitle` | `Inbjudningar finns inte i demoföreningen.` |
+| `ApartmentNotFoundTitle` | `Lägenheten finns inte.` |
+| `InvitationNotFoundTitle` | `Inbjudan finns inte. Kontrollera koden.` |
+| `InvitationUsedTitle` | `Inbjudan har redan använts.` |
+| `InvitationRevokedTitle` | `Inbjudan har återkallats.` |
+| `InvitationExpiredTitle` | `Inbjudan har gått ut.` |
+
+`POST /api/invitations`, kropp
+`{ "role": "Resident" | "Guest", "apartmentId"?, "guestFrom"?, "guestTo"? }`,
+kontroller i tabellens ordning:
+
+| Kod | När | Kropp |
+|---|---|---|
+| 401 | inte inloggad | `UnauthorizedTitle` |
+| 415 / 413 / 400 | som `POST /api/bookings` (14.7) | som där |
+| 400 | fältfel (nedan) | `errors` |
+| 403 | föreningen är demo | `DemoNoInvitationsTitle` |
+| 403 | användaren är gäst | `GuestCannotInviteTitle` |
+| 403 | `role` = `Resident` och användaren är inte styrelse | `InviteResidentsBoardOnlyTitle` |
+| 404 | `apartmentId` finns inte i användarens förening | `ApartmentNotFoundTitle` |
+| 201 | skapad | `{ "invitation": InvitationView, "code": "XXXX-XXXX-XXXX" }`, `Location: /api/invitations/<id>` |
+| 405 / 500 | som 14.7 | problem |
+
+Fältfel (utöver de gemensamma i 14.7): `role` med annat värde: `Fältet måste vara Resident eller Guest.`;
+`apartmentId` saknas för `Resident`: `Fältet saknas.`; `apartmentId` för
+`Guest` (gästen bjuds alltid in till användarens egen lägenhet):
+`Fältet får inte anges för en gäst.`; `guestFrom`/`guestTo` för
+`Resident`: `Fältet får bara anges för en gäst.`; saknas för `Guest`:
+`Fältet saknas.`; inte `yyyy-MM-dd`: texten i 14.7; `guestFrom` före
+dagens lokala datum: `Gästens tid får inte börja före i dag.`; `guestTo`
+före `guestFrom`: `Fältet får inte vara före guestFrom.`;
+`guestTo − guestFrom + 1 > 92`: `Gästens tid får vara högst 92 dagar.`
+
+`GET /api/invitations`: 200 med användarens egna inbjudningar (nyaste
+först, utan kod); 401; 405; 500.
+
+`POST /api/invitations/{id:guid}/revoke`: 204; 401; 404
+`InvitationNotFoundTitle` (finns inte, någon annans eller en annan
+förenings); 409 `InvitationUsedTitle`, `InvitationRevokedTitle` eller
+`InvitationExpiredTitle` efter tillståndet; 405; 500.
+
+**Inlösen med BankID (ändrar 3.4).** `POST /api/auth/bankid/start` får det
+valfria fältet `invitationCode`. `TryNormalize` som misslyckas ger 400 med
+`Koden ska ha 12 tecken, till exempel 7KQ2-M9XD-4RTB.`; en kod vars hash
+inte finns ger 404 `InvitationNotFoundTitle`; använd, återkallad eller
+utgången ger 409 med titeln ovan. Annars sparas inbjudans id i den nya
+kolumnen `BankIdLogins.InvitationId uuid NULL` (migrationen
+`AddInvitationToBankIdLogins`, K41). Vid `complete`, i en transaktion med
+`SELECT … FROM "Invitations" WHERE "Id" = @id FOR UPDATE`:
+1. `EnsureUsable(now)`; ett fel ger `Failed` med samma text som 409 ovan.
+2. Finns personnummerhashen redan i inbjudans förening: är den användaren
+   en gäst i samma lägenhet och inbjudan en gästinbjudan, får gästen den
+   nya tiden (`SetGuestPeriod`); annars `Failed` med
+   `Du finns redan i föreningen. Logga in utan kod.`
+3. Annars skapas användaren: `Role` från inbjudan, lägenheten från
+   inbjudan, `DisplayName` `Boende <nummer>` respektive `Gäst <nummer>`
+   (inga namn från BankID lagras, D141), för en gäst `GuestPeriod` och
+   `InvitedByUserId` = inbjudans `CreatedByUserId`; personnumrets hash
+   kopplas.
+4. `Accept(userId, now)` och commit; `Complete` med en session för den
+   användaren.
+
+Två samtidiga inlösen av samma kod ger en användare; den andra får
+`Failed` med `Inbjudan har redan använts.` (låset på raden).
+
+**Tester (2.14).**
+- Hela vägen med `FakeBankIdClient` och `TestClock`: styrelsen bjuder in
+  en boende → koden löses in med ett testpersonnummer → en `Resident` i
+  lägenheten med session; en boende bjuder in en gäst för 2026-12-10 till
+  2026-12-12 → gästen skapas med tiden och värden, och kan boka på
+  lägenhetens kvot bara inom tiden och avboka bara sina egna (2.9, F23).
+- Varje rad i statustabellerna och varje fältfel ovan, med hela texten.
+- Föreningsgränsen: styrelsen i A med en lägenhet i B ger 404; listan och
+  återkallningen når bara egna inbjudningar; `TenantIsolationTests` får
+  fallen för de tre endpoints; en gäst når bara sin lägenhet (hennes
+  `CurrentUser.ApartmentId` är värdens).
+- Koden: bara hashen finns i databasen (testet söker koden och den
+  normaliserade koden i alla textkolumner i `Invitations` och
+  `BankIdLogins` och kräver 0 träffar); `TryNormalize` med gemener,
+  bindestreck, mellanslag, `I`, `O`, 11 och 13 tecken.
+- Giltigheten: inlösen vid `ExpiresAtUtc` − 1 tick lyckas, vid
+  `ExpiresAtUtc` och + 1 tick ger 409 `InvitationExpiredTitle`; en
+  gästinbjudan som slutar 2026-12-12 går ut 2026-12-12T23:00:00Z.
+- Två samtidiga inlösen (20 omgångar) ger exakt en ny användare.
+- Inga utskick: `Grannbo.Api` registrerar ingen tjänst för e-post eller
+  sms, och koden finns bara i svaret på `POST /api/invitations` (testet
+  fångar alla loggrader med `TestLogSink` och kräver 0 träffar på koden).
 
 ## 15. Fas 3: inloggning med BankID (testmiljön), demo och JWT (D137–D138, D141–D145)
 
 "Klar när" för Fas 3 står i 15.15 (F22). Varje rad 3.1–3.7 i avsnitt 11
-bidrar till det; 3.7 är sist och kräver att hela listan är uppfylld.
+bidrar till det; 3.8 (K42 och K44, väntar på F25) är sist och kräver att
+hela listan är uppfylld. 3.8 är ingen grind för andra paket.
 
 Källa: specens avsnitt 4, A17 (delvis ersatt av A28), A22, A23, A28, F10 och
 F12 (c) i `docs/decisions.md`. Fas 3 körs efter 2.1, 2.2 och 2.7 och före
@@ -12953,7 +13314,9 @@ api/src/
 ├─ Grannbo.Domain/Users/User.cs                               (ändras i 3.1: PersonalNumberHash)
 ├─ Grannbo.Application/Auth/IPersonalNumberHasher.cs          (3.1)
 ├─ Grannbo.Application/Auth/BankId/IBankIdClient.cs, BankIdModels.cs,
-│  BankIdException.cs, BankIdHintMessages.cs, BankIdQrCode.cs (3.2, 3.3)
+│  BankIdException.cs                                        (3.2)
+├─ Grannbo.Application/Auth/BankId/BankIdQrCode.cs           (3.3)
+├─ Grannbo.Application/Auth/BankId/BankIdHintMessages.cs     (3.4)
 ├─ Grannbo.Application/Auth/IBankIdLoginStore.cs, BankIdLogin.cs,
 │  BankIdLoginService.cs, LoginResults.cs                    (3.4)
 ├─ Grannbo.Application/Users/CurrentUser.cs, IUserDirectory.cs (3.4)
@@ -12975,17 +13338,33 @@ api/src/
 api/tests/
 ├─ Shared/TestTokens.cs                                       (3.5)
 ├─ Grannbo.UnitTests/…/<Klass>Tests.cs per källfil i Domain och Application
-└─ Grannbo.Api.Tests/Auth/FakeBankIdClient.cs, TestLogSink.cs (3.2, 3.4)
+├─ Grannbo.Api.Tests/Auth/FakeBankIdClient.cs                (3.2)
+└─ Grannbo.Api.Tests/Auth/TestLogSink.cs                     (3.4)
    + <Klass>Tests.cs per källfil i Infrastructure och Api, och
    BankIdLoginFlowTests.cs (3.4), SessionTests.cs (3.5), DemoLoginTests.cs (3.6),
    PersonalNumberLoggingTests.cs (3.4), BankIdLiveTests.cs (3.2, kategori BankIdLive)
 web/src/
 ├─ lib/api.ts, lib/api.test.ts                                (3.7)
 ├─ features/auth/authSession.ts(+test), LoginPage.tsx(+test),
-│  BankIdQr.tsx(+test), SignedInPage.tsx(+test), authTexts.ts (3.7)
+│  BankIdQr.tsx(+test), SignedInPage.tsx(+test), bankIdLinks.ts(+test),
+│  authTexts.ts(+test som jämför värdena med litteraler) (3.7)
 └─ App.tsx, components/layout/LoginButton.tsx                (ändras i 3.7)
+web/vite.config.ts                                            (ändras i 3.7: server.proxy)
 docs/bankid.md                                                (3.7)
 ```
+
+**Filer som Fas 3 ändrar, och vilken uppgift som äger ändringen (D147).**
+
+| Fil | Ändras i | Vad |
+|---|---|---|
+| `docker-compose.yml` | 3.1 | hela blocket i 15.10, "Compose från 3.1" (alla variabler för Fas 3 och monteringen) |
+| `.env.example` | 3.1 | alla variabler för Fas 3 i 15.10 |
+| `.gitignore` | 3.1 | raden `secrets/` (avsnitt 10) |
+| `api/src/Grannbo.Api/Program.cs` | 3.1 (`catch (AuthConfigurationException …)`), 3.4 (JSON-inställningarna, `MapAuthEndpoints`, tjänsterna för 3.4), 3.5 (autentiseringen), 3.6 (demotjänsten) | ordningen i 14.8 |
+| `api/src/Grannbo.Api/appsettings.json` | 3.2 (`BankId`-tiderna), 3.4 (`Jwt`-livslängderna), 3.5 (`Jwt:RefreshReuseGrace`), 3.6 (`Demo:LoginEnabled` = `false`) | 15.10 |
+| `api/tests/Grannbo.Api.Tests/GrannboApiFactory.cs` | 3.1 (`HashKey`), 3.2 (`FakeBankIdClient`), 3.4 (`SigningKey`) | testvärdena i 15.11 |
+| `api/src/Grannbo.Infrastructure/DependencyInjection.cs` | 3.1, 3.2, 3.4 | tjänsterna i 14.8 |
+| `AuthConfigurationCheck.cs` | 3.1 (skapas), 3.2 (BankID), 3.4 (JWT) | 15.10 |
 
 Varje migration i Fas 3 skapas med K41 och kontrolleras med K34. Raderna
 i `RefreshTokens` och `BankIdLogins` mappas av Infrastructure-klasser i
@@ -13006,7 +13385,8 @@ i `RefreshTokens` och `BankIdLogins` mappas av Infrastructure-klasser i
 | Okända `hintCode` | ska tålas: behandlas som "okänd" för sin status |
 | Polling | `collect` högst var 2:a sekund per order |
 | QR-data | `bankid.<qrStartToken>.<qrTime>.<qrAuthCode>`, där `qrTime` = hela sekunder sedan svaret från `/auth` (0, 1, 2 …) och `qrAuthCode` = HMAC-SHA256 med nyckeln `qrStartSecret` (ASCII) över `qrTime` som decimal text (ASCII), skrivet som hex med gemener; QR-koden byts varje sekund |
-| Autostart | `https://app.bankid.com/?autostarttoken=<autoStartToken>&redirect=null` på mobil |
+| Autostart | på en dator med BankID Security Application: `bankid:///?autostarttoken=<autoStartToken>&redirect=null`; på mobil: `https://app.bankid.com/?autostarttoken=<autoStartToken>&redirect=null` |
+| Testmiljön i appen | BankID-appen och BankID Security Application måste vara inställda för testmiljön, och ett test-BankID måste vara utfärdat i dem |
 | Orderns livslängd | en order som inte slutförs ger `failed` med `expiredTransaction`; tiden anges inte här, Grannbo förlitar sig på `collect` |
 
 ### 15.3 Personnummer: värdetyp, hash, koppling och loggning (3.1, D141)
@@ -13067,7 +13447,7 @@ public interface IPersonalNumberHasher { byte[] Hash(PersonalNumber personalNumb
 |---|---|---|
 | `Users` (3.1, ny kolumn) | `PersonalNumberHash bytea NULL` | unikt delindex `IX_Users_AssociationId_PersonalNumberHash` på `("AssociationId", "PersonalNumberHash")` med filtret `"PersonalNumberHash" IS NOT NULL`; `CK_Users_PersonalNumberHash`: `"PersonalNumberHash" IS NULL OR octet_length("PersonalNumberHash") = 32` |
 | `BankIdLogins` (3.4) | `Id uuid`, `OrderRef varchar(100)`, `QrStartToken varchar(100)`, `QrStartSecret varchar(100)`, `BrowserKeyHash bytea`, `Device text`, `StartedAtUtc timestamptz`, `LastCollectAtUtc timestamptz NULL`, `Status text`, `HintCode varchar(50) NULL`, `CandidateUserIds uuid[] NULL`, `ExpiresAtUtc timestamptz` | `PK_BankIdLogins`; `CK_BankIdLogins_Device`: `"Device" IN ('ThisDevice', 'OtherDevice')`; `CK_BankIdLogins_Status`: `"Status" IN ('Pending', 'ChooseAssociation')`; index `IX_BankIdLogins_ExpiresAtUtc` |
-| `RefreshTokens` (3.4) | `Id uuid`, `AssociationId uuid`, `UserId uuid`, `TokenHash bytea`, `FamilyId uuid`, `CreatedAtUtc timestamptz`, `ExpiresAtUtc timestamptz`, `RevokedAtUtc timestamptz NULL` | `PK_RefreshTokens`; sammansatt FK (`"UserId", "AssociationId"`) → `Users ("Id", "AssociationId")` (Cascade); unikt `IX_RefreshTokens_TokenHash`; index `IX_RefreshTokens_FamilyId` |
+| `RefreshTokens` (3.4) | `Id uuid`, `AssociationId uuid`, `UserId uuid`, `TokenHash bytea`, `FamilyId uuid`, `CreatedAtUtc timestamptz`, `ExpiresAtUtc timestamptz`, `RevokedAtUtc timestamptz NULL`, `RevokedReason text NULL` | `CK_RefreshTokens_RevokedReason`: `"RevokedReason" IS NULL OR "RevokedReason" IN ('Rotated', 'Logout', 'Reuse')`, och `("RevokedAtUtc" IS NULL) = ("RevokedReason" IS NULL)`; `PK_RefreshTokens`; sammansatt FK (`"UserId", "AssociationId"`) → `Users ("Id", "AssociationId")` (Cascade); unikt `IX_RefreshTokens_TokenHash`; index `IX_RefreshTokens_FamilyId` |
 
 `BankIdLogins` är kortlivade: en rad tas bort när inloggningen slutar
 (lyckad, misslyckad eller avbruten), och varje `start` tar först bort rader
@@ -13120,8 +13500,8 @@ namespace Grannbo.Application.Auth.BankId;
 public static class BankIdQrCode
 {
     public static string Create(string qrStartToken, string qrStartSecret, long qrTimeSeconds); // 15.2; qrTimeSeconds >= 0
-    public static string AutoStartUrl(string autoStartToken);                                     // 15.2
 }
+// Autostartlänken byggs i webben (bankIdLinks.ts, 15.13), eftersom den beror på enheten (D151).
 ```
 
 `BankIdQrCode.Create` med `qrTimeSeconds < 0` kastar
@@ -13131,12 +13511,12 @@ Testet (3.3) räknar HMAC i testet med `System.Security.Cryptography.HMACSHA256`
 `qrStartSecret` `d28db9a7-4cde-429e-a983-359be676944c`, tider 0, 1 och 10)
 och kräver formen `bankid.<token>.<tid>.<64 gemena hex>`. Om BankID:s
 dokumentation har ett exempel med känt svar läggs det till som facit
-(AVVIKELSER-listan, 15.0).
+(AVVIKELSER-listan, avsnitt 15, "Okontrollerade fakta om BankID").
 
 ```csharp
 namespace Grannbo.Application.Auth;
 public enum BankIdDevice { ThisDevice, OtherDevice }   // autostart på mobilen / QR på en annan enhet
-public sealed record LoginStart(Guid LoginId, string BrowserKey, string? AutoStartUrl);
+public sealed record LoginStart(Guid LoginId, string BrowserKey, string? AutoStartToken); // token bara för ThisDevice
 public enum LoginState { Pending, Failed, Complete, ChooseAssociation }
 public sealed record AssociationChoice(Guid UserId, string AssociationName, string ApartmentNumber, bool IsDemo);
 public sealed record LoginStatus(LoginState State, string Message, string? QrData,
@@ -13151,6 +13531,16 @@ public sealed class BankIdLoginService(IBankIdClient bankId, IBankIdLoginStore l
 }
 ```
 
+- **`endUserIp` (D155):** endpointen tar `HttpContext.Connection.RemoteIpAddress`.
+  En IPv4-mappad IPv6-adress (`::ffff:a.b.c.d`) skickas som IPv4
+  (`MapToIPv4()`); annan IPv6 skickas oförändrad. Är adressen `null`
+  (t.ex. under `WebApplicationFactory`, som inte sätter någon) skickas
+  `127.0.0.1`, och en varning loggas utan personuppgifter. Fas 3 har ingen
+  omvänd proxy och använder inte `ForwardedHeaders`; lokalt är adressen
+  den från Vite-proxyn eller Docker-nätverket, vilket BankID:s testmiljö
+  godtar (okontrollerat). `UseForwardedHeaders` med kända proxyer läggs
+  till i Fas 6. Testen: `null` ger `127.0.0.1` till `FakeBankIdClient`,
+  `::ffff:192.0.2.10` ger `192.0.2.10`, och `2001:db8::1` skickas oförändrad.
 - `StartAsync`: tar bort utgångna rader, anropar `AuthAsync`, skapar en
   slumpad `BrowserKey` (32 byte, base64url) och sparar raden med
   `SHA256(BrowserKey)`, `StartedAtUtc = now` och `Status = Pending`.
@@ -13197,7 +13587,7 @@ public sealed class BankIdLoginService(IBankIdClient bankId, IBankIdLoginStore l
 
 Texterna är Grannbos egna. BankID:s rekommenderade texter (RFA-koderna)
 har arkitekten inte kunnat jämföra med (okontrollerat); skiljer de sig i
-sak tas det upp i `AVVIKELSER:` (15.0).
+sak tas det upp i `AVVIKELSER:` (avsnitt 15, "Okontrollerade fakta om BankID").
 
 ### 15.7 Session: JWT och refresh token (3.4 utfärdar, 3.5 förnyar och kontrollerar, D138)
 
@@ -13217,13 +13607,37 @@ sak tas det upp i `AVVIKELSER:` (15.0).
 - **Refresh token:** 32 slumpade byte (base64url) i kakan `grannbo_refresh`
   (`HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/auth`, livslängd
   `Jwt:RefreshTokenLifetime`), lagrad som `SHA256` i `RefreshTokens`.
-  Varje refresh roterar: den gamla återkallas och en ny i samma `FamilyId`
-  skapas. Används en återkallad token återkallas hela familjen (stöld).
+  Varje refresh roterar: den gamla återkallas med `RevokedReason = Rotated`
+  och en ny i samma `FamilyId` skapas. **Två samtidiga anrop (D154):**
+  används en token som roterades för högst `Jwt:RefreshReuseGrace` (30 s)
+  sedan (`now <= RevokedAtUtc + grace`, `RevokedReason = Rotated`),
+  behandlas det som en vanlig rotation: en ny token i samma familj
+  utfärdas, och familjen återkallas inte. Används en återkallad token
+  senare, eller en som återkallades av `Logout` eller `Reuse`, återkallas
+  hela familjen med `RevokedReason = Reuse` (stöld) och svaret är 401.
+  Två flikar i samma webbläsare delar kakan; den som roterar sist sätter
+  kakan, och den andra flikens nya token gäller tills den går ut, så
+  flikarna loggar inte ut varandra. Priset: en stulen token kan användas
+  i högst 30 s efter rotationen, och kakan är `HttpOnly`. `logout`
+  återkallar hela familjen (alla flikar i webbläsaren) med
+  `RevokedReason = Logout`. Testen: två samtidiga `refresh` med samma kaka
+  ger 200 båda och ingen återkallad familj; återanvändning vid
+  `RevokedAtUtc` + 30 s ger 200, vid + 30 s + 1 tick 401 och återkallad
+  familj; en token återkallad av `logout` ger 401 direkt.
 - **CSRF:** `refresh` och `logout` kräver huvudet `X-Grannbo-Csrf: 1`
   (en enkel förfrågan kan inte sätta det), utöver `SameSite=Strict`.
 - `AddJwtBearer`: `ValidateIssuer`, `ValidateAudience`, `ValidateLifetime`,
   `ValidateIssuerSigningKey` = `true`, `ClockSkew = TimeSpan.Zero`,
-  `MapInboundClaims = false`, och `TimeProvider` från DI.
+  `MapInboundClaims = false`, och en egen `LifetimeValidator` som läser
+  `TimeProvider` från DI: giltig när `now < exp` och (`nbf` saknas eller
+  `nbf <= now`) (D153). Skäl: IdentityModels standardkontroll jämför med
+  den riktiga klockan och godtar `exp` lika med `now`, enligt arkitektens
+  kunskap (okontrollerat); med en egen kontroll följer validering
+  `TestClock`, och `exp = now` ger 401 utan tvekan. **Förprov i 3.5
+  (loggen `jwt-prov`):** en token med `exp` = `TestClock` − 1 s, = `TestClock`
+  och = `TestClock` + 1 s ger 401, 401 och 200, också när den riktiga
+  klockan ligger långt från `TestClock`; ger det något annat lämnas det
+  tillbaka till arkitekten.
 
 ```csharp
 namespace Grannbo.Application.Auth;
@@ -13263,7 +13677,7 @@ klienten (D133).
 
 `TestTokens` (tester): `string For(CurrentUser user, DateTimeOffset now)`
 skapar en giltig JWT med testnyckeln i 15.11. Testerna för token kräver
-401 för: ingen token, fel signatur, utgången (`exp` = now och now − 1 s),
+401 för: ingen token, fel signatur, utgången (`exp` = now och now − 1 s; `exp` = now + 1 s ger 200, D153),
 fel utfärdare, fel mottagare, `grannbo:assoc` som inte stämmer med
 användaren, och en användare som inte finns.
 
@@ -13282,14 +13696,14 @@ Alla under `/api/auth` och `/api/me`. Felformen och texterna i 14.7.
 | `DemoNotAvailableTitle` | `Demo-inloggningen finns inte.` |
 
 `POST /api/auth/bankid/start` (3.4), kropp `{ "device": "ThisDevice" | "OtherDevice" }`:
-200 `{ "loginId", "autoStartUrl" }` (`autoStartUrl` bara för `ThisDevice`)
+200 `{ "loginId", "autoStartToken" }` (`autoStartToken` bara för `ThisDevice`, annars `null`)
 och kakan `grannbo_bankid` (`HttpOnly`, `Secure`, `SameSite=Strict`,
 `Path=/api/auth/bankid`, livslängd = `LoginLifetime`); 400 (kropp eller
 fält, texterna i 14.7; `device` med annat värde: `Fältet måste vara ThisDevice eller OtherDevice.`);
 413; 415; 409 `BankIdBusyTitle`; 503 `BankIdUnavailableTitle`; 503
 `BankIdDisabledTitle` när `BankId:Enabled` är `false`; 405; 500.
 
-`GET /api/auth/bankid/{loginId:guid}/status` (3.4): 200 `{ "state", "message", "qrData", "accessToken", "choices" }`
+`GET /api/auth/bankid/{loginId:guid}/status` (3.4): 200 `{ "state", "message", "qrData", "accessToken", "accessTokenExpiresAt", "choices" }`
 (fält som inte gäller är `null`); vid `Complete` också kakan
 `grannbo_refresh` och borttagen `grannbo_bankid`; 404 `LoginNotFoundTitle`
 (finns inte, utgången, eller fel eller saknad kaka); 503
@@ -13302,7 +13716,7 @@ fält, texterna i 14.7; `device` med annat värde: `Fältet måste vara ThisDevi
 `POST /api/auth/bankid/{loginId:guid}/cancel` (3.4): 204; 404
 `LoginNotFoundTitle`; 405; 500.
 
-`POST /api/auth/refresh` (3.5): 200 `{ "accessToken" }` och ny kaka; 400
+`POST /api/auth/refresh` (3.5): 200 `{ "accessToken", "accessTokenExpiresAt" }` (Stockholms offset) och ny kaka; 400
 `CsrfTitle` utan `X-Grannbo-Csrf: 1`; 401 `UnauthorizedTitle` (ingen,
 ogiltig, utgången eller återkallad kaka); 405; 500.
 
@@ -13341,25 +13755,85 @@ först, också under `WebApplicationFactory`.
 
 | Inställning | Hemlig | Var | Krävs när | Fel om den saknas eller är ogiltig |
 |---|---|---|---|---|
-| `Grannbo:PersonalNumber:HashKey` | ja | `.env` `GRANNBO_PERSONAL_NUMBER_HASH_KEY` | alltid från 3.1 | `Grannbo:PersonalNumber:HashKey saknas eller är kortare än 32 byte (base64).` |
-| `Grannbo:Demo:ResidentPersonalNumber`, `…:BoardPersonalNumber` | ja | `.env` `GRANNBO_DEMO_RESIDENT_PERSONAL_NUMBER`, `GRANNBO_DEMO_BOARD_PERSONAL_NUMBER` | valfria | `Grannbo:Demo:<namn> är inte ett giltigt personnummer med 12 siffror.` |
-| `Grannbo:BankId:Enabled` | nej | `appsettings.json` `false`, Compose `true` | - | - |
-| `Grannbo:BankId:BaseUrl` | nej | `appsettings.json` `https://appapi2.test.bankid.com/rp/v6.0` | `Enabled` | `Grannbo:BankId:BaseUrl saknas eller är inte en https-adress.` |
-| `Grannbo:BankId:ClientCertificatePath` | nej (filen är hemlig) | `.env` `BANKID_CLIENT_CERT_PATH` | `Enabled` | `Klientcertifikatet för BankID hittades inte: <sökväg>.` |
-| `Grannbo:BankId:ClientCertificatePassword` | ja | `.env` `BANKID_CLIENT_CERT_PASSWORD` | `Enabled` | `Klientcertifikatet för BankID kunde inte öppnas. Kontrollera lösenordet.` |
-| `Grannbo:BankId:CaCertificatePath` | nej | `.env` `BANKID_CA_CERT_PATH` | `Enabled` | `CA-certifikatet för BankID hittades inte: <sökväg>.` |
-| `Grannbo:BankId:RequestTimeout`, `CollectInterval`, `LoginLifetime` | nej | `appsettings.json` `00:00:10`, `00:00:02`, `00:05:00` | - | `Grannbo:BankId:<namn> måste vara en positiv tid.` |
-| `Grannbo:Jwt:SigningKey` | ja | `.env` `GRANNBO_JWT_SIGNING_KEY` | alltid från 3.5 | `Grannbo:Jwt:SigningKey saknas eller är kortare än 32 byte (base64).` |
-| `Grannbo:Jwt:AccessTokenLifetime`, `RefreshTokenLifetime` | nej | `appsettings.json` `00:15:00`, `14.00:00:00` | - | `Grannbo:Jwt:<namn> måste vara en positiv tid.` |
-| `Grannbo:Demo:LoginEnabled` | nej | `appsettings.json` `false`, Compose `true` | - | - |
+| Inställning (uppgiften som först läser den) | Hemlig | Var | Krävs när | Fel om den saknas eller är ogiltig |
+|---|---|---|---|---|
+| `Grannbo:PersonalNumber:HashKey` (3.1) | ja | `.env` `GRANNBO_PERSONAL_NUMBER_HASH_KEY` | alltid från 3.1 | `Grannbo:PersonalNumber:HashKey saknas eller är kortare än 32 byte (base64).` |
+| `Grannbo:Demo:ResidentPersonalNumber`, `…:BoardPersonalNumber` (3.1) | ja | `.env` `GRANNBO_DEMO_RESIDENT_PERSONAL_NUMBER`, `GRANNBO_DEMO_BOARD_PERSONAL_NUMBER` | valfria | `Grannbo:Demo:<namn> är inte ett giltigt personnummer med 12 siffror.` |
+| `Grannbo:BankId:Enabled` (3.2) | nej | `.env` `GRANNBO_BANKID_ENABLED`, standard `false` (saknas = `false`) | - | - |
+| `Grannbo:BankId:BaseUrl` (3.2) | nej, men ur `.env` enligt A23 | `.env` `BANKID_BASE_URL`; testadressen står i `.env.example` (D148) | `Enabled` | `Grannbo:BankId:BaseUrl saknas eller är inte en https-adress.` |
+| `Grannbo:BankId:ClientCertificatePath` (3.2) | nej (filen är hemlig) | `.env` `BANKID_CLIENT_CERT_PATH` | `Enabled` | `Klientcertifikatet för BankID hittades inte: <sökväg>.` |
+| `Grannbo:BankId:ClientCertificatePassword` (3.2) | ja | `.env` `BANKID_CLIENT_CERT_PASSWORD` | `Enabled` | `Klientcertifikatet för BankID kunde inte öppnas. Kontrollera lösenordet.` |
+| `Grannbo:BankId:CaCertificatePath` (3.2) | nej | `.env` `BANKID_CA_CERT_PATH` | `Enabled` | `CA-certifikatet för BankID hittades inte: <sökväg>.` |
+| `Grannbo:BankId:RequestTimeout`, `CollectInterval`, `LoginLifetime` (3.2) | nej | `appsettings.json` `00:00:10`, `00:00:02`, `00:05:00` | - | `Grannbo:BankId:<namn> måste vara en positiv tid.` |
+| `Grannbo:Jwt:SigningKey` (3.4) | ja | `.env` `GRANNBO_JWT_SIGNING_KEY` | alltid från 3.4 | `Grannbo:Jwt:SigningKey saknas eller är kortare än 32 byte (base64).` |
+| `Grannbo:Jwt:AccessTokenLifetime`, `RefreshTokenLifetime` (3.4) | nej | `appsettings.json` `00:15:00`, `14.00:00:00` | - | `Grannbo:Jwt:<namn> måste vara en positiv tid.` |
+| `Grannbo:Jwt:RefreshReuseGrace` (3.5) | nej | `appsettings.json` `00:00:30` | - | `Grannbo:Jwt:RefreshReuseGrace måste vara en positiv tid.` |
+| `Grannbo:Demo:LoginEnabled` (3.6) | nej | `appsettings.json` `false`; Compose `${GRANNBO_DEMO_LOGIN_ENABLED:-true}` | - | - |
 
-`.env.example` får (3.1–3.5) de nya variablerna med tomma värden eller
-platshållare som inte är giltiga hemligheter, och en kommentar om var
-testcertifikatet hämtas (`docs/bankid.md`). Compose (`api.environment`)
-mappar dem till `Grannbo__…`, och certifikaten monteras med
-`./secrets/bankid:/run/secrets/bankid:ro`; `secrets/` läggs till i
-`.gitignore` (avsnitt 10) i 3.2. 3.3 i avsnitt 3 (miljövariabler) får en
-rad per variabel i samma uppgift som läser den.
+Varje rad läggs till i `AuthConfigurationCheck`, `appsettings.json` och
+testfabriken av uppgiften inom parentes. `.env.example`, `docker-compose.yml`
+och `.gitignore` ändras bara i 3.1 (D147).
+
+**Nycklarna och vem som skriver in dem (D148).** `GRANNBO_PERSONAL_NUMBER_HASH_KEY`
+och `GRANNBO_JWT_SIGNING_KEY` skapas var för sig med
+
+```bash
+node -e "console.log(require('crypto').randomBytes(32).toString('base64'))"
+```
+
+och skrivs in i `.env` (som inte checkas in) av den som sätter upp miljön:
+byggaren i 3.1 på den här datorn, och användaren på en annan dator enligt
+`docs/bankid.md`. `.env.example` har tomma värden. Kommandot är okört (K45).
+
+**Compose från 3.1 (ersätter blocket för `api` i 14.9; D147, D148).**
+**Blocket är inte validerat.** Förprov för byggaren innan något annat
+körs i 3.1: (a) med en `.env` som har ett värde för
+`GRANNBO_PERSONAL_NUMBER_HASH_KEY`: `timeout 120 docker compose config --quiet`
+ska ge EXIT=0; (b) med variabeln tom: samma kommando ska ge EXIT≠0 och
+texten `Sätt GRANNBO_PERSONAL_NUMBER_HASH_KEY i .env`. Båda utfallen klistras
+in. Ger (a) eller (b) något annat lämnas det tillbaka till arkitekten.
+
+```yaml
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ConnectionStrings__Grannbo: "Host=db;Port=5432;Database=${POSTGRES_DB:?Sätt POSTGRES_DB i .env};Username=${POSTGRES_USER:?Sätt POSTGRES_USER i .env};Password=${POSTGRES_PASSWORD:?Sätt POSTGRES_PASSWORD i .env}"
+      Grannbo__Database__MigrateOnStartup: "true"
+      Grannbo__Database__SeedDemoData: "true"
+      Grannbo__PersonalNumber__HashKey: ${GRANNBO_PERSONAL_NUMBER_HASH_KEY:?Sätt GRANNBO_PERSONAL_NUMBER_HASH_KEY i .env}
+      Grannbo__Demo__ResidentPersonalNumber: ${GRANNBO_DEMO_RESIDENT_PERSONAL_NUMBER:-}
+      Grannbo__Demo__BoardPersonalNumber: ${GRANNBO_DEMO_BOARD_PERSONAL_NUMBER:-}
+      Grannbo__Demo__LoginEnabled: ${GRANNBO_DEMO_LOGIN_ENABLED:-true}
+      Grannbo__BankId__Enabled: ${GRANNBO_BANKID_ENABLED:-false}
+      Grannbo__BankId__BaseUrl: ${BANKID_BASE_URL:-}
+      Grannbo__BankId__ClientCertificatePath: ${BANKID_CLIENT_CERT_PATH:-}
+      Grannbo__BankId__ClientCertificatePassword: ${BANKID_CLIENT_CERT_PASSWORD:-}
+      Grannbo__BankId__CaCertificatePath: ${BANKID_CA_CERT_PATH:-}
+      Grannbo__Jwt__SigningKey: ${GRANNBO_JWT_SIGNING_KEY:-}
+    volumes:
+      - ./secrets/bankid:/run/secrets/bankid:ro
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+```
+
+Med standardvärdena startar Compose utan certifikat (`BankId:Enabled` är
+`false`). Variablerna som läses först i en senare uppgift skickas in redan
+från 3.1 men läses inte förrän då. Saknas katalogen `secrets/bankid`
+skapar Docker den tom; `secrets/` står i `.gitignore` från 3.1. Från 3.4
+kräver API:t `GRANNBO_JWT_SIGNING_KEY` i `.env` (annars avslutas det med
+texten i tabellen); byggaren skriver in den i 3.4 med kommandot ovan.
+
+**`.env`-variabler som varje Compose-körning kräver:** `POSTGRES_USER`,
+`POSTGRES_PASSWORD`, `POSTGRES_DB` och från 3.1
+`GRANNBO_PERSONAL_NUMBER_HASH_KEY`, från 3.4 också
+`GRANNBO_JWT_SIGNING_KEY`. Det gäller K15, K16, K36, K39, K40 och K43. Inget
+av dem kräver certifikatet; bara K42 och K44 gör det (BankID på).
 
 ### 15.11 Tester (3.1–3.7, D145)
 
@@ -13401,30 +13875,129 @@ rad per variabel i samma uppgift som läser den.
 | Id | Katalog | Kommando | Förväntat |
 |----|---------|----------|-----------|
 | K41 | `api/` | `timeout 600 dotnet ef migrations add <Namn> --project src/Grannbo.Infrastructure --output-dir Persistence/Migrations` med `<Namn>` = `AddPersonalNumber` (3.1) och `AddBankIdLoginsAndRefreshTokens` (3.4) | EXIT=0; därefter K34 EXIT=0 |
-| K42 | `api/` | `GRANNBO_BANKID_LIVE=1 timeout 300 dotnet test tests/Grannbo.Api.Tests -c Release --no-build --filter "Category=BankIdLive"` (med certifikatet och lösenordet i miljön enligt 15.10) | EXIT=0 och `Passed: 1` (3.2); körs lokalt av byggaren när användaren har lagt certifikatet på plats, inte i CI |
+| K42 | `api/` | `GRANNBO_BANKID_LIVE=1 timeout 300 dotnet test tests/Grannbo.Api.Tests -c Release --no-build --filter "Category=BankIdLive"` (med certifikatet och lösenordet i miljön enligt 15.10) | EXIT=0 och `Passed: 1` (3.8); körs lokalt av byggaren när användaren har lagt certifikatet på plats (F25), inte i CI |
 | K43 | roten | `timeout 60 bash -c 'set -a; . ./.env; set +a; curl.exe -fsS --retry 12 --retry-delay 1 --retry-all-errors -H "Content-Type: application/json" -d "{\"role\":\"Board\"}" "http://localhost:${API_PORT:-8080}/api/auth/demo"'` | EXIT=0 och en kropp med `accessToken` (3.6) |
-| K44 | användaren | inloggning med test-BankID i webbläsaren mot Compose och `npm run dev`, enligt `docs/bankid.md` | användaren bekräftar "inloggad som <namn>" för både QR och autostart (3.7) |
+| K44 | användaren | manuellt prov i två steg, nedan ("K44, stegen") | användaren bekräftar `SignedInPage` med rätt namn efter båda stegen (3.8) |
+
+**K44, stegen (D151).** Förutsättningar: certifikaten i `secrets/bankid/`,
+`.env` med `GRANNBO_BANKID_ENABLED=true` och variablerna i 3.3,
+användarens testpersonnummer i `GRANNBO_DEMO_RESIDENT_PERSONAL_NUMBER`,
+`docker compose up -d --build` och `npm run dev` i `web/`. Webbläsaren på
+datorn öppnar `http://localhost:5173/logga-in`: adressen är `localhost`,
+där webbläsare godtar kakor med `Secure` också över `http`, och Vite är
+bundet till `localhost` (standard).
+1. **QR:** på datorn `BankID på en annan enhet`; i telefonen öppnar
+   användaren BankID-appen (inställd för testmiljön, med test-BankID) och
+   skannar QR-koden från datorns skärm. Telefonen behöver inte nå datorn,
+   bara BankID:s testmiljö.
+2. **Autostart på samma enhet:** på datorn `BankID på den här enheten`;
+   BankID Security Application på datorn (inställd för testmiljön, med
+   test-BankID) startar via `bankid:///`.
+
+Autostart på mobilen, där sidan själv öppnas i telefonen, går inte mot
+den lokala miljön (telefonen når inte `localhost`, och kakor med `Secure`
+sparas inte över `http` till en annan adress). Den prövas när sidan har en
+publik HTTPS-adress (Fas 6).
 
 ### 15.13 Webben (3.7, A23, A28)
 
-- Route `/logga-in` (`LoginPage`): två knappar för BankID, `BankID på den
-  här enheten` (`ThisDevice`, öppnar `autoStartUrl`) och `BankID på en annan
-  enhet` (`OtherDevice`, visar QR-koden), och bredvid dem
-  `Testa som boende` och `Testa som styrelse` (A23; ersätter texterna i F10).
-  Under inloggningen visas `message` i en `aria-live="polite"`-yta, och
-  `Avbryt` anropar `cancel`.
-- `BankIdQr` ritar `qrData` som SVG med npm-paketet `qrcode` (exakt
-  version, D145) och har `role="img"` och `aria-label="QR-kod för BankID"`.
-- Polling: `GET …/status` varje sekund så länge `state` är `Pending`;
-  avbryts vid `Failed`, `Complete`, unmount och efter `LoginLifetime`.
-- `authSession.ts`: access token i minnet, `refresh` vid start av appen
-  och 60 s före `AccessTokenExpiresAt`, `logout`. `lib/api.ts`: `fetch`
-  mot `/api`, sätter `Authorization` och `X-Grannbo-Csrf: 1`, och tolkar
-  problem+json. Vite `server.proxy` skickar `/api` till
-  `http://localhost:8080` (bara `npm run dev`).
+Moduler och gränssnitt (3.7). Varje modul har en egen testfil.
+
+```ts
+// web/src/lib/api.ts
+export interface ProblemBody { status: number; title: string; errors?: Record<string, string[]> }
+export class ApiError extends Error {           // message = title, eller authTexts.network vid nätverksfel
+  readonly status: number;                      // 0 vid nätverksfel
+  readonly problem: ProblemBody | null;
+}
+export function apiFetch<T>(path: string, init?: { method?: 'GET' | 'POST'; body?: unknown; auth?: boolean }): Promise<T>;
+// sätter Content-Type: application/json när body finns, X-Grannbo-Csrf: 1 alltid,
+// Authorization: Bearer <token> när auth är true (standard) och en token finns;
+// 204 ger undefined; ett svar som inte är 2xx kastar ApiError.
+
+// web/src/features/auth/authSession.ts
+export interface Session { accessToken: string; accessTokenExpiresAt: string }
+export function getAccessToken(): string | null;
+export function setSession(session: Session): void;   // schemalägger refresh 60 s före utgång
+export function refresh(): Promise<Session | null>;    // högst ett anrop i taget: pågår ett, ges samma löfte (D154)
+export function logout(): Promise<void>;
+export function clearSessionForTests(): void;
+
+// web/src/features/auth/bankIdLinks.ts
+export function autoStartUrl(token: string, coarsePointer: boolean): string;
+// coarsePointer (matchMedia('(pointer: coarse)').matches) ger https://app.bankid.com/?autostarttoken=<t>&redirect=null,
+// annars bankid:///?autostarttoken=<t>&redirect=null (15.2, D151); token URL-kodas.
+
+// web/src/features/auth/BankIdQr.tsx
+export interface BankIdQrProps { qrData: string }
+export function BankIdQr(props: BankIdQrProps): JSX.Element;   // <svg role="img" aria-label={authTexts.qrLabel}>
+
+// web/src/features/auth/LoginPage.tsx och SignedInPage.tsx
+export function LoginPage(): JSX.Element;      // route /logga-in
+export function SignedInPage(): JSX.Element;   // route /inloggad, hämtar GET /api/me
+```
+
+`authTexts.ts` exporterar `authTexts` med de här värdena ordagrant:
+
+| Nyckel | Text |
+|---|---|
+| `pageTitle` | `Logga in` |
+| `thisDevice` | `BankID på den här enheten` |
+| `otherDevice` | `BankID på en annan enhet` |
+| `demoResident` | `Testa som boende` |
+| `demoBoard` | `Testa som styrelse` |
+| `demoNote` | `Demoföreningen Brf Solgläntan är påhittad. Du behöver inget BankID för att testa.` |
+| `cancel` | `Avbryt` |
+| `retry` | `Försök igen` |
+| `qrLabel` | `QR-kod för BankID` |
+| `chooseAssociation` | `Välj förening` |
+| `network` | `Det gick inte att nå Grannbo. Kontrollera anslutningen och försök igen.` |
+| `loginExpired` | `Inloggningen har gått ut. Börja om.` |
+| `signedInTitle` | `Du är inloggad` |
+| `demoBadge` | `Demo` |
+| `logout` | `Logga ut` |
+| `sessionEnded` | `Du har loggats ut. Logga in igen.` |
+
+Under inloggningen visar `LoginPage` serverns `message` (15.6) i en
+`aria-live="polite"`-yta.
+
+**Fel under inloggningen och sessionen** (vad användaren ser):
+
+| Villkor | Vad användaren ser | Text |
+|---|---|---|
+| `fetch` kastar (nätverksfel) vid start, polling, demo eller `choose` | felrutan i `aria-live`-ytan och knappen `Försök igen`; pollingen stoppas | `authTexts.network` |
+| `status` ger 404 | felrutan; pollingen stoppas; knapparna visas igen | `authTexts.loginExpired` |
+| `start` eller `status` ger 503 eller 409 | felrutan med serverns titel; pollingen stoppas | titeln i svaret (15.9) |
+| `status` ger `state` `Failed` | felrutan med `message`; pollingen stoppas | `message` (15.6) |
+| 500 eller annan kod | felrutan | `InternalServerErrorTitle` från svaret, annars `authTexts.network` |
+| `refresh` ger 401 (vid start av appen eller schemalagt) | sessionen töms; på `/inloggad` skickas användaren till `/logga-in` med `authTexts.sessionEnded` | `authTexts.sessionEnded` |
+| `refresh` ger nätverksfel | sessionen står kvar till `accessTokenExpiresAt`; nytt försök vid nästa anrop | - |
+
+**Polling:** `GET …/status` varje sekund så länge `state` är `Pending`;
+den stoppas vid `Failed`, `Complete`, `ChooseAssociation`, 404, ett fel i
+tabellen ovan eller unmount. Webben har ingen egen tidsgräns: serverns
+`LoginLifetime` avgör, och den ger 404 när inloggningen gått ut (D156).
+
+**Dubbelklick:** varje knapp som anropar API:t (`thisDevice`,
+`otherDevice`, `demoResident`, `demoBoard`, `cancel`, `logout`, valen i
+`chooseAssociation`) är `disabled` från klicket tills svaret har kommit,
+och alla fyra startknappar är `disabled` medan en inloggning pågår. Ett
+andra klick gör inget anrop. Testen: `user.dblClick` på varje knapp ger
+exakt ett anrop till den falska `fetch`, och efter `Complete` ett enda
+sidbyte (`history.length` ökar med 1).
+
+**`refresh` i taget (D154):** `refresh()` sparar det pågående löftet och
+ger samma löfte till varje anrop tills det är klart. Testet renderar appen
+i `<StrictMode>` (effekterna körs två gånger) och kräver exakt ett anrop
+till `/api/auth/refresh`, och två samtidiga `refresh()` ger samma resultat.
+
 - Efter inloggning: `/inloggad` (`SignedInPage`) med `displayName`,
   föreningens namn, märket `Demo` när `isDemo` (A22) och `Logga ut`.
   Kalendern kommer i Fas 4.
+- Vite `server.proxy` skickar `/api` till
+  `` `http://localhost:${process.env.API_PORT ?? '8080'}` `` (bara
+  `npm run dev`), så att samma port som Compose används när `API_PORT` är
+  satt i skalet (D156).
 - `LoginButton` i sidhuvudet och heron blir en länk till `/logga-in`
   (A17, A28); var `Testa demon` står på startsidan specas i ett senare
   paket (A28), och `/logga-in` räcker för demo-inloggningen tills dess.
@@ -13448,12 +14021,19 @@ filen. Varje kommando i filen ska ha körts (K-id i avsnitt 12).
 
 ### 15.15 Öppna frågor som avsnitt 15 väcker
 
-- **Fas 3 är klar när (F22, besvarad 2026-12-01):** (1) alla tester för
-  3.1–3.7 är gröna lokalt och i CI; (2) K42 har gett `Passed: 1` med
-  användarens testcertifikat; (3) användaren har bekräftat K44 för QR och
-  autostart; (4) sammanfattningen med testresultat som A23 kräver är
-  lämnad till användaren. Raderna 3.1–3.7 i avsnitt 11 hänvisar hit.
-- AVVIKELSER-listan från 3.2 (15.0) kan ändra 15.2, 15.5 och 15.6.
+- **Fas 3 är klar när (F22, besvarad 2026-12-01, villkor 3 omskrivet
+  efter granskningen, D151):** (1) alla tester för 3.1–3.7 är gröna lokalt
+  och i CI; (2) K42 har gett `Passed: 1` med användarens testcertifikat;
+  (3) användaren har bekräftat K44 enligt "K44, stegen" (15.12): QR från
+  datorns webbläsare på `localhost` skannad med test-BankID i telefonen,
+  och autostart på datorn med BankID Security Application i testläge;
+  autostart på mobilen prövas i Fas 6; (4) sammanfattningen med
+  testresultat som A23 kräver är lämnad till användaren. Rad 3.8 i
+  avsnitt 11 kräver villkoren. **Ändring mot F22 i `docs/decisions.md`:**
+  villkor 3 sa "QR och autostart" mot `npm run dev`; nu är det QR med
+  telefonen och autostart på datorn, och autostart på mobilen flyttas till
+  Fas 6.
+- AVVIKELSER-listan från 3.2 (avsnitt 15, "Okontrollerade fakta om BankID") kan ändra 15.2, 15.5 och 15.6.
 
 ## Beslutslogg
 
@@ -16569,7 +17149,12 @@ filen. Varje kommando i filen ska ha körts (K-id i avsnitt 12).
   `VerifiedAtUtc`, och tabellerna `Subscriptions` (en per förening, status
   och provperiod, inga betalningsuppgifter) och `Invitations` (kod som
   hash, lägenhet, roll, giltighet) läggs till i 2.1 och 2.2. Flödena,
-  priserna och betalningen specas inte. Vilket svar på F19, F20 och F21
+  priserna och betalningen specas inte. **Tillägg (F21 delvis besvarad,
+  2026-12-01):** inbjudan är en kod eller länk som Grannbo visar för den
+  som bjuder in, och som den personen delar själv; Grannbo skickar inget,
+  så F11 (b) gäller och ingen kolumn för e-post behövs. Hur den som
+  registrerar en förening visar att hen får företräda den är fortfarande
+  öppet. Vilket svar på F19, F20 och F21
   som kräver ändring står i 14.13.
   - **Skäl:** A26 säger att rollerna och flödet ska in i domänmodellen
     innan databasen byggs; med sammansatta nycklar från början hamnar också
@@ -16651,9 +17236,11 @@ filen. Varje kommando i filen ska ha körts (K-id i avsnitt 12).
   en annan bokning i lägenheten ger 403 `GuestNotOwnBookingTitle` (F23,
   2026-12-01; ersätter arkitektens antagande att en gäst fick avboka
   lägenhetens alla bokningar). En gäst kan inte bjuda in. Tiden läses ur databasen vid varje anrop, inte ur
-  JWT:n. Inbjudningar har `EnsureUsable` med texterna för använd,
-  återkallad och utgången inbjudan. Hur inbjudan når gästen är öppet (F21);
-  en kod eller länk ryms i `Invitations` utan ny struktur.
+  JWT:n. Inbjudningar har `EnsureUsable` med texten för utgången inbjudan
+  (använd och återkallad inbjudan läggs till med F21, D150). Inbjudan når
+  gästen som en kod eller länk som Grannbo visar för den boende, som delar
+  den själv (F21, delvis besvarad 2026-12-01); den ryms i `Invitations`
+  utan ny struktur.
   - **Skäl:** gästen behöver ingen egen lägenhet eller egen kvot (A29);
     två kontroller behövs, eftersom en gäst inom sin tid annars kunde boka
     ett pass efter tiden, och en gäst efter sin tid annars kunde avboka;
@@ -16664,3 +17251,118 @@ filen. Varje kommando i filen ska ha körts (K-id i avsnitt 12).
     till och med" är datum).
   - (påverkat av lärdom: ja, "Varje gräns testas på båda sidor och precis
     på gränsen", därför dagen före, `From`, `To` och dagen efter.)
+- D147: Varje fil har exakt en skapande uppgift, och varje ändring en
+  ägare (tabellen "Filer som Fas 3 ändrar" i 15.1). `AssociationAccess.cs`
+  och `GuestPeriod.cs` skapas i 2.1; `BankIdModels.cs` och
+  `BankIdException.cs` i 3.2, `BankIdQrCode.cs` i 3.3,
+  `BankIdHintMessages.cs` och `TestLogSink.cs` i 3.4. 3.1 äger
+  `docker-compose.yml`, `.env.example` och `.gitignore` för hela Fas 3, och
+  ändringarna av `Program.cs` (`catch`) och `GrannboApiFactory.cs`
+  (`HashKey`). Inställningar som läses först senare skickas in av Compose
+  från 3.1 men läggs till i `AuthConfigurationCheck`, `appsettings.json`
+  och testfabriken av uppgiften som först läser dem: JWT i 3.4.
+  - **Skäl:** Compose-blocket valideras en gång (förprovet i 15.10), och
+    API:t kräver nyckeln för personnummer redan från 3.1.
+  - **Bortvalt:** en ändring av Compose per uppgift (fyra valideringar av
+    samma block).
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.0) om filer utan
+    exakt en skapande uppgift och om tre svar på när JWT-nyckeln kommer.)
+- D148: BankID-adressen kommer ur `.env` (`BANKID_BASE_URL`, testadressen
+  i `.env.example`), som A23 säger, inte ur `appsettings.json`. BankID är
+  av som standard (`${GRANNBO_BANKID_ENABLED:-false}`), så Compose, K15,
+  K16, K39, K40 och K43 går utan certifikat; bara K42 och K44 kräver det.
+  Nycklarna skapas med K45 och skrivs in i `.env` av byggaren (och av
+  användaren på en annan dator).
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.0) om
+    BankID-adressen och om Compose utan certifikat.)
+- D149: Sökningar med `|` står i kodblock utanför tabellerna (K46, K47),
+  med förprov mot en fil som ska ge träff och en som inte ska det.
+  Sökningen efter personnummer undantar 12 tecken som följer på `-` eller
+  en hexsiffra, så att id i formen från 14.11 inte träffas.
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.0) om två
+    kontrollkommandon som inte kan ge sitt utfall.)
+- D150: 2.1 har bara de tillstånd som en publik metod i 2.1 når:
+  `Subscription` i `Trial` (och härlett `Expired`), och `Invitation` som
+  ny (och utgången). `CanBook` har ingen gren för `Active`, och
+  `EnsureUsable` ingen för använd eller återkallad inbjudan; de läggs till
+  med test av uppgiften som bygger övergången (F19 respektive F21).
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.0) om tillstånd
+    som domänens API inte kan skapa, och "En gren som ingen indata når tas
+    bort".)
+- D151: K44 görs i två steg som går lokalt: QR från datorns webbläsare på
+  `localhost` skannad med test-BankID i telefonen, och autostart på datorn
+  med BankID Security Application i testläge. Autostart på mobilen flyttas
+  till Fas 6. Servern ger `autoStartToken`, och webben bygger länken efter
+  enheten (`bankid:///` på dator, `https://app.bankid.com/` på mobil). F22:s
+  villkor 3 är omskrivet i 15.15.
+  - **Bortvalt:** Vite på `0.0.0.0` och telefonen mot datorns IP
+    (kakor med `Secure` sparas inte över `http`); egen HTTPS lokalt
+    (certifikat för utveckling att installera, F7).
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.0) om K44.)
+- D152: Mutationerna av samtidighetsskyddet i 2.10 har en egen logg och
+  budget (5 × 10 × 420 s = 21 000 s < 28 800 s) och en mätning före.
+  Dödläge (`40P01`) och serialiseringsfel (`40001`) görs om, högst 3
+  försök, och ger annars 503, aldrig 500.
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.0) om
+    mutationsbudgeten, och "Har ett osäkert utfall en omförsöksväg ska den
+    ha ett tak som asserteras".)
+- D153: JWT:ns livslängd prövas med en egen `LifetimeValidator` som läser
+  `TimeProvider` (`now < exp`), så att `exp = now` ger 401 och testerna
+  följer `TestClock`. Förprov `jwt-prov` i 3.5.
+  - (påverkat av lärdom: ja, "Tidsberoende logik testas med en injicerad
+    klocka".)
+- D154: Högst ett `refresh` åt gången per flik (delat löfte), och servern
+  godtar en nyss roterad token i 30 s (`Jwt:RefreshReuseGrace`) utan att
+  återkalla familjen; först därefter räknas återanvändning som stöld.
+  - **Skäl:** `StrictMode` och två flikar gör samtidiga `refresh` med samma
+    kaka, och de ska inte logga ut användaren.
+  - **Bortvalt:** att aldrig återkalla familjen (stöld upptäcks inte); lås
+    i servern per familj (fungerar inte mellan instanser utan databaslås,
+    och löser inte två flikar).
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.0) om refresh som
+    loggar ut användaren.)
+- D155: `endUserIp` tas från `HttpContext.Connection.RemoteIpAddress`,
+  IPv4-mappade adresser skickas som IPv4, och `null` ger `127.0.0.1` med en
+  varning. `ForwardedHeaders` läggs till i Fas 6, när en omvänd proxy finns.
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.0) om `endUserIp`.)
+- D156: Webben har ingen egen tidsgräns för BankID-inloggningen (serverns
+  `LoginLifetime` avgör via 404), och Vite-proxyn tar porten ur `API_PORT`
+  med `8080` som standard, som Compose. Varje webbmodul i 3.7 har
+  gränssnitt, texter, feltabell och regel för dubbelklick i 15.13.
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.0) om webbens
+    moduler och om dubbelklick.)
+- D157: Demoföreningens bokningar åldras lokalt: seed-datan läggs in en
+  gång (D132), och efter några veckor ligger alla bokningar bakåt i tiden.
+  Lokalt återställs den med K35 följt av K15. Ingen automatisk
+  återställning byggs i Fas 2 eller Fas 3; hur en publik demo hålls
+  levande avgörs när den driftsätts (Fas 6).
+  - **Bortvalt:** att radera och lägga in demobokningarna vid varje start
+    (en demobokning som någon just gjort skulle försvinna).
+  - (påverkat av lärdom: nej)
+- D158: Inbjudningar (2.14, F21, A29): en kod med 12 tecken (60 bitar) ur
+  ett alfabet utan förväxlingsbara tecken, visad en gång och lagrad bara
+  som HMAC med samma nyckel som personnumren och prefixet `invitation:`;
+  länken bär koden efter `#`. Koden gäller 7 dygn, för en gäst högst till
+  slutet av gästens tid, och gästens tid är högst 92 dagar. Koden löses in
+  i BankID-flödet (`invitationCode` i `bankid/start`) under ett radlås på
+  inbjudan, så att den används en gång. Styrelsen bjuder in boende; boende
+  och styrelseledamöter bjuder in gäster till sin egen lägenhet; gäster
+  bjuder inte in; demoföreningen har inga inbjudningar. Inga namn från
+  BankID lagras: nya användare heter `Boende <nr>` eller `Gäst <nr>`.
+  - **Skäl:** F21 (kod eller länk som den som bjuder in delar själv) och
+    F11 (b); en kod som visas en gång och lagras som hash kan inte läsas ut
+    ur databasen; 92 dagar skiljer en gäst från en boende.
+  - **Bortvalt:** e-post eller sms (F11 (b)); koden i adressens sökväg (den
+    hamnar i loggar); en egen nyckel för koderna (en hemlighet till utan
+    vinst, prefixet skiljer användningarna); inbjudningar i demoföreningen
+    (en riktig persons personnummer skulle kopplas till demon).
+  - (påverkat av lärdom: ja, "Läs-ändra-skriv görs i ett steg", därför
+    låset på inbjudan, och LARDOMAR 2026-12-01 (P9, 2.0) om tillstånd som
+    domänens API inte kan skapa: övergångarna byggs här.)
+- D159: Tabellen "Filer per uppgift i körordningen" (14.15) är facit för
+  vilken uppgift som skapar och ändrar varje fil i Fas 2 och Fas 3, och
+  skrivs om när körordningen eller en filista ändras. `JwtIssuer` i 3.4
+  använder `Microsoft.IdentityModel.JsonWebTokens`, eftersom JwtBearer
+  kommer först i 3.5.
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.0) om filer utan
+    exakt en skapande uppgift: "skriv en tabell `fil | skapas i | ändras i`".)
