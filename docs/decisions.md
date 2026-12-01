@@ -434,6 +434,24 @@ byggd kod, git-historik eller något som redan är publicerat.
   efter inloggningen (A23), eftersom knappen kräver demo-inloggningen.
 - **Svårt att ändra i efterhand:** Nej.
 
+### A29 – Kunden och användarna: föreningen köper, boende och gäster bokar
+- **Datum:** 2026-12-01
+- **Beslut (användarens beslut):** "De ska vara att en fastighetsförening
+  köper tjänsten och de som använder de är de som bor i lägenheterna och
+  gästerna som bor där." Användaren valde:
+  - **Kunden** är bostadsrättsföreningen, som köper tjänsten genom
+    styrelsen (bekräftar A24; inga fastighetsägare eller hyresvärdar).
+  - **Användarna** är de som bor i lägenheterna och gäster som bor där.
+  - **Gäster bjuds in av lägenheten:** en boende bjuder in en gäst, till
+    exempel en andrahandshyresgäst eller en besökare, som får boka på
+    lägenhetens kvot under en tid som den boende anger. Gästen loggar in
+    med BankID. Kvoterna gäller fortfarande per lägenhet (specen avsnitt 2),
+    så gästens bokningar räknas på lägenhetens kvot.
+- **Öppet:** hur inbjudan når gästen när inga e-postmeddelanden skickas
+  (F11 (b)), samma fråga som för de boende i F21.
+- **Svårt att ändra i efterhand:** Delvis: rollen gäst och inbjudningar med
+  tidsgräns ska in i domänmodellen innan databasen byggs (2.1, 2.2).
+
 ## Frågor
 
 ### F1 – Namnet i footern
@@ -745,4 +763,5 @@ byggd kod, git-historik eller något som redan är publicerat.
   hen får företräda den (till exempel organisationsnummer och BankID), och
   hur bjuds de boende in när inga e-postmeddelanden skickas (F11 (b)): en
   kod eller länk som styrelsen delar ut, eller e-post bara för inbjudan?
+  Samma fråga gäller gästerna som en boende bjuder in (A29).
 - **Blockerar:** paketet för självregistrering.
