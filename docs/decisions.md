@@ -764,6 +764,12 @@ byggd kod, git-historik eller något som redan är publicerat.
   hur bjuds de boende in när inga e-postmeddelanden skickas (F11 (b)): en
   kod eller länk som styrelsen delar ut, eller e-post bara för inbjudan?
   Samma fråga gäller gästerna som en boende bjuder in (A29).
+- **Delvis besvarad 2026-12-01 (användarens beslut):** "Kod eller länk som
+  delas själv." Inbjudan till boende (från styrelsen) och till gäster (från
+  en boende) är en kod eller länk som Grannbo visar för den som bjuder in,
+  och som den personen delar själv, till exempel via sms eller på en lapp.
+  Grannbo skickar ingenting (F11 (b) gäller). Fortfarande öppet: hur den
+  som registrerar en förening visar att hen får företräda den.
 - **Blockerar:** paketet för självregistrering.
 
 ### F22 – "Klar när" för Fas 3
