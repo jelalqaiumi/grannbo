@@ -734,6 +734,10 @@ byggd kod, git-historik eller något som redan är publicerat.
   föreningen kan fortsätta när betalning finns (F19). När datan raderas
   avgörs senare. Fortfarande öppet: prisnivåer, priser och rabatt för
   ideella föreningar.
+- **Delvis besvarad 2026-12-01 (användarens beslut):** "Ingen rabatt, en
+  prisnivå per lägenhet." En enda prisnivå, och priset räknas per lägenhet i
+  föreningen. Ingen rabatt, inte heller för ideella föreningar. Fortfarande
+  öppet: priset per lägenhet, per månad eller per år, och om moms ingår.
 
 ### F21 – Registrering av förening och inbjudan av boende
 - **Datum:** 2026-12-01
