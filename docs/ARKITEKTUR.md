@@ -11779,7 +11779,7 @@ indata (många kombinerande tecken i ett textelement) billigt.
 | `AddImage`: url tom / för lång (2048) | `Bildens adress får inte vara tom.` / `Bildens adress får vara högst 2048 tecken.` |
 | `AddImage`: url börjar inte med `https://`, `http://` eller `/` (skiftlägeskänsligt) | `Bildens adress måste börja med https://, http:// eller /.` |
 | `AddImage`: url börjar med `https://` eller `http://`, men `Uri.TryCreate(url, UriKind.Absolute, …)` misslyckas, schemat är inte `https`/`http`, värden är tom, eller texten innehåller blanktecken, kontrolltecken eller `\` | `Bildens adress är inte en giltig webbadress.` |
-| `AddImage`: url börjar med `/` men matchar inte vitlistan `^/[A-Za-z0-9._~/-]+$`, eller innehåller `//`, eller har ett segment `..` (`/../` eller slutar med `/..`) | `En adress på den egna webbplatsen får bara innehålla a–z, A–Z, 0–9 och . _ ~ / -, utan // och ..` |
+| `AddImage`: url börjar med `/` men matchar inte vitlistan `\A/[A-Za-z0-9._~/-]+\z` (`\A` och `\z`, inte `^` och `$`, som i .NET godtar en avslutande radbrytning), eller innehåller `//`, eller har ett segment `..` (`/../` eller slutar med `/..`) | `En adress på den egna webbplatsen får bara innehålla a–z, A–Z, 0–9 och . _ ~ / -, utan // och ..` |
 | `AddImage`: alt-text tom / för lång (300) | `Bilden måste ha en alt-text.` / `Bildens alt-text får vara högst 300 tecken.` |
 | `AddImage`: `width < 1` / `height < 1` | `Bildens bredd måste vara minst 1 px.` / `Bildens höjd måste vara minst 1 px.` |
 | `AddImage`: contentType `null` eller utanför listan (skiftlägeskänsligt) | `Bildformatet stöds inte.` |
@@ -11838,8 +11838,8 @@ början); med `https://` utan värd och `https://a b/x.jpg` (texten om
 webbadress); och med `//annan.example/b.jpg`, `/` följt av `\` och
 `annan.example/b.jpg`, `/` följt av en tabb och `/annan.example/b.jpg`,
 `/` följt av en radbrytning och `/annan.example/b.jpg`,
-`/media/../x.jpg`, `/media/..`, `/media/a b.jpg` och `/media/å.jpg`
-(texten om egna webbplatsen). Tabb och radbrytning skrivs med escape i
+`/media/../x.jpg`, `/media/..`, `/media/a b.jpg`, `/media/å.jpg` och
+`/media/a.jpg` följt av en radbrytning (texten om egna webbplatsen). Tabb och radbrytning skrivs med escape i
 testkoden (D160, LARDOMAR P9, 2.1, omgranskning).
 `IsGuestActiveOn` prövas med gästens tid 2026-12-10–2026-12-12:
 2026-12-09 `false`, 2026-12-10 `true`, 2026-12-12 `true`, 2026-12-13
@@ -12060,7 +12060,7 @@ Testfall, alla som literaler i testfilen; `MonthName` och `WeekdayName` i
 datorns zon (granskarens körning, LARDOMAR P9, 2.1). `TestClock` med
 `LocalTimeZone = Utc` hjälper bara mot kod som läser `TimeProvider`. Därför
 gäller en textspärr redan i 2.1, K49 (14.12). Den bygger på den här
-uppräkningen av alla API:er i .NET som läser datorns zon eller klocka
+uppräkningen av dessa API:er i .NET som läser datorns zon eller klocka
 (D161), och ingen fil i `api/src/Grannbo.Domain` får använda någon av dem:
 `ToLocalTime`, `ToUniversalTime`, `LocalDateTime` (på `DateTimeOffset`),
 `DateTime.Now`, `DateTime.UtcNow`, `DateTime.Today`, `DateTimeOffset.Now`,
@@ -13149,7 +13149,20 @@ följt av ett ensamt `Now` eller `Today`; ett alias som
 `using DT = System.DateTime;` följt av `DT.Now`; och en hjälpare utanför
 Domain som Domain anropar (Domain refererar inget projekt, 5.2). De tre
 första formerna används inte i specen, och granskningen läser varje
-`using` i Domain.
+`using` i Domain. Spärren fångar inte heller API:er som tyst använder
+datorns zon för en tid utan offset; de fälls i stället av testfallen i
+14.4:
+- konstruktorn `DateTimeOffset(DateTime)` med `Kind = Unspecified` eller
+  `Local` (ger datorns offset): en `TryToUtc` som bygger på den fälls av
+  gapet (`TryToUtc(2026-03-29, 02:30)` ska ge `false`) och av den tvetydiga
+  timmen (`TryToUtc(2026-10-25, 02:30)` ska ge `2026-10-25T00:30:00Z`);
+- `DateTimeOffset.Parse` och `DateTime.Parse` på en text utan offset (ger
+  datorns offset respektive `Kind = Local`): fälls av samma två testfall,
+  och av `ToUtcLenient(2026-03-29, 02:30)` = `2026-03-29T01:00:00Z`;
+- `TimeZoneInfo.ConvertTimeToUtc` med ett argument (använder datorns
+  zon): fångas av den andra sökningen i K49 (`Convert…` utanför
+  `StockholmTime.cs`), och i `StockholmTime.cs` av gapet och den tvetydiga
+  timmen ovan.
 
 K39 och K40 körs efter K15 (seed-data och demo-inloggning på; 3.6 finns
 då, A23). `\|` i tabellen är `|` i kommandot. Ger K40 fel
@@ -17604,7 +17617,7 @@ filen. Varje kommando i filen ska ha körts (K-id i avsnitt 12).
   går att pröva och inget blir `TypeInitializationException`. Mot datorns
   tidszon skyddar en textspärr i 2.1 (K49), eftersom beteendetest inte
   fäller en implementation som läser datorns zon på en svensk dator.
-  **Tillägg efter omgranskningen:** K49 bygger på en uppräkning av alla
+  **Tillägg efter omgranskningen:** K49 bygger på en uppräkning av de
   API:er som läser datorns zon eller klocka (14.4), med `\b` och `\s*` i
   stället för `\(`, och förprovet har en rad per API och en med blanktecken
   före parentesen.
