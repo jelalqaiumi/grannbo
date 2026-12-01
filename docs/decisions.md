@@ -452,6 +452,19 @@ byggd kod, git-historik eller något som redan är publicerat.
 - **Svårt att ändra i efterhand:** Delvis: rollen gäst och inbjudningar med
   tidsgräns ska in i domänmodellen innan databasen byggs (2.1, 2.2).
 
+### A30 – Specen granskas per uppgift i Fas 2 och Fas 3
+- **Datum:** 2026-12-01
+- **Beslut (användarens beslut):** Efter att arkitekturen för Fas 2 och
+  Fas 3 (uppgift 2.0) gått tillbaka två gånger, mest för detaljer i BankID
+  och gästinbjudan, valde användaren "Granska per uppgift". Arkitekten
+  rättar först det som gäller nästa uppgift, granskaren godkänner specen
+  för den uppgiften, och byggaren börjar. Övriga anmärkningar rättas och
+  granskas före respektive uppgift, och ingen uppgift byggs innan dess
+  spec är godkänd.
+- **Ersätter:** kravet att hela 2.0 är godkänd innan 2.1 startar (plan.md,
+  rad 2.0).
+- **Svårt att ändra i efterhand:** Nej.
+
 ## Frågor
 
 ### F1 – Namnet i footern
