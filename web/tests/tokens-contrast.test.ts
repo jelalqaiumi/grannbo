@@ -191,6 +191,13 @@ const NON_TEXT_PAIRS: Pair[] = [
     backgroundOverWhite: true,
     limit: 3,
   },
+  {
+    id: 'N6',
+    foreground: 'white',
+    background: 'overlay',
+    backgroundOverWhite: true,
+    limit: 3,
+  },
 ];
 
 const FAILING_PAIRS: Pair[] = [

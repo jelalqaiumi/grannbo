@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type JSX } from 'react';
 import { PauseIcon } from '../../../components/icons/PauseIcon';
 import { PlayIcon } from '../../../components/icons/PlayIcon';
 import { LoginButton } from '../../../components/layout/LoginButton';
-import { Button, ButtonLink } from '../../../components/ui';
+import { ButtonLink } from '../../../components/ui';
 import { HERO } from '../content';
 import { useHeroMediaMode } from '../heroMedia';
 
@@ -17,7 +17,8 @@ const HERO_TITLE =
   'max-w-3xl font-heading text-4xl font-semibold text-white md:text-6xl';
 const HERO_LEAD = 'mt-6 max-w-2xl text-lg text-white md:text-xl';
 const HERO_ACTIONS = 'mt-10 flex flex-wrap gap-4';
-const HERO_PAUSE = 'absolute right-4 bottom-4 md:right-8 md:bottom-8';
+const HERO_PAUSE =
+  'absolute right-4 bottom-4 inline-flex size-9 items-center justify-center rounded-full bg-overlay text-white outline-white hover:bg-primary-900 focus-visible:bg-primary-900 focus-visible:outline-2 focus-visible:outline-offset-2 md:right-8 md:bottom-8';
 
 function HeroVideo(): JSX.Element {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -57,15 +58,14 @@ function HeroVideo(): JSX.Element {
         <source src="/media/hero-drone.webm" type="video/webm" />
         <source src="/media/hero-drone.mp4" type="video/mp4" />
       </video>
-      <Button
-        variant="inverse"
-        size="sm"
+      <button
+        type="button"
         className={HERO_PAUSE}
-        icon={paused ? <PlayIcon /> : <PauseIcon />}
+        aria-label={paused ? HERO.playLabel : HERO.pauseLabel}
         onClick={togglePlayback}
       >
-        {paused ? HERO.playLabel : HERO.pauseLabel}
-      </Button>
+        {paused ? <PlayIcon /> : <PauseIcon />}
+      </button>
     </>
   );
 }

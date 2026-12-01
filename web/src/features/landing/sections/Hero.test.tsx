@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import {
   afterEach,
@@ -56,15 +57,22 @@ const INVERSE = [
   'not-disabled:hover:text-primary-900',
 ];
 const INVERSE_LG = [...BUTTON_BASE, ...INVERSE, 'h-12', 'px-6', 'text-lg'];
-const INVERSE_SM_PAUSE = [
-  ...BUTTON_BASE,
-  ...INVERSE,
-  'h-9',
-  'px-3',
-  'text-sm',
+const PAUSE = [
   'absolute',
   'right-4',
   'bottom-4',
+  'inline-flex',
+  'size-9',
+  'items-center',
+  'justify-center',
+  'rounded-full',
+  'bg-overlay',
+  'text-white',
+  'outline-white',
+  'hover:bg-primary-900',
+  'focus-visible:bg-primary-900',
+  'focus-visible:outline-2',
+  'focus-visible:outline-offset-2',
   'md:right-8',
   'md:bottom-8',
 ];
@@ -481,6 +489,45 @@ describe('Hero', () => {
 
   it('pausknappen har sina klasser', () => {
     renderHero();
-    expect(classSet(pauseButton())).toEqual(sorted(INVERSE_SM_PAUSE));
+    expect(classSet(pauseButton())).toEqual(sorted(PAUSE));
+  });
+
+  it('pausknappen har bara ikonen och namnet i aria-label', () => {
+    renderHero();
+    const button = pauseButton();
+    expect(button).toHaveAttribute('type', 'button');
+    expect(button).toHaveAttribute('aria-label', 'Spela upp bakgrundsvideon');
+    expect(button.textContent).toBe('');
+    expect(Array.from(button.children, (child) => child.tagName)).toEqual([
+      'svg',
+    ]);
+  });
+
+  it('Tab går genom heron: pausknappen, Logga in, Se hur det fungerar', async () => {
+    const user = userEvent.setup();
+    renderHero();
+    const order = [
+      () => pauseButton(),
+      () => screen.getByRole('button', { name: 'Logga in' }),
+      () => screen.getByRole('link', { name: 'Se hur det fungerar' }),
+    ];
+    for (const expected of order) {
+      await user.tab();
+      expect(document.activeElement).toBe(expected());
+    }
+  });
+
+  it('Tab i läge poster går till Logga in och sedan Se hur det fungerar', async () => {
+    stubMatchMedia(true);
+    const user = userEvent.setup();
+    renderHero();
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Logga in' }),
+    );
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole('link', { name: 'Se hur det fungerar' }),
+    );
   });
 });
