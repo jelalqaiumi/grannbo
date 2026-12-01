@@ -49,7 +49,7 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
   2.8 och 2.9, som använder inloggningen från 3.4 och 3.5) står det
   uttryckligen. Posten från 2026-12-01 (P9, 2.0) kräver dessutom en tabell
   `fil | skapas i | ändras i` efter varje ändring av körordningen; den
-  står i 14.1 och 15.1 ("Filer som Fas 3 ändrar").
+  står i 14.15 ("Filer per uppgift i körordningen") i docs/ARKITEKTUR.md.
 - **"Varje förutsättning som kräver att något installeras eller att användaren
   gör något skrivs som en F-fråga ... och planen anger vad som händer med
   paketordningen."** och **"Varje F-fråga som kräver användarens handling
@@ -266,7 +266,7 @@ Faserna står i den ordning de körs (A21, A23).
       rollen gäst (A29). Demoföreningen Brf Solgläntan följer F14, F16 och
       F17 och spärras aldrig. 2.0 skickades tillbaka av granskaren
       2026-12-01 (LARDOMAR, "(P9, 2.0)"), och arkitekten har rättat punkt
-      1–14 (D147–D157); omgranskningen återstår.
+      1–16 (D147–D159). Omgranskningen skickade tillbaka 2.0; enligt A30 granskas specen per uppgift, och arkitekten har rättat det som gäller 2.1 och de gemensamma tabellerna. Resten står i avsnitt 13, "Kvar före uppgift X".
 - [ ] **Fas 3 – Inloggning med BankID mot testmiljön (3.1–3.8).**
       Personnumren, BankID-klienten med mTLS, QR-koden, inloggningsflödet,
       sessionen med JWT, demo-inloggningen "Testa som boende" och "Testa
@@ -408,7 +408,7 @@ och F11, besvarad med (b). Samma dag ändrade A22 domänen till flera
 föreningar, A23 ordningen och A24–A29 produkten (självregistrering,
 abonnemang med provperiod, direkt demo, gäster). Arkitekten skrev om
 avsnitt 14 efter besluten, skrev avsnitt 15 för Fas 3 och rättade
-granskarens fynd i 2.0 (D147–D157). Raderna 2.1–2.11 och 3.1–3.7 nedan
+granskarens fynd i 2.0 (D147–D159). Raderna 2.1–2.11 och 3.1–3.7 nedan
 följer raderna med samma nummer i avsnitt 11, med samma innehåll och
 D-id. Tabellen står i körordning (A23). Arkitekten bestämmer tekniken:
 endpoints, tabeller, bibliotek, felkoder, svarsformat och sessionen (JWT
@@ -485,7 +485,7 @@ hemliga nycklarna skapas med K45 och skrivs in i `.env` av byggaren
 | # | Klar | Uppgift | Agent | Klar när |
 |---|------|---------|-------|----------|
 | **P9** | | **Arkitektur för Fas 2 och Fas 3** | | |
-| 2.0 | [ ] | `docs/ARKITEKTUR.md` för Fas 2 och Fas 3. Avsnitt 14 skrevs först (D121–D132) och skrevs sedan om efter A22–A29: flera föreningar, abonnemang och provperiod (D140), registrering och inbjudan (D139), gäst (D146), personnummer (D136, D141), svaren på F14, F16 och F17 och den nya ordningen (D134), och identiteten från inloggningen i stället för ett huvud (D137). Avsnitt 15 för Fas 3 skrevs (D137–D145). Granskaren skickade tillbaka 2.0 2026-12-01 med fynden i LARDOMAR ("(P9, 2.0)"), och arkitekten rättade punkt 1–14 (D147–D157). Arkitekten lade sedan till raden 3.8 med K42 och K44 flyttade från 3.2 och 3.7, och raden 2.14 (inbjudningar, F21, avsnitt 14.14). | Arkitekt | Varje fynd i LARDOMAR "(P9, 2.0)" är rättat eller avfärdat med skäl i beslutsloggen. Varje uppgift 2.1–2.11, 2.14 och 3.1–3.8 har krav i avsnitt 11 med numrerade villkor, och tabellen över filer i 14.1 och 15.1 ("Filer som Fas 3 ändrar") ger varje fil exakt en skapande uppgift. Varje modul som returnerar fel har en feltabell med svensk text per rad, och varje endpoint en tabell över alla statuskoder. Granskarens skriftliga besked finns innan 2.1 startar. Commit gjord. |
+| 2.0 | [ ] | `docs/ARKITEKTUR.md` för Fas 2 och Fas 3. Avsnitt 14 skrevs först (D121–D132) och skrevs sedan om efter A22–A29: flera föreningar, abonnemang och provperiod (D140), registrering och inbjudan (D139), gäst (D146), personnummer (D136, D141), svaren på F14, F16 och F17 och den nya ordningen (D134), och identiteten från inloggningen i stället för ett huvud (D137). Avsnitt 15 för Fas 3 skrevs (D137–D145). Granskaren skickade tillbaka 2.0 2026-12-01 med fynden i LARDOMAR ("(P9, 2.0)"), och arkitekten rättade punkt 1–16 (D147–D159). Omgranskningen gav tillbaka 2.0 (LARDOMAR "(P9, 2.0, omgranskning)"). Enligt A30 granskas specen per uppgift: arkitekten rättade det som gäller 2.1 och de gemensamma tabellerna (14.15, 15.10, 3.3), och det som gäller 2.3, 2.7, 3.2, 3.7 och 2.14 står i avsnitt 13, "Kvar före uppgift X", och rättas före respektive uppgift. Arkitekten lade sedan till raden 3.8 med K42 och K44 flyttade från 3.2 och 3.7, och raden 2.14 (inbjudningar, F21, avsnitt 14.14). | Arkitekt | Varje fynd i LARDOMAR "(P9, 2.0)" och "(P9, 2.0, omgranskning)" som gäller 2.1 och de gemensamma tabellerna är rättat, och övriga står i avsnitt 13, "Kvar före uppgift X" (A30). Varje uppgift 2.1–2.11, 2.14 och 3.1–3.8 har krav i avsnitt 11 med numrerade villkor, och tabellen över filer i 14.15 ger varje fil exakt en skapande uppgift. Varje modul som returnerar fel har en feltabell med svensk text per rad, och varje endpoint en tabell över alla statuskoder. Granskarens skriftliga besked finns innan 2.1 startar. Commit gjord. |
 | **P10** | | **Domän och databas** | | |
 | 2.1 | [ ] | Domänmodellen enligt avsnitt 14.1, 14.2, `StockholmTime` i 14.4 och `TestClock` i 14.10, med föreningen som gräns för all data, abonnemanget med provperioden och spärren (`Subscription`, `AssociationAccess`), inbjudningarna och gästen. Bara de tillstånd som domänens metoder når i 2.1 prövas; övergångarna till `Active`, använd och återkallad inbjudan kommer med betalningen respektive inbjudningarna (D121, D122, D133, D134, D139, D140, D146, D150). Körs först i Fas 2 (A23). Allt enligt avsnitt 11 rad 2.1. | Byggare | Villkoren (1)–(7) i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.1 är uppfyllda (D121, D122, D133, D134, D139, D140, D146, D150). Commit gjord. |
 | 2.2 | [ ] | Databasen enligt avsnitt 14.3, 14.9 och 14.10, med `InitialCreate`, föreningsgränsen i databasen (sammansatta främmande nycklar), tabellerna `Subscriptions` och `Invitations`, spärrarna mot dubbelbokning och överlappning, testcontainern och testdata med två föreningar, och K32–K37 (D121, D124, D125, D128, D129, D133, D139, D146). Allt enligt avsnitt 11 rad 2.2. | Byggare | Villkoren (1)–(11) i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.2 är uppfyllda (D121, D124, D125, D128, D129, D133, D139, D146). Commit gjord. |
@@ -493,7 +493,7 @@ hemliga nycklarna skapas med K45 och skrivs in i `.env` av byggaren
 | 2.7 | [ ] | Seed-data för demoföreningen Brf Solgläntan enligt avsnitt 14.11, med standardreglerna som JSON-text och utan personnummer, kontrollerat med K47 och dess förprov (D128, D132, D134, D136, D140, D149). Körs direkt efter 2.2 (A23) och använder inget från 2.3–2.6; provet att seed-datan följer reglerna görs i 2.6. Allt enligt avsnitt 11 rad 2.7. | Byggare | Villkoren (1)–(6) i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.7 är uppfyllda (D128, D132, D134, D136, D140, D149). Commit gjord. |
 | **—** | | **Här görs Fas 3 (A23).** | | |
 | **P12** | | **Personnummer, BankID-klienten och QR** | | |
-| 3.1 | [ ] | Personnummer enligt avsnitt 15.3 och 15.4: värdetypen, hashen, `DemoIdentityLinker`, som kopplar demoanvändarna till personnummer ur `.env` utanför git, och inställningarna i 15.10, med K41. 3.1 äger ändringarna av `docker-compose.yml` ("Compose från 3.1" i 15.10, så att API:t startar utan certifikat), `.env.example`, `.gitignore` (`secrets/`), `Program.cs` (`catch (AuthConfigurationException …)`) och `GrannboApiFactory.cs` (`HashKey`), enligt "Filer som Fas 3 ändrar" i 15.1. Hashnyckeln skapas med K45 och skrivs in i `.env` av byggaren (D136, D141, D142, D147, D148). Körs efter 2.7 (A23). Allt enligt avsnitt 11 rad 3.1. | Byggare | Villkoren (1)–(9) i `docs/ARKITEKTUR.md` avsnitt 11 rad 3.1 är uppfyllda (D136, D141, D142, D147, D148), bland dem att K14–K17 ger EXIT=0 utan certifikat. Commit gjord. |
+| 3.1 | [ ] | Personnummer enligt avsnitt 15.3 och 15.4: värdetypen, hashen, `DemoIdentityLinker`, som kopplar demoanvändarna till personnummer ur `.env` utanför git, och inställningarna i 15.10, med K41. 3.1 äger ändringarna av `docker-compose.yml` ("Compose från 3.1" i 15.10, så att API:t startar utan certifikat), `.env.example`, `.gitignore` (`secrets/`), `Program.cs` (`catch (AuthConfigurationException …)`) och `GrannboApiFactory.cs` (`HashKey`), enligt 14.15. Hashnyckeln skapas med K45 och skrivs in i `.env` av byggaren (D136, D141, D142, D147, D148). Körs efter 2.7 (A23). Allt enligt avsnitt 11 rad 3.1. | Byggare | Villkoren (1)–(9) i `docs/ARKITEKTUR.md` avsnitt 11 rad 3.1 är uppfyllda (D136, D141, D142, D147, D148), bland dem att K14–K17 ger EXIT=0 utan certifikat. Commit gjord. |
 | 3.2 | [ ] | BankID-klienten enligt avsnitt 15.2 och 15.5: RP API v6 mot testmiljön med mTLS från backend, certifikat, lösenord och adress ur konfigurationen (15.10), och `FakeBankIdClient` för testerna. Med `GRANNBO_BANKID_ENABLED` osatt startar API:t utan certifikat, och med `true` utan certifikat avslutas det med texten i 15.10 (D142, D145, D148). Listan `AVVIKELSER:` mot BankID:s dokumentation lämnas till arkitekten innan koden skrivs. K42 mot testmiljön görs i 3.8. Allt enligt avsnitt 11 rad 3.2. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 3.2 är uppfyllda (D142, D145, D148), utom villkor (6) om K42, som flyttas till 3.8: alla tester mot den mockade klienten och mTLS-testet är gröna. Commit gjord. |
 | 3.3 | [ ] | Den animerade QR-koden enligt avsnitt 15.6, `BankIdQrCode` (D145). Allt enligt avsnitt 11 rad 3.3. | Byggare | Villkoren (1)–(4) i `docs/ARKITEKTUR.md` avsnitt 11 rad 3.3 är uppfyllda (D145). Commit gjord. |
 | **P13** | | **Inloggningsflödet, sessionen och demo-inloggningen** | | |
@@ -504,7 +504,7 @@ hemliga nycklarna skapas med K45 och skrivs in i `.env` av byggaren
 | 3.7 | [ ] | Webben enligt avsnitt 15.13 och `docs/bankid.md` enligt 15.14: sidorna `/logga-in` och `/inloggad`, `BankIdQr`, `authSession` med högst ett `refresh` i taget, `bankIdLinks`, `authTexts` och `api.ts` med gränssnitten, texterna och feltabellen i 15.13, `server.proxy` i `vite.config.ts`, demo-knapparna "Testa som boende" och "Testa som styrelse" (A23), exakt ett anrop vid dubbelklick på varje knapp, "Logga in" i heron och sidhuvudet som länk till `/logga-in` (A17), och `docs/bankid.md` om test-BankID, lokal körning och skarp drift (D145, D151, D154, D156). K44 görs i 3.8. Allt enligt avsnitt 11 rad 3.7. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 3.7 är uppfyllda (D145, D151, D154, D156), utom villkor (4) om K44 och villkor (6) om att Fas 3 är klar, som flyttas till 3.8: alla tester för webben är gröna, och K8–K11 och K29 ger EXIT=0. Commit gjord. |
 | **—** | | **Stopp för användaren (A23): sammanfattning med testresultaten för 3.1–3.7. Användaren godkänner innan 2.3 startar, och avgör om Fas 2, andra delen, får starta medan 3.8 väntar på F25.** | | |
 | **P15** | | **Proven mot BankID:s testmiljö (väntar på F25)** | | |
-| 3.8 | [ ] | K42 (BankID-klienten mot testmiljön med användarens testcertifikat och mTLS) och K44 i två steg enligt avsnitt 15.12, "K44, stegen", och villkoren i 15.15 (D145, D148, D151): inloggning med QR-kod och BankID-appen på telefonen, och autostart på datorn med BankID Security Application, båda med användarens eget test-BankID och bekräftade av användaren. Autostart på mobilen provas i Fas 6. Görs när användaren har gjort det som F25 kräver. Är ingen grind för P16–P20. Rad 3.8 läggs till i avsnitt 11 av arkitekten. Väntar på F25. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 3.8 är uppfyllda (D145, D148, D151): K42 har gett `Passed: 1`, användaren har bekräftat båda stegen i K44, och villkoren för att Fas 3 är klar (F22, 15.15) är uppfyllda, med sammanfattningen och testresultaten lämnade till användaren. Commit gjord. |
+| 3.8 | [ ] | K42 (BankID-klienten mot testmiljön med användarens testcertifikat och mTLS) och K44 i två steg enligt avsnitt 15.12, "K44, stegen", och villkoren i 15.15 (D145, D148, D151): inloggning med QR-kod och BankID-appen på telefonen, och autostart på datorn med BankID Security Application, båda med användarens eget test-BankID och bekräftade av användaren. Autostart på mobilen provas i Fas 6. Görs när användaren har gjort det som F25 kräver. Är ingen grind för P16–P20. Väntar på F25. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 3.8 är uppfyllda (D145, D148, D151): K42 har gett `Passed: 1`, användaren har bekräftat båda stegen i K44, och villkoren för att Fas 3 är klar (F22, 15.15) är uppfyllda, med sammanfattningen och testresultaten lämnade till användaren. Commit gjord. |
 | **P16** | | **Regelmotorn** | | |
 | 2.3 | [ ] | Regelmotorns ram enligt avsnitt 14.4 och 14.5 (`SwedishDates`, motorn, `IBookingRule` tecken för tecken), med den inbyggda kontrollen `GuestPeriod` för gästens tid, och K46 med förprovet `k46-prov` mot den riktiga klockan och kulturen i `api/src` (D123, D128, D134, D146, D149). Körs efter Fas 3 (A23). Allt enligt avsnitt 11 rad 2.3. | Byggare | Villkoren (1)–(6) i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.3 är uppfyllda (D123, D128, D134, D146, D149). Commit gjord. |
 | 2.4 | [ ] | Reglerna `FixedTimeSlots` och `WeeklyBookingWindow` och `ResourceRuleSet` enligt avsnitt 14.6 (D123, D128). Allt enligt avsnitt 11 rad 2.4. | Byggare | Villkoren (1)–(5) i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.4 är uppfyllda (D123, D128). Commit gjord. |
@@ -527,8 +527,7 @@ Enligt posten om förkrav, i körordning: varje uppgift och det den
 använder, med den uppgift som skapar det, efter kolumnen "Använder" i
 avsnitt 11. Allt skapas av en uppgift som körs tidigare. Där den
 uppgiften har ett högre nummer står det. Tabellen `fil | skapas i | ändras
-i` som posten från 2026-12-01 (P9, 2.0) kräver står i 14.1 och 15.1
-("Filer som Fas 3 ändrar").
+i` som posten från 2026-12-01 (P9, 2.0) kräver står i 14.15 i docs/ARKITEKTUR.md.
 
 - 2.0: specen, `docs/decisions.md` (A22–A29, F14, F16, F17, F19–F23 och
   F25) och `docs/ARKITEKTUR.md` från Fas 1.
@@ -703,8 +702,8 @@ F22, som också besvarar F3 för Fas 3 (`docs/ARKITEKTUR.md` 15.15):
 - **Planen och avsnitt 11 glider isär igen.** Det inträffade 2026-12-01:
   arkitekten skrev om avsnitt 14 och skrev avsnitt 15 samtidigt som planen
   skrevs om, och granskaren skickade tillbaka 2.0 med fynd om filer utan
-  skapande uppgift och om grinden för K42. Arkitekten rättade punkt 1–14
-  (D147–D157) och lade till raderna 2.14 och 3.8 (D158, D159), och planens
+  skapande uppgift och om grinden för K42. Arkitekten rättade punkt 1–16
+  (D147–D159), varav raderna 2.14 och 3.8 (D158, D159), och planens
   D-id följde med. Vi märker en ny skillnad på
   `node .scratch/d-id-jamforelse.mjs <nr>` för varje rad, som ska ge
   EXIT=0 innan uppgiften lämnas till granskaren, och planens rader skrivs
