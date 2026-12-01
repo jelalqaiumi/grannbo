@@ -699,6 +699,9 @@ byggd kod, git-historik eller något som redan är publicerat.
   som kräver ett avtal och ett företag; (c) bestäms senare, och
   provperioden byggs först.
 - **Blockerar:** paketen för abonnemang och betalning.
+- **Besvarad 2026-12-01 (användarens beslut):** (c) Betalningen bestäms
+  senare. Provperioden byggs först, utan betalning. Domänmodellen ska klara
+  att betalning läggs till senare utan ny grundstruktur.
 
 ### F20 – Priser, nivåer och provperiod
 - **Datum:** 2026-12-01
