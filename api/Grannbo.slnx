@@ -7,5 +7,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Grannbo.Api.Tests/Grannbo.Api.Tests.csproj" />
+    <Project Path="tests/Grannbo.UnitTests/Grannbo.UnitTests.csproj" />
   </Folder>
 </Solution>
