@@ -1,8 +1,9 @@
 # Arkitektur
 
-Gäller **Fas 1 - Grund + landningssida**. Källa: `PROMPT-grannbo.md` (specen),
-`docs/plan.md` (uppgifterna 1.1-1.24 och 1.5b) och `docs/decisions.md` (A1–A13 och F1–F8).
-Faserna 2-6 får egna avsnitt först när de planeras.
+Gäller **Fas 1 - Grund + landningssida** och, i avsnitt 14, **Fas 2 - Backend
++ databas** (D121). Källa: `PROMPT-grannbo.md` (specen), `docs/plan.md`
+(uppgifterna 1.1-1.24, 1.5b, 1.18b, 1.18c och 2.0-2.11) och `docs/decisions.md`
+(A1–A21 och F1–F13; F14–F18 är ställda och förs in där, avsnitt 13). Faserna 3, 4 och 6 får egna avsnitt först när de planeras.
 
 ## 0. Läsanvisning och spelregler för byggaren
 
@@ -44,17 +45,17 @@ Faserna 2-6 får egna avsnitt först när de planeras.
 │  ├─ .dockerignore
 │  ├─ Dockerfile               Bygger och kör Grannbo.Api (bygg-kontext: api/)
 │  ├─ src/
-│  │  ├─ Grannbo.Domain/            Domänmodell. Inga referenser. Inga källfiler i Fas 1
-│  │  ├─ Grannbo.Application/       Användningsfall. Refererar Domain. Inga källfiler i Fas 1
-│  │  ├─ Grannbo.Infrastructure/    EF Core, Npgsql m.m. från Fas 2. Refererar Application. Inga källfiler i Fas 1
+│  │  ├─ Grannbo.Domain/            Domänmodell. Inga referenser. Inga källfiler i Fas 1; filerna i Fas 2 står i 14.1
+│  │  ├─ Grannbo.Application/       Användningsfall. Refererar Domain. Inga källfiler i Fas 1; filerna i Fas 2 står i 14.1
+│  │  ├─ Grannbo.Infrastructure/    EF Core och Npgsql från Fas 2. Refererar Application. Inga källfiler i Fas 1; filerna i Fas 2 står i 14.1
 │  │  └─ Grannbo.Api/               Webbvärd och kompositionsrot. Refererar Application och Infrastructure
 │  │     ├─ Program.cs
 │  │     ├─ ProblemTexts.cs     Svenska titlar för 404 och 500 (5.2)
 │  │     ├─ appsettings.json
 │  │     ├─ appsettings.Development.json
 │  │     └─ Properties/launchSettings.json
-│  └─ tests/
-│     └─ Grannbo.Api.Tests/         xUnit: hälsa, ProblemDetails, projektreferenser
+│  └─ tests/                   Fas 2 lägger till Shared/ och Grannbo.UnitTests/ (14.1)
+│     └─ Grannbo.Api.Tests/         xUnit: hälsa, ProblemDetails, projektreferenser; i Fas 2 också databas- och endpoint-test (14.1)
 │        ├─ GrannboApiFactory.cs
 │        ├─ HealthEndpointTests.cs
 │        ├─ ProblemDetailsTests.cs
@@ -190,8 +191,8 @@ Regler för strukturen:
 | Central paketversionshantering (`Directory.Packages.props`) + `RestorePackagesWithLockFile=true` | En plats för alla NuGet-versioner. `packages.lock.json` per projekt låser exakta versioner; CI kör `--locked-mode`. | Versioner per csproj. |
 | `Serilog.AspNetCore` (enda loggpaketet) | Specen kräver Serilog. Paketet innehåller konsol-sink, konfigurationsläsning och request-loggning. | Fler sinks (Seq, fil): inget krav i Fas 1. |
 | Inbyggt `AddProblemDetails` (med `CustomizeProblemDetails`, 5.2) + `UseExceptionHandler` + `UseStatusCodePages` | Specen kräver ProblemDetails. Finns i ramverket, inget paket. | Hellang.Middleware.ProblemDetails. |
-| Inbyggda hälsokontroller (`AddHealthChecks`, `MapHealthChecks`) | Finns i ASP.NET Core. Fas 1 har ingen databaskoppling, så bara liveness. | AspNetCore.HealthChecks.NpgSql: läggs till i Fas 2 när API:t pratar med databasen. |
-| Tester: `xunit.v3.mtp-off`, `xunit.runner.visualstudio`, `Microsoft.NET.Test.Sdk`, `Microsoft.AspNetCore.Mvc.Testing` | Specen kräver xUnit. `xunit.v3.mtp-off` är senaste xUnit v3 utan Microsoft.Testing.Platform v2, så att `dotnet test` (K6) körs i VSTest-läge (D37). `WebApplicationFactory` testar API:t i minnet utan nätverk eller databas. | `xunit.v3` (drar in MTP v2, och `dotnet test` vägrar köra, D37). `xunit.v3` 3.2.2 (äldre major). `global.json` med `test.runner` = `Microsoft.Testing.Platform` (oprovad). Testcontainers i Fas 1: ingen databas används ännu. Kommer i Fas 2. |
+| Inbyggda hälsokontroller (`AddHealthChecks`, `MapHealthChecks`) | Finns i ASP.NET Core. Bara liveness, också i Fas 2: migrationen körs innan Kestrel startar (14.3), så `/health` svarar först när databasen har nåtts. | AspNetCore.HealthChecks.NpgSql: valdes bort också i Fas 2 (D129), ett paket till utan krav i planen. |
+| Tester: `xunit.v3.mtp-off`, `xunit.runner.visualstudio`, `Microsoft.NET.Test.Sdk`, `Microsoft.AspNetCore.Mvc.Testing` | Specen kräver xUnit. `xunit.v3.mtp-off` är senaste xUnit v3 utan Microsoft.Testing.Platform v2, så att `dotnet test` (K6) körs i VSTest-läge (D37). `WebApplicationFactory` testar API:t i minnet utan nätverk eller databas. | `xunit.v3` (drar in MTP v2, och `dotnet test` vägrar köra, D37). `xunit.v3` 3.2.2 (äldre major). `global.json` med `test.runner` = `Microsoft.Testing.Platform` (oprovad). Testcontainers i Fas 1: ingen databas användes; läggs till i Fas 2 (raden `Testcontainers.PostgreSql` nedan, D128). |
 | Kodstil api: `dotnet format` + `TreatWarningsAsErrors=true`, regler i `api/.editorconfig` (5.2) | Ingår i SDK:n. `.editorconfig` sätter LF, så att `dotnet format` och `.gitattributes` kräver samma radslut (D38). | StyleCop, andra analyspaket. |
 | Docker-avbildningar `mcr.microsoft.com/dotnet/sdk:10.0`, `mcr.microsoft.com/dotnet/aspnet:10.0`, `postgres:17-alpine` | Officiella avbildningar. Postgres 17 har den välkända datakatalogen `/var/lib/postgresql/data`; 18 ändrade volymsökvägen. | `postgres:18`, `latest`-taggar. |
 | Node 24 (`web/.nvmrc` = `24`), npm 11, `package-lock.json` | Verifierat lokalt (v24.19.0, npm 11.17.0). Lockfilen låser alla exakta versioner; CI kör `npm ci`. | yarn, pnpm. |
@@ -209,6 +210,14 @@ Regler för strukturen:
 | Typsnitt: Fraunces (rubriker) via `@fontsource-variable/fraunces` och Inter (brödtext) via `@fontsource-variable/inter` (F5) | A2: självhostat, inget hämtas från tredje part. Båda är OFL, som uttryckligen tillåter spridning. Fontsource-paketen buntas av Vite och serveras från samma origin. | Google Fonts-CDN. Typsnitt som inte är OFL (F5). |
 | Ikoner: egenritade SVG-komponenter | Ikonerna som behövs är enkla (uppräknade i avsnitt 1 under `components/icons/`). Inget beroende, ingen licensfråga. | lucide-react m.fl. |
 | `cn()` i `src/lib/cn.ts` | En rad, ersätter `clsx`. | clsx, tailwind-merge. |
+| **Fas 2:** `Npgsql.EntityFrameworkCore.PostgreSQL` (senaste stabila 10.x) i Infrastructure (2.2) | Specen: PostgreSQL via EF Core med migrationer och Npgsql. Drar in EF Core. | Dapper eller ren ADO.NET (inga migrationer); `EFCore.NamingConventions` (ett paket till bara för snake_case, D124). |
+| **Fas 2:** `Microsoft.EntityFrameworkCore.Design` (`PrivateAssets="all"`, samma version som EF Core) i Infrastructure och `dotnet-ef` som lokalt verktyg i `api/.config/dotnet-tools.json` (2.2) | Krävs för att skapa migrationen (K33) och kontrollera att modellen och migrationen stämmer (K34). Lokalt verktyg: versionen låses i repot och inget installeras globalt (F7). | Handskrivna migrationer utan snapshot (nästa migration kan då inte genereras); globalt `dotnet-ef`. |
+| **Fas 2:** PostgreSQL-tillägget `btree_gist` (ingår i `postgres:17-alpine`) | Uteslutningsvillkoret mot överlappande pass med olika start (14.3, D124) kräver `=` på `uuid` i ett gist-index. Inget paket. | Bara det unika indexet (släpper igenom festlokalens heldag + kväll); serialiserbara transaktioner (svagare, kräver omförsök). |
+| **Fas 2:** `FrameworkReference Microsoft.AspNetCore.App` i Infrastructure (2.2) | `IConfiguration` och `IHostedService` utan nya NuGet-paket. Domain får fortfarande ingen. | `Microsoft.Extensions.Hosting.Abstractions` och `…Configuration.Binder` som paket. |
+| **Fas 2:** `Testcontainers.PostgreSql` (senaste stabila 4.x) i `Grannbo.Api.Tests` (2.2) | Specen kräver xUnit + Testcontainers. Samma avbildning som Compose. | En delad databas i Compose för testerna (beror på att stacken körs, delat tillstånd); EF:s InMemory/SQLite (saknar constraints och `jsonb`). |
+| **Fas 2:** `Microsoft.AspNetCore.OpenApi` (samma version som ASP.NET Core 10) i Api (2.8) | Specen kräver OpenAPI; dokumentet `/openapi/v1.json` genereras av ramverket. | Swashbuckle och Swagger UI eller Scalar (UI är ett beroende till; dokumentet går att öppna i valfri visare). |
+| **Fas 2:** Täckning med insamlaren `Code Coverage` (Microsoft.CodeCoverage, följer med `Microsoft.NET.Test.Sdk`), format cobertura (K38) | LARDOMAR kräver täckning för nya filer. Inget nytt paket. | `coverlet.collector`; Stryker.NET för mutationer (verktyg till; mutationerna görs med byggarens skript som i webben, 14.12). |
+| **Fas 2, valt bort:** Hangfire, e-post, MediatR, FluentValidation, AutoMapper, `Microsoft.Extensions.TimeProvider.Testing` | Inga utskick i Fas 2 (F11 (b)) och inget schemalagt jobb (D129). Validering och mappning är några rader egen kod. `TestClock` är egen (14.10). | - |
 | `ffmpeg-static` (devDependency) | ffmpeg finns inte i systemet (K18), och ingen programvara installeras i systemet (F7). Paketet levererar en ffmpeg-binär via npm, låst i lockfilen. Konverterar användarens hero-video och dess poster (A16, D81) och skapar platshållarnas bildformat (AVIF/WebP/JPEG). Ett verktyg för all media. | ffmpeg installerat i systemet (F7). sharp (täcker inte video). |
 
 **Versioner.** Det enda arkitekten kan stå för är det som verifierats lokalt:
@@ -228,8 +237,9 @@ låst.
 
 ## 3. Datamodell
 
-Fas 1 har ingen databasmodell (den kommer i Fas 2). Datamodellen i Fas 1 är
-innehållet på landningssidan, tokenfilen och miljövariablerna.
+Fas 1 har ingen databasmodell. Datamodellen i Fas 1 är innehållet på
+landningssidan, tokenfilen och miljövariablerna. Domänmodellen och databasen
+i Fas 2 står i 14.2 och 14.3.
 
 ### 3.1 Innehållstyper (`web/src/features/landing/content.ts`)
 
@@ -324,15 +334,16 @@ innehåller `--color-`; reglerna och felen står i feltabellen i 4.2.
 
 | Namn | Obligatorisk | Läses av | Platshållare i `.env.example` |
 |------|--------------|----------|-------------------------------|
-| `POSTGRES_USER` | ja | db-tjänsten i Compose | `grannbo` |
-| `POSTGRES_PASSWORD` | ja | db-tjänsten i Compose | `byt-mig` |
-| `POSTGRES_DB` | ja | db-tjänsten i Compose | `grannbo` |
+| `POSTGRES_USER` | ja | db-tjänsten i Compose; från 2.2 också api-tjänstens anslutningssträng (14.9) | `grannbo` |
+| `POSTGRES_PASSWORD` | ja | db-tjänsten i Compose; från 2.2 också api-tjänstens anslutningssträng (14.9). Får inte innehålla `;` eller `"` | `byt-mig` |
+| `POSTGRES_DB` | ja | db-tjänsten i Compose; från 2.2 också api-tjänstens anslutningssträng (14.9) | `grannbo` |
 | `POSTGRES_PORT` | nej (standard 5432) | port på värden för db | `5432` |
 | `API_PORT` | nej (standard 8080) | port på värden för api | `8080` |
 | `ASPNETCORE_ENVIRONMENT` | nej (standard `Development`) | api-tjänsten | `Development` |
 
 Webben läser inga miljövariabler i Fas 1. API:t läser ingen anslutningssträng i
-Fas 1. Varje variabel som någon kod eller Compose-filen läser ska stå i tabellen
+Fas 1. Från 2.2 läser API:t `ConnectionStrings:Grannbo`, som Compose bygger av
+variablerna ovan (14.9); Fas 2 lägger inte till någon variabel i `.env.example`. Varje variabel som någon kod eller Compose-filen läser ska stå i tabellen
 och i `.env.example`; en ny variabel läggs till här först.
 
 ## 4. Design tokens
@@ -5157,14 +5168,21 @@ utdatan klistras in ordagrant i avsnitt 12, rad K30.
 
 ### 5.2 API (Fas 1)
 
+Från 2.2 gäller ordningen för tjänster och pipeline i 14.8, som tar med
+raderna nedan oförändrade; listorna här är Fas 1:s (D121). Övrigt i 5.2
+gäller också i Fas 2 med de ändringar som är markerade.
+
 `Program.cs` registrerar, i den här ordningen:
 
 1. `builder.Services.AddSerilog((services, lc) => lc.ReadFrom.Configuration(builder.Configuration).ReadFrom.Services(services).Enrich.FromLogContext())`
 2. `builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = context => { … })`,
    där lambdan sätter `context.ProblemDetails.Title` till
    `ProblemTexts.NotFoundTitle` när `context.ProblemDetails.Status` är 404 och
-   till `ProblemTexts.InternalServerErrorTitle` när den är 500, och inte rör
-   andra statuskoder. Det är det enda anropet till `AddProblemDetails`.
+   till `ProblemTexts.InternalServerErrorTitle` när den är 500, och från 2.8
+   till `ProblemTexts.MethodNotAllowedTitle` när den är 405 (D127), och inte
+   rör andra statuskoder. Det är det enda anropet till `AddProblemDetails`.
+   Endpoints i Fas 2 skriver sina fel med `ApiProblems` (14.7), som inte går
+   genom den här lambdan.
 3. `builder.Services.AddHealthChecks()`
 
 och pipelinen, i den här ordningen:
@@ -5184,6 +5202,7 @@ redovisningen.
 |----------|------|
 | `GET /health` | `200`, `Content-Type: text/plain`, kropp exakt `Healthy` |
 | okänd sökväg | `404`, `Content-Type: application/problem+json`, kroppen har `"status": 404` och `"title": "Det du sökte finns inte."` |
+| fel metod mot en befintlig sökväg (från 2.8) | `405`, `Content-Type: application/problem+json`, kroppen har `"status": 405` och `"title": "Metoden stöds inte på den här adressen."` |
 | ohanterat undantag | `500`, `Content-Type: application/problem+json`, kroppen har `"status": 500` och `"title": "Ett oväntat fel inträffade. Försök igen senare."`, och innehåller **inte** undantagets meddelande |
 
 De svenska titlarna är konstanter i `api/src/Grannbo.Api/ProblemTexts.cs`:
@@ -5195,6 +5214,8 @@ public static class ProblemTexts
     public const string InternalServerErrorTitle = "Ett oväntat fel inträffade. Försök igen senare.";
 }
 ```
+
+Fas 2 lägger till konstanterna i tabellen "Texter (`ProblemTexts`, hela)" i 14.7.
 
 De sätts i registreringen ovan (punkt 2). Testerna jämför titlarna med
 litteraler i testfilen, inte med konstanterna (D30).
@@ -5239,7 +5260,14 @@ dotnet_sort_system_directives_first = true
 
 [*.{json,csproj,props,slnx,xml}]
 indent_size = 2
+
+[src/Grannbo.Infrastructure/Persistence/Migrations/*.cs]
+generated_code = true
 ```
+
+De två sista raderna läggs till i 2.2 (D124), så att `dotnet format` (K5)
+hoppar över de genererade migrationerna. Ger K5 ändå fel på dem lämnas det
+tillbaka till arkitekten; filerna formateras inte om för hand.
 
 Reglerna med `:warning` kontrolleras av `dotnet format` (K5), inte av bygget
 (`EnforceCodeStyleInBuild` sätts inte). Ger K5 fel på befintlig kod efter att
@@ -5254,6 +5282,7 @@ filen lagts till körs `dotnet format Grannbo.slnx` en gång, och K5 körs om.
 | Grannbo.Infrastructure | Grannbo.Application, Grannbo.Domain |
 | Grannbo.Api | Grannbo.Application, Grannbo.Infrastructure |
 | Grannbo.Api.Tests | Grannbo.Api |
+| Grannbo.UnitTests (från 2.1) | Grannbo.Domain, Grannbo.Application |
 
 **Tester (`api/tests/Grannbo.Api.Tests`):**
 
@@ -5273,12 +5302,18 @@ filen lagts till körs `dotnet format Grannbo.slnx` en gång, och K5 körs om.
   `Grannbo.slnx`) och jämför `ProjectReference` mot tabellen ovan, exakt
   (varken fler eller färre). Kontrollerar också att Domain saknar
   `PackageReference` och `FrameworkReference`.
-- Inga tester läser `.env`, user-secrets eller en databas.
+- Inga tester läser `.env` eller user-secrets. I Fas 1 läste inga tester en
+  databas; från 2.2 gör databas- och endpoint-testerna det, mot en
+  testcontainer (14.10), och `GrannboApiFactory` ändras enligt 14.10.
+  `ProjectReferenceTests` läser fortfarande bara projekten under `api/src`;
+  raderna för testprojekten i tabellen ovan prövas inte av det.
 
 ### 5.3 Docker
 
-De tre blocken nedan är facit och ska vara ordagrant lika de incheckade
-filerna (commit 62777bc). Arkitekten skrev av dem från filerna 2026-11-22.
+Från 2.2 är facit för tjänsten `api` i `docker-compose.yml` blocket i 14.9
+(D124); `api/Dockerfile`, `api/.dockerignore` och tjänsten `db` nedan gäller
+oförändrade. De tre blocken nedan var facit i Fas 1 och var ordagrant lika de
+incheckade filerna (commit 62777bc). Arkitekten skrev av dem från filerna 2026-11-22.
 `docker-compose.yml` prövas av K14 (`docker compose config --quiet`) och
 Dockerfilen av K15. Båda körs om efter D61 (avsnitt 12). Skiljer sig en fil
 från sitt block lämnas det tillbaka till arkitekten.
@@ -5373,6 +5408,9 @@ volumes:
   anslutningssträng i Fas 1.
 
 ### 5.4 CI (`.github/workflows/ci.yml`)
+
+Från 2.11 gäller jobbet `api` i 14.12, "CI från 2.11" (D131); jobbet `web`
+och resten av det här avsnittet gäller oförändrade.
 
 - `name: CI`; `on: pull_request` (alla grenar) och `push` till `main`.
 - `permissions: contents: read`; `concurrency` per gren med
@@ -10991,6 +11029,17 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.22 | Avsnitt 9.1, K12, K19. | `playwright.config.ts`, `e2e/responsive.spec.ts` | Playwright (1.8), alla sidor (1.5b-1.19) |
 | 1.23 | Avsnitt 9.2, K13, K19. | `scripts/lighthouse.mjs`, paketet `lighthouse` | produktionsbygget (1.5) |
 | 1.24 | Bara kommandon med status "körd, exit 0" i avsnitt 12 får stå i README. | - | `README.md` (stommen från 1.1, skrivs om med Fas 1-innehåll) |
+| 2.1 | Avsnitt 14.1 och 14.2 (D121, D122). Klar när: (1) Domain-filerna för 2.1 i 14.1 finns med signaturerna i 14.2 ordagrant, och Domain har fortfarande ingen `PackageReference` och ingen `FrameworkReference`; (2) `Grannbo.UnitTests` finns i `Grannbo.slnx`, raden står i projekttabellen i 5.2, och varje källfil har en egen testfil; (3) varje rad i feltabellen i 14.2 har ett test som asserterar hela meddelandet, längdgränserna prövas på gränsen och gränsen + 1 (också med emoji), `StatusAt` med end − 1 tick, end och end + 1 tick, och varje enum mot en literal lista; (4) "Beviset för Fas 2" (14.12) är uppfyllt: K3–K6 och K38 med EXIT=0, `otackt` med `FILER N AV N` och `OTÄCKTA 0`, `otackt-prov` med EXIT=1, `mutationer` med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, `kod-oforandrad` och `d-id`; (5) `ProjectReferenceTests` är grön; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.1 (14.1), `tests/Grannbo.UnitTests/` med testfilerna | lösningen och `Directory.Packages.props` (1.3), `ProjectReferenceTests` (1.3) |
+| 2.2 | Avsnitt 14.3, 14.9, 14.10 (fixturen, `TestTimeouts`, `TestData`, `GrannboApiFactory`), 5.2 (`.editorconfig` och tjänst 4 i 14.8), K32–K37 (D121, D124, D125, D128, D129). Klar när: (1) K14 med blocket i 14.9 ger EXIT=0 före allt annat; (2) K32, K33 och K34 ger EXIT=0, och `InitialCreate` innehåller utöver det genererade bara de två `Sql`-anropen i 14.3; (3) K35, K15, K16 (fem gånger enligt "Beviset för K16" i 5.1), K36 och K17 ger det förväntade i 5.1 och 14.12, alltså migrerar API:t en tom databas från Compose; (4) `MigrationTests` kräver varje tabell, kolumn, index och villkor i 14.3 med exakt namn (läst ur `information_schema` och `pg_indexes`/`pg_constraint`); (5) `BookingConstraintTests` visar att samma resurs och starttid ger `23505` med `IX_Bookings_ResourceId_StartUtc_Active`, att en överlappning med annan start ger `23P01` med `EX_Bookings_ResourceId_Period_Active`, att en `Cancelled` och en `Rejected` bokning inte spärrar, och att `CK_Bookings_Period` och `CK_Bookings_Status` stoppar fel värden; (6) `StartupTests` visar att saknad anslutningssträng och en databas som inte nås (port 1, `Timeout=3`) ger `DatabaseStartupException` med hela texten i 14.3 inom `TestTimeouts.Request`; (7) `PostgresFixtureTests` prövar varje rad i fixturens feltabell som går att framkalla, och K37 ger `Docker nås inte`, EXIT ≠ 0 och ≠ 124 och `SEKUNDER` ≤ 60; (8) Fas 1-testerna är oförändrat gröna med `GrannboApiFactory()` utan argument; (9) "Beviset för Fas 2" (14.12) är uppfyllt; (10) utfallen står i avsnitt 12, en rad per K-id. Commit gjord. | `api/.config/dotnet-tools.json`, Infrastructure-filerna för 2.2 (14.1) med `Migrations/`, `PostgresFixture.cs`, `PostgresCollection.cs`, `TestDatabase.cs`, `TestData.cs`, `TestTimeouts.cs` och testfilerna för 2.2 | domänmodellen (2.1), `Program.cs`, `appsettings.json`, `GrannboApiFactory.cs`, `.editorconfig` och `Directory.Packages.props` (1.3), `docker-compose.yml` (1.4), Docker (A12) |
+| 2.3 | Avsnitt 14.4, 14.5 och `TestClock` i 14.10 (D123, D128). Klar när: (1) filerna för 2.3 i 14.1 finns med signaturerna i 14.4 och 14.5 ordagrant, och `IBookingRule` är specens gränssnitt tecken för tecken; (2) varje rad i feltabellerna i 14.4 och 14.5 har ett test med hela meddelandet; (3) testfallen i 14.4 och de krav på motorn som står sist i 14.5 är prövade, bland dem att alla överträdelser kommer i ett svar i listans ordning och att klockan läses exakt en gång; (4) `TestClock` har egen testfil, och ingen fil under `api/src/` innehåller något av namnen i första stycket i 14.4 (sökningen `grep -rnE "DateTime(Offset)?\.(Now\|UtcNow)\|TimeZoneInfo\.Local\|GetLocalNow\|CurrentCulture" api/src` klistras in med 0 träffar, med avsnittet "Det sökningen inte fångar": alias via `using static`); (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.3 (14.1), `tests/Shared/TestClock.cs`, testfilerna | domänmodellen (2.1), `Grannbo.UnitTests` (2.1) |
+| 2.4 | Avsnitt 14.6: `ResourceRuleSet`, `FixedTimeSlots`, `WeeklyBookingWindow` (D123, D128). Klar när: (1) filerna för 2.4 i 14.1 finns, `RuleFactory` skapar båda typerna, och parametrarna har exakt formen i 14.6; (2) varje fall i tabellen för `WeeklyBookingWindow` har ett eget test med hela texten, och testen för `FixedTimeSlots` och `ResourceRuleSet` i 14.6 finns; (3) varje fel i `RuleParameters` som de två reglerna kan ge har ett test med hela meddelandet; (4) "Beviset för Fas 2" (14.12) är uppfyllt; (5) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.4 (14.1) och testfilerna | regelmotorns ram, `StockholmTime`, `SwedishDates` och `TestClock` (2.3) |
+| 2.5 | Avsnitt 14.6: `BookingWindow`, `SlotCategory`, festlokalens pass (D123, D128, D130). **Väntar på F16 och F17.** Startar först när arkitekten har skrivit in svaren i 14.6 och 14.13 med ett D-beslut. Klar när: (1) filerna för 2.5 i 14.1 finns, `ResourceRuleSet` har `Window` och `Category`, och `RuleFactory` skapar båda typerna; (2) varje gräns i `BookingWindow` prövas på dagen före, gränsdagen och dagen efter, för båda parametrarna; (3) `SlotCategory` prövas enligt svaret på F16, och festlokalens pass enligt svaret på F17, också passet över midnatt; (4) "Beviset för Fas 2" (14.12) är uppfyllt; (5) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.5 (14.1) och testfilerna | 2.3, `ResourceRuleSet` och `FixedTimeSlots` (2.4); svaren på F16 och F17 |
+| 2.6 | Avsnitt 14.6: `MaxBookingsPerPeriod`, `CancellationDeadline`, `RequiresApproval` (D122, D123, D128, D130). **`Month` väntar på F17 (punkt b);** `Day`, `Week`, `CancellationDeadline` och `RequiresApproval` kan byggas, men uppgiften startar först när F17 är besvarad (planen). Klar när: (1) filerna för 2.6 i 14.1 finns och `RuleFactory` skapar de tre typerna; (2) testen i 14.6 för varje regel finns, med varje gräns på båda sidor och precis på gränsen, och kvoten räknas per lägenhet (två användare i samma lägenhet) och per lokaltyp; (3) varje text har ett test med hela meddelandet; (4) "Beviset för Fas 2" (14.12) är uppfyllt; (5) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.6 (14.1) och testfilerna | regelmotorns ram (2.3), `SwedishDates` (2.3); svaret på F17 |
+| 2.7 | Avsnitt 14.11, standardreglerna i 14.6, tjänst 5 i 14.8 och raden i 14.9 (D128, D130, D132). **Väntar på F14.** Klar när: (1) `DemoData` och `DemoDataSeeder` finns enligt 14.11 med värdena från svaret på F14; (2) `DemoDataSeederTests` uppfyller testet i 14.11; (3) med seed på ger K35, K15, K16 och K17 EXIT=0, och en andra start (K15 utan K35) lägger inte till några rader (`SELECT count(*)` per tabell före och efter, loggen `seed-igen`); (4) "Beviset för Fas 2" (14.12) är uppfyllt; (5) utfallen står i avsnitt 12. Commit gjord. | `Seed/DemoData.cs`, `Seed/DemoDataSeeder.cs`, `Seed/DemoDataSeederTests.cs` | databasen och `DatabaseInitializer` (2.2), reglerna (2.4–2.6), `docker-compose.yml` (2.2), resurserna i 7.3 (1.14); svaret på F14 |
+| 2.8 | Avsnitt 14.7 (`ApiProblems`, `JsonBody`, `QueryValidation`, texterna för 2.8, `GET /api/resources`, `GET …/slots`, `GET /openapi/v1.json`, `ResourceService`), 14.8 (tjänst 6–7 och pipelinen för 2.8), 5.2 (405) och K39–K40 (D127, D128). Klar när: (1) varje rad i statustabellerna för de tre endpoints har ett integrationstest som asserterar kod, `Content-Type` och hela titeln, och varje fältfel i 14.7 som gäller frågan har ett test; (2) varje `SlotStatus` och `OpensAt`/`Category` prövas med `TestClock`, också gränsen `now` = start och `now` = `OpensAt` ± 1 tick; (3) tiderna i svaren har Stockholms offset, prövat för december och juni; (4) 405 och 404 ger de svenska titlarna, och Fas 1-testerna är gröna; (5) `JsonBody` har egen testfil som prövar varje utfall (också med `charset=utf-8`, `application/jsonx`, 4096 och 4097 byte, djup 4 och 5) även om 2.8 inte har någon endpoint med kropp; (6) K39 och K40 ger det förväntade; (7) "Beviset för Fas 2" (14.12) är uppfyllt; (8) utfallen står i avsnitt 12. Commit gjord. | Application- och Api-filerna för 2.8 (14.1), `Stores/EfResourceStore.cs`, testfilerna | databasen (2.2), `ResourceRuleSet` och reglerna (2.4, 2.5), seed-datan (2.7), `TimeProvider` (2.7), `ProblemTexts.cs` och felhanteringen (1.3) |
+| 2.9 | Avsnitt 14.7 (`POST /api/bookings`, `GET /api/bookings/mine`, `POST …/cancel` utom 409 `SlotTakenTitle`, `BookingService`, texterna för 2.9) och 14.8 (identiteten och tjänst 7) (D122, D125, D126, D127, D128). Klar när: (1) varje rad i statustabellerna för de tre endpoints, utom 409 `SlotTakenTitle`, har ett integrationstest mot databasen med kod, `Content-Type`, hela titeln och för 422 alla `violations` i ordning; (2) varje fältfel i 14.7 för kroppen har ett test, flera fel i samma förfrågan ger alla fel i ett svar, och okända och dubblerade fält avvisas; (3) integrationstest visar en lyckad bokning (`Confirmed`, och `Pending` för en lokal med `RequiresApproval`), en bokning med minst två överträdelser i samma svar, en avbokning före och efter `CancellationDeadline` (± 1 tick), att ett avbokat pass kan bokas igen, och att en misslyckad bokning (400, 404, 422) lämnar tabellen `Bookings` oförändrad (alla rader jämförda före och efter); (4) `HeaderCurrentUserAccessor` prövas med inställningen av och på, huvudet saknat, dubblerat, inte ett GUID och okänd användare; (5) en annan lägenhets bokning ger 404 vid avbokning och syns inte i `mine`; (6) "Beviset för Fas 2" (14.12) är uppfyllt; (7) utfallen står i avsnitt 12. Commit gjord. | Application- och Api-filerna för 2.9 (14.1), `Stores/EfUserDirectory.cs`, `EfBookingStore.cs`, `EfApartmentSession.cs`, testfilerna | databasen (2.2), regelmotorn och reglerna (2.3–2.6), API-grunden (2.8), `appsettings*.json` (2.2) |
+| 2.10 | Avsnitt 14.7 ("Samtidighet", `TryAddAsync` från 2.10, 409 `SlotTakenTitle`, `InfrastructureTexts.SaveFailed`) (D125, D127, D128). Skyddet gäller i databasen, inte i processen, och därmed också med flera instanser. Klar när: (1) `ConcurrencyTests` kör 20 omgångar, var och en i en ny testdatabas, med 8 samtidiga `POST /api/bookings` av samma pass från 8 olika lägenheter (start samtidigt via en gemensam `TaskCompletionSource`), och kräver i varje omgång exakt ett 201, sju 409 med titeln `Passet är redan bokat.` och exakt en aktiv rad för passet; (2) samma upplägg med testlokalens överlappande pass (`10:00–12:00` och `11:00–13:00`, 14.10) ger exakt ett 201 per omgång; (3) 20 omgångar med 8 samtidiga bokningar av olika tvättpass samma vecka från samma lägenhet (kvot 2) ger exakt två 201 och sex 422 med kvottexten, och lika många aktiva rader som 201; (4) ett annat databasfel i `TryAddAsync` ger 500 utan undantagets text; (5) mutationerna av regel 6 i 14.12 (delindexet, uteslutningsvillkoret, `FOR UPDATE`, fångsten av 23505 respektive 23P01) körs tio gånger var och faller varje gång; (6) "Beviset för Fas 2" (14.12) är uppfyllt; (7) utfallen står i avsnitt 12. Commit gjord. | `Bookings/ConcurrencyTests.cs` | spärrarna (2.2), bokningen och `EfApartmentSession` (2.9) |
+| 2.11 | Avsnitt 14.12, "CI från 2.11", och 5.4 (D128, D131). Klar när: (1) `ci.yml` har jobbet `api` exakt enligt 14.12, och jobbet `web` är oförändrat; (2) lokalt ger K32, K3, K4, K5, K34 och K6 EXIT=0, med antalet test och `Failed: 0` ordagrant; (3) en körning på GitHub (remote `origin`, F4) är grön i båda jobben, och jobbet `api` visar att testerna mot PostgreSQL och `ConcurrencyTests` kördes (testnamnen eller antalet i loggen), med körningens länk och tid redovisade; (4) `d-id` och `kod-oforandrad` (med sökvägen `.github`) enligt 14.12; (5) utfallen står i avsnitt 12. Commit gjord. | - | CI (1.6), testerna från 2.1–2.10 |
 
 ## 12. Verifieringsstatus (den enda platsen för "körd/okörd")
 
@@ -11027,6 +11076,15 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | K28 | Lint av `.mjs`: `scripts/probe.mjs` i `.scratch/tc`, sedan `timeout 300 npm run lint` (5.1, "Beviset i 1.7") | Körd av byggaren i en kopia i 1.7-förstudien 2026-11-20: EXIT=1 med `no-unused-vars` och 0 träffar på `no-undef`. Mutationen `globals: {}` gav `no-undef` för `console` och `process`, EXIT=1. Körd igen av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i en kopia av de incheckade filerna: EXIT=1 med `no-unused-vars` och 0 träffar på `no-undef`; utan sond gav lint EXIT=0. Krav: EXIT≠0, `no-unused-vars` i utdatan och inget `no-undef`. |
 | K29 | `npm run test:coverage -- --coverage.include=<fil> ...` (5.1, "Täckning, K29") | Efter 1.7 fanns varken paketet eller skriptet. Körd av byggaren 2026-11-20 i 1.8 (commit e5237ad) för `tests/support/contrast.ts` och `src/components/brand/Logo.tsx` (D54), två gånger. Sista körningen (`.scratch/logo/k29-final.log`): `Test Files  6 passed (6)`, `Tests  123 passed (123)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (49/49), Functions 100% (10/10), Lines 100% (68/68). Första körningen gav samma täckning med 122 test. Ingen otäckt rad fanns att avgöra. Loggen innehåller inte exitkoden, och utdatan från `npm view` och `npm install` för paketet (5.1) finns inte i underlaget. Med en felstavad fil (`--coverage.include=src/components/brand/Nope.tsx`) gav K29 `Unknown% ( 0/0 )` och EXIT=0 (granskaren, 2026-11-22), så kontrollen "Antalet mätta filer" i 5.1 lades till (D66). Körd av byggaren i 1.8 tredje varvet, 2026-11-23, HEAD f090452 (kodcommit ac4a9c4). `npm-view-20261123T113915.log`: `version = '5.1.1'`, `peerDependencies = { vitest: '5.1.1', '@vitest/browser': '5.1.1' }` och `EXIT=0`. `npm-install-20261123T113917.log`: `up to date, audited 377 packages in 4s`, ingen rad från `git status` och `EXIT=0`. `k29-20261123T113933.log`: `Tests  134 passed (134)`, `No files with missing coverage.`, `2 files fully covered.`, Statements 100% (69/69), Branches 100% (44/44), Functions 100% (10/10), Lines 100% (68/68), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. `k29-neg-20261123T113937.log`: `Statements   : Unknown% ( 0/0 )`, `EXIT=0` och `K29-FILER EXIT=1`. Körd av byggaren i 1.9, 2026-11-23, HEAD a7d9587, för `src/lib/cn.ts`, `src/components/ui/buttonClassName.ts`, `src/components/ui/Button.tsx` och `src/components/ui/Input.tsx` (`N=4`, D79). `k29-20261123T123124.log`: `Tests  173 passed (173)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (19/19), Branches 100% (27/27), Functions 100% (5/5), Lines 100% (19/19), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Den körningen gäller koden före rättningen i D80. 1.9 tredje varvet (2026-11-23, HEAD 79e580b, kodcommit aefaccb), samma urval och `N=4`: `k29-20261123T172301.log` gav `Tests  183 passed (183)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (23/23), Branches 100% (31/31), Functions 100% (5/5), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Omgången ersattes efter omgranskningen (D83). 1.9 efter omgranskningen (2026-11-23, HEAD 6ee5c1b, kodcommit 8b733b4), samma urval och `N=4`: `k29-20261123T174256.log` gav `Tests  184 passed (184)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (23/23), Branches 100% (31/31), Functions 100% (5/5), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.10 (2026-11-23, HEAD och kodcommit cb73c11, `.scratch/1.10/`), urvalet `src/components/ui/Card.tsx`, `Badge.tsx`, `Skeleton.tsx` och `EmptyState.tsx` och `N=4` (D84): `k29-20261123T192547.log` gav `Test Files  15 passed (15)`, `Tests  216 passed (216)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (13/13), Branches 100% (14/14), Functions 100% (4/4), Lines 100% (13/13), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.11 omgång 1, före rättningen i D88 (2026-11-23, HEAD 8efd6e8, kodcommit 7d242c3, `.scratch/1.11/`), urvalet `src/components/ui/Toast.tsx`, `src/components/ui/toastContext.ts`, `src/components/ui/Accordion.tsx`, `src/components/icons/ChevronDownIcon.tsx` och `src/components/icons/CloseIcon.tsx` och `N=5` (D85): `k29-20261123T210454.log` gav `Test Files  20 passed (20)`, `Tests  275 passed (275)`, `No files with missing coverage.`, `5 files fully covered.`, Statements 100% (78/78), Branches 100% (28/28), Functions 100% (31/31), Lines 100% (71/71), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Omgången ersattes efter granskningen, som hittade buggen i `durationMs` (D88). 1.11 omgång 2, gällande (2026-11-23, HEAD 718728c, kodcommit 1e1c414, `.scratch/1.11/`), samma urval och `N=5`: `k29-20261123T213230.log` gav `Test Files  20 passed (20)`, `Tests  277 passed (277)`, `No files with missing coverage.`, `5 files fully covered.`, Statements 100% (80/80), Branches 100% (30/30), Functions 100% (31/31), Lines 100% (73/73), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.5b första omgången (2026-11-24, HEAD och kodcommit 09585fd, `.scratch/1.5b/`), urvalet `src/App.tsx`, `src/lib/useDocumentTitle.ts`, `src/components/layout/SiteHeader.tsx`, `src/components/layout/MessagePage.tsx`, `src/features/landing/LandingPage.tsx`, `src/features/demo/DemoPlaceholderPage.tsx` och `src/features/errors/NotFoundPage.tsx` och `N=7` (D87), med kontrollen från före D89: `k29-20261124T101733.log` gav `Test Files  26 passed (26)`, `Tests  307 passed (307)`, `No files with missing coverage.`, `7 files fully covered.`, Statements 100% (24/24), `Branches     : 100% ( 0/0 )`, Functions 100% (13/13), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=1`. Urvalet var helt täckt, men den gamla kontrollen fällde `0/0` på `Branches`, alltså kod utan grenar. Kontrollen ändrades i D89, och omgången ersattes. Provet av den nya kontrollen, `k29-kontroll-prov-20261124T110346.log` (HEAD b281b7a, från roten): `.scratch/1.5b/k29-20261124T101733.log N=7 K29-FILER EXIT=0 VÄNTAT=0`, `.scratch/1.11/k29-20261123T213230.log N=5 K29-FILER EXIT=0 VÄNTAT=0`, `.scratch/logo/r3/k29-neg-20261123T113937.log N=1 K29-FILER EXIT=1 VÄNTAT=1` och `EXIT=0`, alltså utfallet som 5.1 kräver på alla tre raderna. Ett tidigare prov, `k29-kontroll-prov-20261124T103931.log` (HEAD 5f85871), gav samma tre rader, men är ersatt, eftersom det inte har samma `HEAD` som de övriga loggarna. 1.5b gällande omgång, efter D89 (2026-11-24, HEAD b281b7a, kodcommit 09585fd, `.scratch/1.5b/`), samma urval och `N=7`, med `k29_filer` ur `.scratch/k29-filer.sh`: `k29-20261124T110508.log` gav `Test Files  26 passed (26)`, `Tests  307 passed (307)`, `No files with missing coverage.`, `7 files fully covered.`, Statements 100% (24/24), Branches 100% (0/0), Functions 100% (13/13), Lines 100% (23/23), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.12 första varvet (2026-11-24, HEAD och kodcommit 3ebdf6f, `.scratch/1.12/`), urvalet i 5.1 och `N=7` (D90), med `k29_filer`: `k29-20261124T120055.log` gav `Test Files  33 passed (33)`, `Tests  370 passed (370)`, `No files with missing coverage.`, `7 files fully covered.`, Statements 100% (58/58), Branches 100% (20/20), Functions 100% (25/25), Lines 100% (54/54), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Varvet ersattes efter granskningen (pausknappen och A17, D93). 1.12 andra varvet, ersatt efter omgranskningen (320 px, WCAG 1.4.10, D95) (2026-11-24, HEAD 90c409d, kodcommit 0595c9e, `.scratch/1.12/`), urvalet för andra varvet i 5.1 och `N=10` (D93), med `k29_filer`: `k29-20261124T200040.log` hade tio `--coverage.include` (de sju från första varvet samt `LoginButton.tsx`, `SiteHeader.tsx` och `App.tsx`) och gav `Test Files  33 passed (33)`, `Tests  392 passed (392)`, `No files with missing coverage.`, `10 files fully covered.`, Statements 100% (83/83), Branches 100% (18/18), Functions 100% (34/34), Lines 100% (77/77), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Raden ` RUN  v5.1.1 <absolut sökväg>` godtas (5.1, D94). 1.12 tredje varvet, gällande (2026-11-24, HEAD och kodcommit 43115bc, `.scratch/1.12/`), samma urval och `N=10` (D95), med `k29_filer`: `k29-20261124T222230.log` gav `Test Files  33 passed (33)`, `Tests  395 passed (395)`, `No files with missing coverage.`, `10 files fully covered.`, Statements 100% (84/84), Branches 100% (18/18), Functions 100% (34/34), Lines 100% (78/78), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. `RUN`-raden godtas (D94). 1.13 första varvet, ersatt efter granskningen (ankaret, D99) (2026-11-25, HEAD och kodcommit 861ea17, `.scratch/1.13/`), urvalet för 1.13 i 5.1 och `N=7` (D92), med `k29_filer` efter D92 (`files?`): `k29-20261125T001509.log` gav `Test Files  38 passed (38)`, `Tests  432 passed (432)`, `No files with missing coverage.`, `7 files fully covered.`, Statements 100% (50/50), Branches 100% (12/12), Functions 100% (18/18), Lines 100% (45/45), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Provet i 1.13: `k29-n1-20261125T001535.log` (`--coverage.include=src/lib/cn.ts`) gav `1 file fully covered.`, Statements 100% (1/1), Lines 100% (1/1), `EXIT=0` och `K29-FILER EXIT=0`, och `k29-kontroll-prov-20261125T001552.log` gav fem rader med `K29-FILER EXIT=` lika med `VÄNTAT=` (1.5b `N=7` 0/0, 1.11 `N=5` 0/0, `k29-neg` `N=1` 1/1, `k29-n1` `N=1` 0/0 och `k29-n1` `N=2` 1/1) och `EXIT=0`. 1.13 andra varvet, gällande (2026-11-25, HEAD och kodcommit 36dc8cb, `.scratch/1.13/`), samma urval och `N=7`: `k29-20261125T113140.log` hade sju `--coverage.include` och gav `Test Files  38 passed (38)`, `Tests  436 passed (436)`, `No files with missing coverage.`, `7 files fully covered.`, Statements 100% (52/52), Branches 100% (12/12), Functions 100% (19/19), Lines 100% (47/47), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. `k29-n1-20261125T113207.log` gav `1 file fully covered.`, Statements 100% (1/1), Lines 100% (1/1), `EXIT=0` och `K29-FILER EXIT=0`, och `k29-kontroll-prov-20261125T113229.log` gav samma fem rader med `K29-FILER EXIT=` lika med `VÄNTAT=` (nu mot `k29-n1-20261125T113207.log`) och `EXIT=0`. 1.14 första varvet, underkänt efter granskningen (chunkfel, D105) (2026-11-25, HEAD och kodcommit affaa14, `.scratch/1.14/`), urvalet för 1.14 i 5.1 och `N=4` (D101): `k29-20261125T235153.log` hade fyra `--coverage.include` (`ResponsiveImage.tsx`, `Premises.tsx`, `content.ts` och `LandingPage.tsx`) och gav `Test Files  40 passed (40)`, `Tests  517 passed (517)`, `No files with missing coverage.`, `4 files fully covered.`, Statements 100% (50/50), Branches 100% (4/4), Functions 100% (15/15), Lines 100% (46/46), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Loggarna mot 7b2a0a9 är ersatta (D102). 1.14 andra varvet, gällande (2026-11-26, HEAD 822bdbe, kodcommit 4ce258c, `.scratch/1.14/`), urvalet för andra varvet i 5.1 och `N=7` (D105): `k29-20261126T102858.log` hade sju `--coverage.include` (de fyra från första varvet samt `LazySection.tsx`, `App.tsx` och `RouteErrorPage.tsx`) och gav `Test Files  41 passed (41)`, `Tests  535 passed (535)`, `No files with missing coverage.`, `7 files fully covered.`, Statements 100% (96/96), Branches 100% (18/18), Functions 100% (34/34), Lines 100% (86/86), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.15 (2026-11-26, HEAD och kodcommit 0d35070, `.scratch/1.15/`), urvalet för 1.15 i 5.1 och `N=3` (D107): `k29-20261126T114931.log` hade tre `--coverage.include` (`ForBoard.tsx`, `content.ts` och `LandingPage.tsx`) och gav `Test Files  42 passed (42)`, `Tests  562 passed (562)`, `No files with missing coverage.`, `3 files fully covered.`, Statements 100% (55/55), Branches 100% (4/4), Functions 100% (16/16), Lines 100% (52/52), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.16 (2026-11-26, HEAD och kodcommit 15cfc5b, `.scratch/1.16/`), urvalet för 1.16 i 5.1 och `N=5` (D108): `k29-20261126T125419.log` hade fem `--coverage.include` (`IllustrationFigure.tsx`, `MobileApp.tsx`, `ForBoard.tsx`, `content.ts` och `LandingPage.tsx`) och gav `Test Files  44 passed (44)`, `Tests  590 passed (590)`, `No files with missing coverage.`, `5 files fully covered.`, Statements 100% (70/70), Branches 100% (4/4), Functions 100% (21/21), Lines 100% (67/67), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.17, gällande (2026-11-29, HEAD 3f9b94b, kodcommit 9dd51e5, `.scratch/1.17/`), urvalet för 1.17 i 5.1 och `N=3` (D113): `k29-20261129T164316.log` hade tre `--coverage.include` (`Pricing.tsx`, `content.ts` och `LandingPage.tsx`) och gav `Test Files  46 passed (46)`, `Tests  616 passed (616)`, `No files with missing coverage.`, `3 files fully covered.`, Statements 100% (59/59), Branches 100% (4/4), Functions 100% (18/18), Lines 100% (55/55), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. Ersatt: `k29-20261129T162233.log` (HEAD 9dd51e5, `N=4` med `src/test/setup.ts`) gav `3 files fully covered.` och `K29-FILER EXIT=1`, eftersom Vitest alltid utesluter setupfiler från täckningen (D113); k29-loggarna mot f0bb40f och f509cfb är också ersatta (D111, D112). 1.18, gällande (2026-11-29, HEAD och kodcommit 1f2af1b, `.scratch/1.18/`), urvalet för 1.18 i 5.1 och `N=3` (D114): `k29-20261129T180109.log` hade tre `--coverage.include` (`Faq.tsx`, `content.ts` och `LandingPage.tsx`) och gav `Test Files  47 passed (47)`, `Tests  633 passed (633)`, `No files with missing coverage.`, `3 files fully covered.`, Statements 100% (58/58), Branches 100% (4/4), Functions 100% (19/19), Lines 100% (52/52), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.18b, gällande (2026-11-30, HEAD och kodcommit 3b63c27, `.scratch/1.18b/`): `k29-20261130T221912.log` mätte `content.ts` och `LandingPage.tsx` (`N=2`) och gav `2 files fully covered.`, Statements 100% (43/43), Lines 100% (39/39), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. 1.18c, gällande (2026-12-01, HEAD och kodcommit 92b8e67, `.scratch/1.18c/`): `k29-20261201T114347.log` mätte `Hero.tsx` (`N=1`) och gav `Tests  596 passed (596)`, `No files with missing coverage.`, `1 file fully covered.`, Statements 100% (26/26), Branches 100% (8/8), Functions 100% (8/8), Lines 100% (24/24), `EXIT=0` och `K29-FILER EXIT=0`; ingen otäckt rad. |
 | K30 | K16 mot stoppad stack (5.1, D63) | Körd av byggaren 2026-11-22 efter D63, mot HEAD 62777bc enligt koordinatorn; `.scratch/compose/k30.log` har ingen rad med datum eller HEAD. Sista raden `K30 EXIT=28 SEKUNDER=38`. Loggen har 13 rader som börjar med `curl: (`, alla `curl: (28) Connection timed out after <n> milliseconds` med `<n>` mellan 2002 och 2014, och 0 rader `Terminated`. Den sista `curl: (`-raden har `(28)`, samma som EXIT. Kraven i 5.1 är uppfyllda. Utdatan står ordagrant i blocket "K30 efter D63" under tabellen. |
+| K32 | `timeout 300 dotnet tool restore` (14.12) | Okörd. Skriven i 2.0 (2026-12-01); körs första gången i 2.2. |
+| K33 | `timeout 600 dotnet ef migrations add InitialCreate …` (14.12) | Okörd. Skriven i 2.0; körs en gång i 2.2. |
+| K34 | `timeout 600 dotnet ef migrations has-pending-model-changes …` (14.12) | Okörd. Skriven i 2.0; körs i 2.2 och i CI från 2.11. |
+| K35 | `timeout 120 docker compose down -v` (14.12) | Okörd. Skriven i 2.0; körs i 2.2 och 2.7. |
+| K36 | migrationshistoriken med `psql` i `db` (14.12) | Okörd. Skriven i 2.0; körs i 2.2. |
+| K37 | databastesterna med `DOCKER_HOST=tcp://127.0.0.1:1` (14.12) | Okörd. Skriven i 2.0; körs i 2.2. |
+| K38 | `dotnet test … --collect "Code Coverage;Format=cobertura"` (14.12) | Okörd. Skriven i 2.0; körs i 2.1–2.10. Att insamlaren `Code Coverage` följer med `Microsoft.NET.Test.Sdk` är okontrollerat; ger K38 fel lämnas det tillbaka till arkitekten. |
+| K39 | `curl.exe … /api/resources` mot Compose (14.12) | Okörd. Skriven i 2.0; körs i 2.8. |
+| K40 | `curl.exe … /slots` för december och juni mot Compose (14.12) | Okörd. Skriven i 2.0; körs i 2.8. |
 | - | Typsnittspaketen | Kontrollerade av byggaren i en kopia i 1.7-förstudien 2026-11-20: `@fontsource-variable/fraunces` 5.3.0 och `@fontsource-variable/inter` 5.3.0, båda med licens `OFL-1.1` och `font-family` `'Fraunces Variable'` respektive `'Inter Variable'`. Alla `url()` i paketens CSS pekade på lokala `./files/*.woff2`; sökningen efter `http` gav 0 träffar. Kontrollerade av byggaren i 1.7 (2026-11-20, commit 1ac1aef): `npm view` gav version 5.3.0 och licens `OFL-1.1` för båda paketen; `./index.css` exporteras via mönstret `"./*.css"`; `prettier --check` på `tokens.css`, `index.css` och `main.tsx`, maskinellt utdragna ur 4.6, gav EXIT=0. `font-family` ingick inte i byggarens redovisning i 1.7; arkitekten läste 2026-11-20 de installerade `web/node_modules/@fontsource-variable/fraunces/index.css` och `.../inter/index.css`: första `@font-face` har `font-family: 'Fraunces Variable';` respektive `font-family: 'Inter Variable';`, och båda paketens `package.json` har `"version": "5.3.0"`, `"license": "OFL-1.1"` och exporten `"./*.css"`. |
 | - | Spärren mot externa typsnittsvärdar, M1–M3 (4.3) | Körda av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i kopian `.scratch/tc`, en i taget: M1, M2 och M3 gav alla EXIT=1 i K11, och varje gång var `fonts-local.test.ts` den enda fallerade testfilen. |
 | - | Låsta webbversioner | Låsta av byggaren 2026-11-20 i 1.5 (`--save-exact`): react och react-dom 19.3.1, vite 8.3.8, @vitejs/plugin-react 6.3.0, typescript 6.0.3, tailwindcss och @tailwindcss/vite 4.3.5, eslint och @eslint/js 9.39.5, typescript-eslint 8.73.0, eslint-plugin-react-hooks 7.1.1, eslint-plugin-react-refresh 0.5.8, eslint-plugin-jsx-a11y 6.10.2, globals 17.14.0, eslint-config-prettier 10.1.8, prettier 3.10.1, vitest 5.1.1, jsdom 31.0.1, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/user-event 14.6.13, @testing-library/jest-dom 8.0.0, @types/react och @types/react-dom 19.3.0, @types/node 24.19.2. Låsta av byggaren 2026-11-20 i 1.8 (commit e5237ad, `web/package.json`): @playwright/test 1.65.1 (D56) och @vitest/coverage-v8 5.1.1 (D54). |
@@ -11224,6 +11282,1277 @@ Kvar är förutsättningar som inte är öppna frågor:
 - Kodarna i `ffmpeg-static` (K18) är okontrollerade. Fallerar kontrollen lämnas
   det tillbaka till arkitekten. (Frågan om `dotnet format` och `.slnx` stängdes
   i 1.3, se K5.)
+
+**Öppna frågor för Fas 2 (2.0, D130).** Ställda till användaren av
+projektledaren; de förs in i `docs/decisions.md`. Vad svaret ska avgöra, och
+vad i den här filen som väntar på det, står i 14.13:
+- F14 (demoföreningens innehåll) blockerar 2.7.
+- F16 (Dam, Herr och Gemensamt i bastun) blockerar 2.5.
+- F17 (festlokalens pass, kvot och bokningsfönster) blockerar 2.5 och 2.6.
+- F15 och F18 blockerar inget i Fas 2. Tills F18 är besvarad har bokningen
+  specens fem statusar och ingen städkontroll (14.2).
+
+## 14. Fas 2: backend och databas (2.0, D121–D132)
+
+Källa: specens avsnitt 1, 2, 3 och 7, `docs/plan.md` ("Fas 2 – uppgifter"),
+A21 och F11 (b) i `docs/decisions.md`. Allt i det här avsnittet är bindande
+på samma sätt som resten av filen (avsnitt 0). Kommandon har id i 5.1 eller
+här, och om de är körda står bara i avsnitt 12. **Inget kommando i det här
+avsnittet är kört**; arkitekten har inget skal (D2). Tal och datum i
+testfallen nedan är uträknade för hand av arkitekten i 2.0. Ger en körning
+ett annat värde lämnas det tillbaka till arkitekten innan testet ändras.
+
+Markeringen **Väntar på F<n>** betyder att stycket inte får byggas förrän
+frågan är besvarad och arkitekten har skrivit in svaret här med ett D-beslut.
+
+### 14.1 Mappstruktur för `api/` i Fas 2
+
+Varje fil har exakt en skapande uppgift (inom parentes). Senare uppgifter
+som ändrar en fil står i avsnitt 11 under "Använder".
+
+```
+api/
+├─ .config/dotnet-tools.json          dotnet-ef som lokalt verktyg (2.2, K32)
+├─ .editorconfig                      + avsnittet för Migrations (ändras i 2.2, 5.2)
+├─ Directory.Packages.props           + paketen i avsnitt 2, raderna för Fas 2 (ändras i 2.1, 2.2, 2.8)
+├─ Grannbo.slnx                       + tests/Grannbo.UnitTests (ändras i 2.1)
+├─ src/
+│  ├─ Grannbo.Domain/                 Inga paket, ingen FrameworkReference (5.2)
+│  │  ├─ DomainException.cs                                  (2.1)
+│  │  ├─ Associations/Association.cs                         (2.1)
+│  │  ├─ Apartments/Apartment.cs                             (2.1)
+│  │  ├─ Users/User.cs, Users/UserRole.cs                    (2.1)
+│  │  ├─ Resources/Resource.cs, ResourceType.cs, ResourceImage.cs, ResourceRule.cs (2.1)
+│  │  ├─ Bookings/Booking.cs, Bookings/BookingStatus.cs      (2.1)
+│  │  ├─ Time/StockholmTime.cs, Time/SwedishDates.cs         (2.3)
+│  │  └─ Rules/
+│  │     ├─ IBookingRule.cs, RuleResult.cs, RuleViolation.cs, BookingAction.cs,
+│  │     │  BookingRequest.cs, BookedSlot.cs, RuleContext.cs, RuleEvaluation.cs,
+│  │     │  BookingRuleEngine.cs, RuleTypes.cs, RuleFactory.cs, RuleParameters.cs,
+│  │     │  RuleConfigurationException.cs                    (2.3)
+│  │     ├─ ResourceRuleSet.cs, SlotOccurrence.cs,
+│  │     │  FixedTimeSlotsRule.cs, WeeklyBookingWindowRule.cs (2.4)
+│  │     ├─ BookingWindowRule.cs, SlotCategoryRule.cs, SlotCategoryKind.cs (2.5)
+│  │     └─ MaxBookingsPerPeriodRule.cs, QuotaPeriod.cs, CancellationDeadlineRule.cs,
+│  │        DeadlineUnit.cs, RequiresApprovalRule.cs        (2.6)
+│  ├─ Grannbo.Application/            Refererar bara Domain, inga paket
+│  │  ├─ Resources/IResourceStore.cs, ResourceView.cs, ResourceImageView.cs,
+│  │  │  SlotView.cs, SlotStatus.cs, SlotListResult.cs, ResourceService.cs (2.8)
+│  │  ├─ Users/CurrentUser.cs, Users/IUserDirectory.cs       (2.9)
+│  │  └─ Bookings/IBookingStore.cs, IApartmentSession.cs, BookingView.cs,
+│  │     CreateBookingCommand.cs, CreateBookingResult.cs, CancelBookingResult.cs,
+│  │     BookingService.cs                                   (2.9)
+│  ├─ Grannbo.Infrastructure/         FrameworkReference Microsoft.AspNetCore.App (D124)
+│  │  ├─ DependencyInjection.cs                               (2.2)
+│  │  ├─ Persistence/GrannboDbContext.cs, GrannboDbContextFactory.cs,
+│  │  │  DatabaseInitializer.cs, DatabaseStartupException.cs,
+│  │  │  InfrastructureTexts.cs, PostgresConstraints.cs     (2.2)
+│  │  ├─ Persistence/Configurations/<Entitet>Configuration.cs, en per entitet (2.2)
+│  │  ├─ Persistence/Migrations/      InitialCreate + snapshot, genererade med K33 (2.2)
+│  │  ├─ Stores/EfResourceStore.cs                           (2.8)
+│  │  ├─ Stores/EfUserDirectory.cs, EfBookingStore.cs, EfApartmentSession.cs (2.9)
+│  │  └─ Seed/DemoData.cs, Seed/DemoDataSeeder.cs            (2.7)
+│  └─ Grannbo.Api/
+│     ├─ Program.cs                   (ändras i 2.2, 2.7, 2.8, 2.9; ordningen i 14.8)
+│     ├─ ProblemTexts.cs              (utökas i 2.8, 2.9, 2.10; texterna i 14.7)
+│     ├─ appsettings.json, appsettings.Development.json (ändras i 2.2, 2.9; 14.8)
+│     ├─ Http/ApiProblems.cs, Http/JsonBody.cs, Http/QueryValidation.cs (2.8)
+│     ├─ Resources/ResourceEndpoints.cs                      (2.8)
+│     ├─ Users/ICurrentUserAccessor.cs, Users/HeaderCurrentUserAccessor.cs (2.9)
+│     └─ Bookings/BookingEndpoints.cs, Bookings/CreateBookingInput.cs (2.9)
+└─ tests/
+   ├─ Shared/TestClock.cs             Länkas in i båda testprojekten (2.3; i Api.Tests från 2.8)
+   ├─ Grannbo.UnitTests/              xUnit utan Docker. Refererar Domain och Application (2.1)
+   │  └─ <samma mappar som src>/<Klass>Tests.cs, en testfil per källfil (14.10)
+   └─ Grannbo.Api.Tests/              Fanns från 1.3
+      ├─ GrannboApiFactory.cs         (ändras i 2.2, 2.8; 14.10)
+      ├─ Database/PostgresFixture.cs, PostgresCollection.cs, TestDatabase.cs,
+      │  TestData.cs, TestTimeouts.cs (2.2), + PostgresFixtureTests.cs,
+      │  MigrationTests.cs, BookingConstraintTests.cs, StartupTests.cs (2.2)
+      ├─ Infrastructure/<Klass>Tests.cs, en per källfil i Infrastructure (uppgiften som skapar källfilen)
+      ├─ Resources/ResourceEndpointsTests.cs, SlotEndpointTests.cs, OpenApiTests.cs (2.8)
+      ├─ Bookings/CreateBookingEndpointTests.cs, CancelBookingEndpointTests.cs,
+      │  MyBookingsEndpointTests.cs, HeaderCurrentUserAccessorTests.cs (2.9)
+      ├─ Bookings/ConcurrencyTests.cs (2.10)
+      └─ Seed/DemoDataSeederTests.cs (2.7)
+```
+
+Regler för strukturen:
+- Clean Architecture enligt 5.2: Domain refererar inget, Application bara
+  Domain, Infrastructure Application och Domain, Api Application och
+  Infrastructure. Api använder Domain-typer transitivt. Inget nytt projekt
+  under `api/src/`, så `api/Dockerfile` ändras inte (D62).
+- Application registrerar inga tjänster själv (det skulle kräva paketet
+  `Microsoft.Extensions.DependencyInjection.Abstractions`); `Program.cs`
+  registrerar Application-tjänsterna (14.8).
+- Varje källfil under `api/src/` får en testfil `<Klass>Tests.cs` i samma
+  uppgift: Domain och Application i `Grannbo.UnitTests`, Infrastructure och
+  Api i `Grannbo.Api.Tests`, i samma relativa mapp. Undantag, med test på
+  annat ställe: `Program.cs` (alla endpoint-test), filerna i `Migrations/`
+  och `Configurations/` (`MigrationTests`, `BookingConstraintTests`),
+  `GrannboDbContextFactory.cs` (K33, K34) och `ProblemTexts.cs`
+  (endpoint-testen jämför titlarna med litteraler, D30).
+- `TestClock.cs` ligger en gång, i `api/tests/Shared/`, och länkas in med
+  `<Compile Include="..\Shared\TestClock.cs" Link="Shared\TestClock.cs" />`.
+  Dess testfil är `Grannbo.UnitTests/Shared/TestClockTests.cs`.
+
+### 14.2 Domänmodell (2.1)
+
+```mermaid
+erDiagram
+  Associations ||--o{ Apartments : har
+  Associations ||--o{ Resources : har
+  Apartments ||--o{ Users : bor
+  Apartments ||--o{ Bookings : "äger (kvoter per lägenhet)"
+  Users ||--o{ Bookings : "skapade"
+  Resources ||--o{ ResourceImages : har
+  Resources ||--o{ ResourceRules : "regler som data"
+  Resources ||--o{ Bookings : bokas
+```
+
+Alla id är `Guid` och sätts av anroparen (seed och tjänster använder
+`Guid.CreateVersion7()`; seed använder fasta id, 14.11). Alla tider i
+domänen är `DateTimeOffset` i UTC (offset 0); allt som räknas i lokal tid
+går genom `StockholmTime` (14.4). Alla fält är obligatoriska om inget annat
+står.
+
+```csharp
+namespace Grannbo.Domain;
+public sealed class DomainException(string message) : Exception(message);
+
+namespace Grannbo.Domain.Associations;
+public sealed class Association
+{
+    public Association(Guid id, string name);
+    public Guid Id { get; }
+    public string Name { get; }               // 1–200 tecken
+}
+
+namespace Grannbo.Domain.Apartments;
+public sealed class Apartment
+{
+    public Apartment(Guid id, Guid associationId, string number);
+    public Guid Id { get; }
+    public Guid AssociationId { get; }
+    public string Number { get; }             // 1–20 tecken, unik inom föreningen (databasen)
+}
+
+namespace Grannbo.Domain.Users;
+public enum UserRole { Resident, Board }
+public sealed class User
+{
+    public User(Guid id, Guid apartmentId, string displayName, UserRole role);
+    public Guid Id { get; }
+    public Guid ApartmentId { get; }          // varje användare hör till en lägenhet, också styrelsen
+    public string DisplayName { get; }        // 1–100 tecken
+    public UserRole Role { get; }
+}
+
+namespace Grannbo.Domain.Resources;
+public enum ResourceType { Laundry, Sauna, PartyRoom }
+public sealed class Resource
+{
+    public Resource(Guid id, Guid associationId, ResourceType type, string name,
+                    string description, int capacity, string openingHours);
+    public Guid Id { get; }
+    public Guid AssociationId { get; }
+    public ResourceType Type { get; }
+    public string Name { get; }               // 1–100 tecken
+    public string Description { get; }        // 1–2000 tecken
+    public int Capacity { get; }              // ≥ 1, antal personer; beskrivande, ingen regel läser det
+    public string OpeningHours { get; }       // 1–200 tecken, visningstext; passen kommer bara från FixedTimeSlots
+    public IReadOnlyList<ResourceImage> Images { get; }   // i Position-ordning
+    public IReadOnlyList<ResourceRule> Rules { get; }     // i Position-ordning
+    public ResourceImage AddImage(Guid id, string url, string altText, int width, int height, string contentType);
+    public ResourceRule AddRule(Guid id, string ruleType, string parametersJson);
+}
+public sealed class ResourceImage
+{
+    public Guid Id { get; }  public Guid ResourceId { get; }
+    public string Url { get; }          // 1–2048 tecken; börjar med https://, http:// eller /
+    public string AltText { get; }      // 1–300 tecken
+    public int Width { get; }  public int Height { get; }   // ≥ 1
+    public string ContentType { get; }  // image/avif, image/webp, image/jpeg eller image/png
+    public int Position { get; }        // = antalet bilder före tillägget (0, 1, 2 …)
+}
+public sealed class ResourceRule
+{
+    public Guid Id { get; }  public Guid ResourceId { get; }
+    public string RuleType { get; }     // 1–50 tecken; tolkas av RuleFactory (14.5), inte här
+    public string Parameters { get; }   // JSON-text som är ett objekt; lagras som jsonb
+    public int Position { get; }        // = antalet regler före tillägget
+}
+
+namespace Grannbo.Domain.Bookings;
+public enum BookingStatus { Pending, Confirmed, Completed, Cancelled, Rejected }
+public sealed class Booking
+{
+    public static Booking Create(Guid id, Guid resourceId, Guid apartmentId, Guid createdByUserId,
+        DateTimeOffset startUtc, DateTimeOffset endUtc, bool requiresApproval, DateTimeOffset createdAtUtc);
+    public Guid Id { get; }  public Guid ResourceId { get; }
+    public Guid ApartmentId { get; }        // bokningen tillhör lägenheten
+    public Guid CreatedByUserId { get; }
+    public DateTimeOffset StartUtc { get; }  public DateTimeOffset EndUtc { get; }
+    public BookingStatus Status { get; }     // lagrad status
+    public DateTimeOffset CreatedAtUtc { get; }
+    public DateTimeOffset? CancelledAtUtc { get; }
+    public BookingStatus StatusAt(DateTimeOffset nowUtc);
+    public void Cancel(DateTimeOffset nowUtc);
+}
+```
+
+Beteende (D122):
+- `Create` ger `Status = Pending` när `requiresApproval` är `true`, annars
+  `Confirmed`. Inget annat sätt att skapa en bokning finns i Fas 2.
+- `StatusAt(now)`: lagrad `Confirmed` och `EndUtc <= now` ger `Completed`;
+  annars den lagrade statusen. `Completed` skrivs aldrig till databasen i
+  Fas 2 (inget bakgrundsjobb, D129). `Rejected` skrivs bara av styrelsen i
+  Fas 4; i Fas 2 finns ingen väg dit utom testdata.
+- `Cancel(now)`: kräver att `StatusAt(now)` är `Pending` eller
+  `Confirmed`; sätter `Status = Cancelled` och `CancelledAtUtc = now`.
+- Aktiva bokningar (de som upptar passet) är de med lagrad status
+  `Pending`, `Confirmed` eller `Completed`. Samma mängd står i
+  databasens villkor (14.3) och i `BookedSlot` (14.5).
+- Kvoterna räknas per lägenhet och per `ResourceType` (D122): två
+  tvättstugor i samma förening delar lägenhetens tvättkvot.
+- **F18 (städkontroll) ingår inte.** Statusarna är specens fem.
+- **F16:** om svaret kräver att en användare har en egenskap som avgör vem
+  som får boka Dam- eller Herr-pass, behöver `User` ett nytt fält och en ny
+  migration. Övriga svarsalternativ klarar modellen utan ändring (14.13).
+
+Feltabell, `DomainException` (alla publika konstruktorer och metoder i
+Domain/Associations, Apartments, Users, Resources och Bookings). Villkoren
+prövas i tabellens ordning per anrop, och första träffen kastas. Textlängd
+mäts i textelement (`StringInfo.LengthInTextElements`), och tom betyder
+`string.IsNullOrWhiteSpace`.
+
+| Villkor | Meddelande (hela) |
+|---|---|
+| `Association`: `id == Guid.Empty` | `Föreningens id får inte vara tomt.` |
+| `Association`: namn tomt / > 200 | `Föreningens namn får inte vara tomt.` / `Föreningens namn får vara högst 200 tecken.` |
+| `Apartment`: `id` / `associationId` tomt | `Lägenhetens id får inte vara tomt.` / `Föreningens id får inte vara tomt.` |
+| `Apartment`: nummer tomt / > 20 | `Lägenhetsnumret får inte vara tomt.` / `Lägenhetsnumret får vara högst 20 tecken.` |
+| `User`: `id` / `apartmentId` tomt | `Användarens id får inte vara tomt.` / `Användaren måste höra till en lägenhet.` |
+| `User`: namn tomt / > 100 | `Användarens namn får inte vara tomt.` / `Användarens namn får vara högst 100 tecken.` |
+| `User`: `!Enum.IsDefined(role)` | `Okänd roll.` |
+| `Resource`: `id` / `associationId` tomt | `Lokalens id får inte vara tomt.` / `Föreningens id får inte vara tomt.` |
+| `Resource`: `!Enum.IsDefined(type)` | `Okänd lokaltyp.` |
+| `Resource`: namn tomt / > 100 | `Lokalens namn får inte vara tomt.` / `Lokalens namn får vara högst 100 tecken.` |
+| `Resource`: beskrivning tom / > 2000 | `Lokalens beskrivning får inte vara tom.` / `Lokalens beskrivning får vara högst 2000 tecken.` |
+| `Resource`: `capacity < 1` | `Kapaciteten måste vara minst 1.` |
+| `Resource`: öppettider tomma / > 200 | `Öppettiderna får inte vara tomma.` / `Öppettiderna får vara högst 200 tecken.` |
+| `AddImage`: `id` tomt | `Bildens id får inte vara tomt.` |
+| `AddImage`: url tom / > 2048 / fel början | `Bildens adress får inte vara tom.` / `Bildens adress får vara högst 2048 tecken.` / `Bildens adress måste börja med https://, http:// eller /.` |
+| `AddImage`: alt-text tom / > 300 | `Bilden måste ha en alt-text.` / `Bildens alt-text får vara högst 300 tecken.` |
+| `AddImage`: `width < 1` / `height < 1` | `Bildens bredd måste vara minst 1 px.` / `Bildens höjd måste vara minst 1 px.` |
+| `AddImage`: contentType utanför listan (skiftlägeskänsligt) | `Bildformatet stöds inte.` |
+| `AddRule`: `id` tomt | `Regelns id får inte vara tomt.` |
+| `AddRule`: typ tom / > 50 | `Regeltypen får inte vara tom.` / `Regeltypen får vara högst 50 tecken.` |
+| `AddRule`: parametrarna går inte att tolka som JSON, eller är inte ett objekt | `Regelns parametrar måste vara ett JSON-objekt.` |
+| `Booking.Create`: `id` / `resourceId` / `apartmentId` / `createdByUserId` tomt | `Bokningens id får inte vara tomt.` / `Lokalens id får inte vara tomt.` / `Lägenhetens id får inte vara tomt.` / `Användarens id får inte vara tomt.` |
+| `Booking.Create`, `StatusAt`, `Cancel`: någon tid med `Offset != TimeSpan.Zero` | `Tiden måste anges i UTC.` |
+| `Booking.Create`: `endUtc <= startUtc` | `Passets slut måste vara efter starten.` |
+| `Cancel`: `StatusAt(now)` är inte `Pending` eller `Confirmed` | `Bara en väntande eller bekräftad bokning kan avbokas.` |
+
+Testerna (2.1) asserterar hela meddelandet för varje rad, på båda sidor av
+varje längdgräns (gränsen och gränsen + 1, också med emoji, där en emoji
+räknas som ett tecken), med testdata där fälten skiljer sig åt (start ≠ slut,
+namn ≠ id). `StatusAt` prövas med `now` = `EndUtc` − 1 tick, `EndUtc` och
+`EndUtc` + 1 tick. Varje enum har ett test som jämför `Enum.GetNames` med en
+literal lista (samma värden som villkoren i 14.3).
+
+### 14.3 Databas och migrationer (2.2)
+
+PostgreSQL 17 (samma avbildning som Compose, `postgres:17-alpine`) via
+`Npgsql.EntityFrameworkCore.PostgreSQL`. `GrannboDbContext` har
+`DbSet`-egenskaperna `Associations`, `Apartments`, `Users`, `Resources`,
+`ResourceImages`, `ResourceRules` och `Bookings`. Tabell- och kolumnnamn är
+EF:s standard (tabell = `DbSet`-namnet, kolumn = egenskapens namn, båda
+citerade i SQL). Enum-värden lagras som text (`HasConversion<string>()`).
+Tider är `timestamp with time zone`. `ResourceRules.Parameters` är `jsonb`.
+`modelBuilder.HasPostgresExtension("btree_gist")`.
+
+| Tabell | Kolumner (typ, null?) | Nycklar, index och villkor (exakta namn) |
+|---|---|---|
+| `Associations` | `Id uuid`, `Name varchar(200)` | `PK_Associations` |
+| `Apartments` | `Id uuid`, `AssociationId uuid`, `Number varchar(20)` | `PK_Apartments`; FK → `Associations` (Restrict); unikt `IX_Apartments_AssociationId_Number` |
+| `Users` | `Id uuid`, `ApartmentId uuid`, `DisplayName varchar(100)`, `Role text` | `PK_Users`; FK → `Apartments` (Restrict); `CK_Users_Role`: `"Role" IN ('Resident', 'Board')` |
+| `Resources` | `Id uuid`, `AssociationId uuid`, `Type text`, `Name varchar(100)`, `Description varchar(2000)`, `Capacity integer`, `OpeningHours varchar(200)` | `PK_Resources`; FK → `Associations` (Restrict); `CK_Resources_Type`: `"Type" IN ('Laundry', 'Sauna', 'PartyRoom')`; `CK_Resources_Capacity`: `"Capacity" >= 1` |
+| `ResourceImages` | `Id uuid`, `ResourceId uuid`, `Url varchar(2048)`, `AltText varchar(300)`, `Width integer`, `Height integer`, `ContentType varchar(100)`, `Position integer` | `PK_ResourceImages`; FK → `Resources` (Cascade); unikt `IX_ResourceImages_ResourceId_Position`; `CK_ResourceImages_Size`: `"Width" >= 1 AND "Height" >= 1` |
+| `ResourceRules` | `Id uuid`, `ResourceId uuid`, `RuleType varchar(50)`, `Parameters jsonb`, `Position integer` | `PK_ResourceRules`; FK → `Resources` (Cascade); unikt `IX_ResourceRules_ResourceId_Position`; `CK_ResourceRules_Parameters`: `jsonb_typeof("Parameters") = 'object'` |
+| `Bookings` | `Id uuid`, `ResourceId uuid`, `ApartmentId uuid`, `CreatedByUserId uuid`, `StartUtc timestamptz`, `EndUtc timestamptz`, `Status text`, `CreatedAtUtc timestamptz`, `CancelledAtUtc timestamptz NULL` | `PK_Bookings`; FK → `Resources`, `Apartments`, `Users` (alla Restrict); `CK_Bookings_Status`: `"Status" IN ('Pending', 'Confirmed', 'Completed', 'Cancelled', 'Rejected')`; `CK_Bookings_Period`: `"EndUtc" > "StartUtc"`; index `IX_Bookings_ApartmentId_StartUtc`; **unikt delindex `IX_Bookings_ResourceId_StartUtc_Active`** på `("ResourceId", "StartUtc")` med filtret `"Status" IN ('Pending', 'Confirmed', 'Completed')`; **uteslutningsvillkoret `EX_Bookings_ResourceId_Period_Active`** (nedan) |
+
+Alla kolumner utom `CancelledAtUtc` är `NOT NULL`.
+
+**Dubbelbokning (D124, D125).** Spärren ligger i databasen, i två delar:
+1. Specens unika constraint (resurs + starttid) är det unika delindexet
+   ovan. Filtret undantar `Cancelled` och `Rejected`, så att ett avbokat
+   pass kan bokas igen (planens risk om avbokade pass).
+2. Pass med olika start som ändå överlappar (festlokalens heldag och kväll,
+   14.6) stoppas av ett uteslutningsvillkor, som läggs till för hand sist i
+   `Up` i `InitialCreate`, efter `CreateIndex` för delindexet:
+
+   ```csharp
+   migrationBuilder.Sql("""ALTER TABLE "Bookings" ADD CONSTRAINT "EX_Bookings_ResourceId_Period_Active" EXCLUDE USING gist ("ResourceId" WITH =, tstzrange("StartUtc", "EndUtc", '[)') WITH &&) WHERE ("Status" IN ('Pending', 'Confirmed', 'Completed'));""");
+   ```
+
+   och först i `Down`:
+   `migrationBuilder.Sql("""ALTER TABLE "Bookings" DROP CONSTRAINT "EX_Bookings_ResourceId_Period_Active";""");`
+
+   Delindexet skapas före uteslutningsvillkoret. PostgreSQL prövar
+   index i OID-ordning, så samma starttid ger `23505` från delindexet och
+   en överlappning med annan start ger `23P01` från uteslutningsvillkoret.
+   Båda prövas i `BookingConstraintTests` (14.10). Ger någon av dem den
+   andra koden lämnas det tillbaka till arkitekten.
+
+`PostgresConstraints` (Infrastructure) har konstanterna
+`SlotStartUnique = "IX_Bookings_ResourceId_StartUtc_Active"`,
+`SlotOverlapExclusion = "EX_Bookings_ResourceId_Period_Active"`,
+`UniqueViolation = "23505"` och `ExclusionViolation = "23P01"`.
+
+**Migrationer.** `dotnet-ef` är ett lokalt verktyg (`api/.config/dotnet-tools.json`,
+K32) och `Microsoft.EntityFrameworkCore.Design` en `PrivateAssets="all"`-referens
+i Infrastructure. `GrannboDbContextFactory : IDesignTimeDbContextFactory<GrannboDbContext>`
+använder anslutningssträngen
+`Host=localhost;Database=grannbo_design;Username=design;Password=design`
+(verktygen ansluter inte vid `migrations add` och `has-pending-model-changes`).
+Den enda migrationen i Fas 2 är `InitialCreate` i
+`src/Grannbo.Infrastructure/Persistence/Migrations/`, skapad med K33 och
+därefter utökad för hand bara med de två `Sql`-anropen ovan. K34 ska ge
+EXIT=0 efter varje ändring av modellen.
+
+**Hur migrationen körs.** `DatabaseInitializer : IHostedService` (registrerad
+av `AddGrannboInfrastructure`) kör i `StartAsync`, i den här ordningen:
+1. Läser `ConnectionStrings:Grannbo` ur `IConfiguration`. Saknas den eller
+   är tom: `DatabaseStartupException` med `InfrastructureTexts.MissingConnectionString`.
+2. Om `Grannbo:Database:MigrateOnStartup` är `true`: `Database.MigrateAsync(ct)`.
+   `NpgsqlException` och `TimeoutException` fångas och kastas om som
+   `DatabaseStartupException(InfrastructureTexts.DatabaseUnreachable, inner)`.
+3. Från 2.7: om `Grannbo:Database:SeedDemoData` är `true`:
+   `DemoDataSeeder.SeedAsync(ct)` (14.11).
+
+Värdena läses med `IConfiguration.GetValue<bool>(…)` (saknas = `false`).
+Hosted services startar före Kestrel, så `/health` svarar först när
+migrationen är klar; det prövas av K16 efter K35 (avsnitt 11 rad 2.2).
+`Program.cs` fångar `DatabaseStartupException` runt `app.Run()`, skriver
+bara `ex.Message` till `Console.Error` och returnerar `1` (14.8).
+
+| Konstant i `InfrastructureTexts` | Text (hel) |
+|---|---|
+| `MissingConnectionString` | `Anslutningssträngen ConnectionStrings:Grannbo saknas. Sätt miljövariabeln ConnectionStrings__Grannbo, eller starta API:t med docker compose up.` |
+| `DatabaseUnreachable` | `Databasen kunde inte nås vid start. Kontrollera att PostgreSQL körs (docker compose up -d db) och att ConnectionStrings:Grannbo stämmer.` |
+| `SaveFailed` | `Bokningen kunde inte sparas i databasen.` (2.10; används när ett databasfel som inte är en av de två spärrarna kastas om, med originalet som inre undantag) |
+
+Ingen anslutningssträng står i någon `appsettings*.json` (D124). Compose
+sätter den (14.9); för `dotnet run` utan Compose sätts miljövariabeln
+`ConnectionStrings__Grannbo` (README i 1.24).
+
+### 14.4 Tid: `StockholmTime` och `SwedishDates` (2.3)
+
+All logik räknar i `Europe/Stockholm`, och allt lagras i UTC (specen,
+avsnitt 7). Ingen kod i `api/src/` läser `DateTime.Now`, `DateTime.UtcNow`,
+`DateTimeOffset.Now`, `DateTimeOffset.UtcNow`, `TimeZoneInfo.Local`,
+`TimeProvider.GetLocalNow` eller `CultureInfo.CurrentCulture`; tiden kommer
+från en injicerad `TimeProvider` (14.5), och svenska namn kommer från egna
+tabeller, inte från en kultur (D123).
+
+```csharp
+namespace Grannbo.Domain.Time;
+public static class StockholmTime
+{
+    public const string ZoneId = "Europe/Stockholm";
+    public static TimeZoneInfo Zone { get; }                         // FindSystemTimeZoneById(ZoneId)
+    public static DateTime ToLocal(DateTimeOffset utc);              // Kind = Unspecified
+    public static DateOnly LocalDate(DateTimeOffset utc);
+    public static DateTimeOffset ToStockholmOffset(DateTimeOffset utc); // samma ögonblick, lokal offset (+01:00/+02:00)
+    public static bool TryToUtc(DateOnly date, TimeOnly time, out DateTimeOffset utc); // false i sommartidsgapet; tvetydig tid ger det tidigare ögonblicket
+    public static DateTimeOffset ToUtcLenient(DateOnly date, TimeOnly time); // gapet ger första ögonblicket efter gapet; tvetydig tid ger det tidigare
+    public static DateOnly StartOfIsoWeek(DateOnly date);            // måndagen
+    public static int IsoWeek(DateOnly date);                        // ISOWeek.GetWeekOfYear
+}
+public static class SwedishDates
+{
+    public static string WeekdayName(DayOfWeek day);   // "måndag" … "söndag"
+    public static string MonthName(int month);         // "januari" … "december"
+    public static string DayMonth(DateOnly date);      // "29 november" (dag utan inledande nolla)
+    public static string DayMonthYear(DateOnly date);  // "29 november 2026"
+    public static string Time(TimeOnly time);          // "00:00" (HH:mm, invariant)
+}
+```
+
+| Modul, villkor | Undantag och meddelande (hela) |
+|---|---|
+| `StockholmTime.Zone`: zonen finns inte | `InvalidOperationException("Tidszonen Europe/Stockholm finns inte på den här datorn.", inner)` |
+| `StockholmTime`: en `DateTimeOffset`-parameter har `Offset != 0` | `ArgumentException("Tiden måste anges i UTC.")` |
+| `SwedishDates.WeekdayName`: `!Enum.IsDefined(day)` | `ArgumentOutOfRangeException` med meddelandet `Okänd veckodag.` |
+| `SwedishDates.MonthName`: `month` utanför 1–12 | `ArgumentOutOfRangeException` med meddelandet `Månaden måste vara mellan 1 och 12.` |
+
+`ArgumentOutOfRangeException` lägger till parameternamnet i `Message`;
+testerna asserterar därför `ex.Message` med `StartsWith` på hela texten
+ovan och `ex.ParamName` lika med parameterns namn.
+
+Testfall (2.3), alla som literaler i testfilen:
+- `ToStockholmOffset(2026-12-07T06:00:00Z)` = `2026-12-07T07:00:00+01:00`;
+  `ToStockholmOffset(2026-06-08T05:00:00Z)` = `2026-06-08T07:00:00+02:00`.
+- Gapet: `TryToUtc(2026-03-29, 02:30)` = `false`;
+  `ToUtcLenient(2026-03-29, 02:30)` = `2026-03-29T01:00:00Z`.
+- Tvetydig tid: `TryToUtc(2026-10-25, 02:30)` = `true` med
+  `2026-10-25T00:30:00Z`; `ToUtcLenient` ger samma.
+- `IsoWeek`: 2025-12-29 → 1, 2026-11-30 → 49, 2026-12-28 → 53,
+  2027-01-04 → 1. `StartOfIsoWeek(2027-01-03)` = 2026-12-28.
+- `MonthName` med 0, 1, 12 och 13; `WeekdayName` med `(DayOfWeek)7`.
+- Testet för `Zone` kräver offset +01:00 för 2026-01-15 och +02:00 för
+  2026-07-15, och `TestClock` (14.10) har `LocalTimeZone = TimeZoneInfo.Utc`,
+  så att kod som läser lokal tid ger fel värde även på en svensk dator.
+
+### 14.5 Regelmotorn (2.3)
+
+Regler är data (specen, avsnitt 3): varje rad i `ResourceRules` blir en
+instans av en regelklass via `RuleFactory`, med parametrarna tolkade och
+kontrollerade när instansen skapas. Motorn kör **alla** regler och samlar
+**alla** överträdelser (D123).
+
+```csharp
+namespace Grannbo.Domain.Rules;
+
+public interface IBookingRule                     // specens gränssnitt, ordagrant
+{
+    string RuleType { get; }
+    Task<RuleResult> EvaluateAsync(BookingRequest request, RuleContext context, CancellationToken ct);
+}
+
+public enum BookingAction { Create, Cancel }
+
+public sealed record BookingRequest(
+    BookingAction Action,
+    Guid ResourceId,
+    ResourceType ResourceType,
+    Guid ApartmentId,
+    DateTimeOffset StartUtc,
+    DateTimeOffset EndUtc);
+
+public sealed record BookedSlot(                  // en aktiv bokning (Pending, Confirmed, Completed)
+    Guid BookingId, Guid ResourceId, DateTimeOffset StartUtc, DateTimeOffset EndUtc);
+
+public sealed record RuleContext(
+    DateTimeOffset NowUtc,                        // läst en gång av motorn ur TimeProvider
+    IReadOnlyList<BookedSlot> ApartmentBookings); // lägenhetens aktiva bokningar på lokaler av samma typ,
+                                                  // utan den bokning som avbokas
+
+public sealed record RuleViolation(string RuleType, string Message);
+
+public sealed record RuleResult(IReadOnlyList<RuleViolation> Violations, bool RequiresApproval)
+{
+    public static RuleResult Ok { get; }                              // inga överträdelser, false
+    public static RuleResult Violation(string ruleType, string message);
+    public static RuleResult Approval { get; }                        // inga överträdelser, true
+}
+
+public sealed record RuleEvaluation(IReadOnlyList<RuleViolation> Violations, bool RequiresApproval)
+{
+    public bool IsAllowed => Violations.Count == 0;
+}
+
+public sealed class BookingRuleEngine(TimeProvider clock)
+{
+    public Task<RuleEvaluation> EvaluateAsync(
+        BookingRequest request,
+        IReadOnlyList<IBookingRule> rules,
+        IReadOnlyList<BookedSlot> apartmentBookings,
+        CancellationToken ct);
+}
+
+public static class RuleTypes                     // värdet = namnet
+{
+    public const string FixedTimeSlots = "FixedTimeSlots";
+    public const string WeeklyBookingWindow = "WeeklyBookingWindow";
+    public const string BookingWindow = "BookingWindow";
+    public const string SlotCategory = "SlotCategory";
+    public const string MaxBookingsPerPeriod = "MaxBookingsPerPeriod";
+    public const string CancellationDeadline = "CancellationDeadline";
+    public const string RequiresApproval = "RequiresApproval";
+    public const string SlotHasStarted = "SlotHasStarted"; // motorns inbyggda kontroll, ingen regelrad
+}
+
+public static class RuleFactory
+{
+    public static IBookingRule Create(string ruleType, string parametersJson);
+}
+
+public sealed class RuleParameters                // läser och kontrollerar ett parameterobjekt
+{
+    public static RuleParameters Parse(string ruleType, string parametersJson);
+    public int GetInt(string name, int min, int max);
+    public TimeOnly GetTime(string name);                           // "HH:mm"
+    public DayOfWeek GetDayOfWeek(string name);                     // "Monday" … "Sunday"
+    public TEnum GetEnum<TEnum>(string name) where TEnum : struct, Enum;
+    public IReadOnlyList<RuleParameters> GetObjectArray(string name, int minCount);
+    public IReadOnlyList<DayOfWeek>? GetOptionalDays(string name);  // saknas = null = alla dagar
+    public void EnsureNoOtherProperties();                          // anropas sist av varje regel
+}
+
+public sealed class RuleConfigurationException(string message) : Exception(message);
+```
+
+**Motorn, steg för steg.**
+1. Kontrollerar indata (feltabellen nedan).
+2. `now = clock.GetUtcNow()`, en gång. Har `now` en offset skild från 0
+   kastas `InvalidOperationException` (feltabellen).
+3. Inbyggd kontroll `SlotHasStarted`, före reglerna: `now >= request.StartUtc`
+   ger en överträdelse (texten nedan, olika för `Create` och `Cancel`).
+4. Varje regel i listans ordning (= `Position`): `ct.ThrowIfCancellationRequested()`,
+   sedan `EvaluateAsync(request, new RuleContext(now, apartmentBookings), ct)`.
+   Ingen regel hoppas över, oavsett tidigare överträdelser.
+5. Resultatet: alla överträdelser i ordningen ovan, och `RequiresApproval`
+   = `true` om någon regel gav `true` och `request.Action == Create`.
+
+Varje regel som inte gäller en `Action` returnerar `RuleResult.Ok` för den:
+`CancellationDeadline` gäller bara `Cancel`; alla andra regler bara `Create`.
+
+| Modul, villkor | Undantag och meddelande (hela) |
+|---|---|
+| Motorn: `request` är `null` | `ArgumentException("Bokningsförfrågan saknas.")` |
+| Motorn: `rules` eller `apartmentBookings` är `null` | `ArgumentException("Reglerna saknas.")` / `ArgumentException("Lägenhetens bokningar saknas.")` |
+| Motorn: `StartUtc` eller `EndUtc` har offset ≠ 0 | `ArgumentException("Tiden måste anges i UTC.")` |
+| Motorn: `EndUtc <= StartUtc` | `ArgumentException("Passets slut måste vara efter starten.")` |
+| Motorn: `!Enum.IsDefined(request.Action)` | `ArgumentException("Okänd åtgärd.")` |
+| Motorn: klockan gav offset ≠ 0 | `InvalidOperationException("Klockan gav en tid som inte är UTC.")` |
+| `RuleFactory`: okänd typ (skiftlägeskänsligt) | `RuleConfigurationException("Okänd regeltyp: <typ>.")` |
+| `RuleParameters.Parse`: inte JSON eller inte ett objekt | `RuleConfigurationException("Parametrarna för <typ> måste vara ett JSON-objekt.")` |
+| `RuleParameters`: samma namn två gånger | `RuleConfigurationException("Parametern <namn> förekommer mer än en gång för <typ>.")` |
+| `RuleParameters`: parametern saknas | `RuleConfigurationException("Parametern <namn> saknas för <typ>.")` |
+| `RuleParameters`: fel JSON-typ | `RuleConfigurationException("Parametern <namn> för <typ> har fel typ.")` |
+| `RuleParameters`: värdet utanför gränser, fel form (`HH:mm`, veckodag, enum-namn, skiftlägeskänsligt) eller för få element | `RuleConfigurationException("Parametern <namn> för <typ> har ett ogiltigt värde.")` |
+| `EnsureNoOtherProperties`: okänd parameter | `RuleConfigurationException("Parametern <namn> finns inte för <typ>.")` |
+
+`<typ>` och `<namn>` är värdena ordagrant. För element i en lista är
+`<namn>` sökvägen, t.ex. `slots[1].start`. `RuleConfigurationException`
+når aldrig användaren rått: i API:t blir den 500 med den vanliga titeln
+(14.7) och loggas.
+
+| Inbyggd kontroll | Överträdelse (`RuleType`, text) |
+|---|---|
+| `SlotHasStarted`, `Create` | `SlotHasStarted`, `Passet har redan börjat.` |
+| `SlotHasStarted`, `Cancel` | `SlotHasStarted`, `Passet har redan börjat och kan inte avbokas.` |
+
+Testerna (2.3) använder falska regler i testprojektet och `TestClock`.
+De kräver: att två regler som båda bryts ger två överträdelser i
+listans ordning, med hela texterna; att en regel efter en bruten regel
+ändå anropas (räknare i den falska regeln); att `SlotHasStarted` står först;
+gränsen `now` = start − 1 tick, start, start + 1 tick; att klockan läses
+exakt en gång (räknare i `TestClock`); `RequiresApproval` för `Create` och
+`Cancel`; ett avbrutet `ct`; och varje rad i feltabellerna med hela
+meddelandet. `RuleFactory` i 2.3 känner inga typer än, så alla typer ger
+`Okänd regeltyp`; 2.4–2.6 lägger till en gren per regeltyp.
+
+### 14.6 Reglerna (2.4, 2.5, 2.6)
+
+Varje regel är en klass `<RuleType>Rule : IBookingRule` med en konstruktor
+`internal <RuleType>Rule(RuleParameters p)` som läser alla parametrar och
+sist anropar `p.EnsureNoOtherProperties()`. `RuleFactory.Create` väljer
+klass på `ruleType`. Meddelandena nedan är hela texterna; `{…}` byts mot
+värden formaterade med `SwedishDates` i Stockholmstid.
+
+**`ResourceRuleSet` (2.4, utökas i 2.5).**
+
+```csharp
+public sealed class ResourceRuleSet
+{
+    public static ResourceRuleSet Create(IEnumerable<ResourceRule> rules); // i Position-ordning
+    public IReadOnlyList<IBookingRule> All { get; }
+    public FixedTimeSlotsRule Slots { get; }
+    public WeeklyBookingWindowRule? WeeklyWindow { get; }
+    public BookingWindowRule? Window { get; }        // 2.5
+    public SlotCategoryRule? Category { get; }       // 2.5
+}
+```
+
+| Villkor | Undantag och meddelande |
+|---|---|
+| ingen regel `FixedTimeSlots` | `RuleConfigurationException("Lokalen saknar regeln FixedTimeSlots.")` |
+| någon annan typ än `MaxBookingsPerPeriod` förekommer mer än en gång | `RuleConfigurationException("Regeln <typ> finns mer än en gång för lokalen.")` |
+
+**`FixedTimeSlots` (2.4).** Parametrar:
+`{ "slots": [ { "start": "HH:mm", "end": "HH:mm", "days": ["Monday", …] } ] }`.
+`slots` har minst ett element. `days` får saknas (= alla dagar) men är inte
+tom om den finns. `end == start` är ogiltigt; `end < start` betyder att
+passet slutar nästa dag. Två element med samma `start` och en gemensam dag
+är ogiltigt (`slots[i].start`). Överlappande pass är tillåtna (festlokalen).
+
+```csharp
+public sealed record SlotOccurrence(DateTimeOffset StartUtc, DateTimeOffset EndUtc);
+public sealed class FixedTimeSlotsRule : IBookingRule
+{
+    public IReadOnlyList<SlotOccurrence> SlotsBetween(DateOnly fromLocal, DateOnly toLocal); // båda inklusive
+    public bool IsSlot(DateTimeOffset startUtc, DateTimeOffset endUtc);
+}
+```
+
+Ett pass på lokal dag `d` börjar `d` + `start` och slutar `d` + `end`
+(eller `d + 1` + `end` om `end < start`), omräknat med `TryToUtc`. Ett pass
+vars start eller slut ligger i sommartidsgapet finns inte den dagen.
+`SlotsBetween` ger passen sorterade på start och sedan slut.
+`SlotsBetween` med `toLocal < fromLocal` ger `ArgumentException("Slutdatumet får inte vara före startdatumet.")`.
+Överträdelse när `IsSlot` är `false`: `Tiden är inte ett av lokalens pass.`
+
+**`WeeklyBookingWindow` (2.4).** Parametrar `{ "opensOnDay": "Sunday", "opensAtTime": "00:00" }`.
+
+```csharp
+public sealed class WeeklyBookingWindowRule : IBookingRule
+{
+    public DateTimeOffset OpensAt(DateTimeOffset slotStartUtc);
+}
+```
+
+`OpensAt`: `m = StartOfIsoWeek(LocalDate(slotStartUtc))`; öppningsdagen är
+`m − 7 + ((int)opensOnDay + 6) % 7` dagar (måndag = 0 … söndag = 6 i veckan
+före); öppningen är `ToUtcLenient(öppningsdagen, opensAtTime)`. Bokning är
+tillåten när `now >= OpensAt(start)`. Det täcker alla fall: innevarande
+veckas fönster öppnade veckan före, och ett pass två veckor fram har en
+öppning som inte har kommit.
+
+Överträdelse: `Bokningen för vecka {IsoWeek(passets lokala datum)} öppnar {WeekdayName} {DayMonth} kl. {Time}.`
+(öppningens lokala veckodag, datum och klockslag).
+
+Testfallen (2.4), med standardparametrarna om inget annat står. Varje
+fall har ett eget test med fallet i namnet:
+
+| Fall | Pass (lokal start, UTC) | `now` (UTC) | Väntat |
+|---|---|---|---|
+| lördag 23:59 | mån 2026-11-30 07:00, `06:00Z` | `2026-11-28T22:59:00Z` | `Bokningen för vecka 49 öppnar söndag 29 november kl. 00:00.` |
+| precis före | samma | `2026-11-28T22:59:59.9999999Z` | samma text |
+| söndag 00:00 | samma | `2026-11-28T23:00:00Z` | ingen överträdelse |
+| precis efter | samma | `2026-11-28T23:00:00.0000001Z` | ingen överträdelse |
+| sommartid | mån 2026-03-30 07:00, `05:00Z` | `2026-03-28T22:59:59.9999999Z` / `2026-03-28T23:00:00Z` | `Bokningen för vecka 14 öppnar söndag 29 mars kl. 00:00.` / ingen |
+| vintertid | mån 2026-10-26 07:00, `06:00Z` | `2026-10-24T21:59:59.9999999Z` / `2026-10-24T22:00:00Z` | `Bokningen för vecka 44 öppnar söndag 25 oktober kl. 00:00.` / ingen |
+| vecka 52 → 1 | mån 2025-12-29 07:00, `06:00Z` | `2025-12-27T22:59:59.9999999Z` / `2025-12-27T23:00:00Z` | `Bokningen för vecka 1 öppnar söndag 28 december kl. 00:00.` / ingen |
+| vecka 53 | mån 2026-12-28 07:00, `06:00Z` | `2026-12-26T22:59:59.9999999Z` | `Bokningen för vecka 53 öppnar söndag 27 december kl. 00:00.` |
+| vecka 53 → 1 | mån 2027-01-04 07:00, `06:00Z` | `2027-01-02T22:59:59.9999999Z` / `2027-01-02T23:00:00Z` | `Bokningen för vecka 1 öppnar söndag 3 januari kl. 00:00.` / ingen |
+| två veckor fram | mån 2026-12-07 07:00, `06:00Z` | `2026-11-29T11:00:00Z` | `Bokningen för vecka 50 öppnar söndag 6 december kl. 00:00.` |
+| innevarande vecka | fre 2026-12-04 07:00, `06:00Z` | `2026-12-02T11:00:00Z` | ingen överträdelse |
+| andra parametrar (`Saturday`, `18:00`) | mån 2026-11-30 07:00 | `2026-11-28T16:59:59.9999999Z` / `2026-11-28T17:00:00Z` | `Bokningen för vecka 49 öppnar lördag 28 november kl. 18:00.` / ingen |
+
+Fallet "vintertid" fälls av en kod som räknar med en fast offset +01:00,
+och "sommartid" av en som räknar med +02:00.
+
+`FixedTimeSlots`-testen (2.4) använder tvättstugans pass (07–10, 10–13,
+13–16, 16–19, 19–22) och bastuns (16–17 … 21–22): rätt pass, start rätt men
+fel slut, en minut fel start, ett pass över midnatt (`"start": "18:00",
+"end": "01:00"`, slut nästa dag), `days` som utesluter dagen, och
+`SlotsBetween` över 2026-03-29 med ett pass `02:00–03:00` (finns inte den
+dagen) och över 2026-10-25.
+
+**`BookingWindow` (2.5). Väntar på F17 (punkt c i 14.13).** Parametrarna
+`{ "maxMonthsAhead": <int 1–24>, "minDaysAhead": <int 0–365> }` och
+gränssnittet nedan står fast; beräkningen och texterna är arkitektens
+förslag tills F17 har bekräftat hur "högst 3 mån fram" och "minst 7 dagar
+innan" räknas.
+
+```csharp
+public sealed class BookingWindowRule : IBookingRule
+{
+    public bool IsWithin(DateTimeOffset slotStartUtc, DateTimeOffset nowUtc);
+}
+```
+
+Förslag: `idag = LocalDate(now)`, `d = LocalDate(start)`; tillåtet när
+`d <= idag.AddMonths(maxMonthsAhead)` och `d >= idag.AddDays(minDaysAhead)`.
+Texter: `Det går att boka högst {maxMonthsAhead} månader fram, alltså till och med {DayMonthYear}.`
+och `Bokningen måste göras minst {minDaysAhead} dagar innan. Första dag som går att boka är {DayMonthYear}.`
+Båda kan ges samtidigt bara om parametrarna motsäger varandra, vilket
+`RuleParameters` inte stoppar; testerna prövar varje gräns för sig.
+
+**`SlotCategory` (2.5). Väntar på F16.** Gränssnittet står fast:
+
+```csharp
+public enum SlotCategoryKind { Women, Men, Mixed }   // Dam, Herr, Gemensamt
+public sealed class SlotCategoryRule : IBookingRule
+{
+    public SlotCategoryKind CategoryFor(DateTimeOffset slotStartUtc);
+}
+```
+
+Parametrarnas form (vilka pass som får vilken märkning) och om regeln
+någonsin ger en överträdelse avgörs av F16. Är märkningen bara information
+(alternativet i 14.13 som inte kräver modelländring) ger `EvaluateAsync`
+alltid `RuleResult.Ok`, och märkningen visas i passlistan (14.7).
+
+**Festlokalens pass (2.5). Väntar på F17.** Passen är parametrar till
+`FixedTimeSlots` (heldag och kväll, kvällen över midnatt till 01:00 som
+`end < start`). Att heldag och kväll samma dag inte kan bokas båda stoppas
+av `EX_Bookings_ResourceId_Period_Active` (14.3) utan regelkod, eftersom
+passen överlappar. Inga värden skrivs in förrän F17 är besvarad.
+
+**`MaxBookingsPerPeriod` (2.6).** Parametrar `{ "max": <int 1–100>, "period": "Day" | "Week" | "Month" }`
+(`QuotaPeriod`). Perioden är den lokala kalenderperiod som innehåller
+passets lokala startdatum: `Day` = datumet, `Week` = ISO-veckan, `Month` =
+kalendermånaden. Räknar `context.ApartmentBookings` vars lokala startdatum
+ligger i samma period. `antal >= max` ger:
+- `Day`: `Max {max} pass per dag. Lägenheten har redan {antal} pass {DayMonth}.`
+- `Week`: `Max {max} pass per vecka. Lägenheten har redan {antal} pass vecka {IsoWeek}.`
+- `Month`: `Max {max} pass per månad. Lägenheten har redan {antal} pass i {MonthName}.`
+
+**`Month` väntar på F17 (punkt b):** blir svaret något annat än
+kalendermånad efter passets startdatum läggs ett nytt värde till i
+`QuotaPeriod` i 2.6; databasen ändras inte. Testen (2.6) prövar `max` − 1,
+`max` och `max` + 1 befintliga, två användare i samma lägenhet (räknas
+ihop), en annan lägenhet (räknas inte), veckogränsen söndag 23:59/måndag
+00:00 lokal tid, och en kvällsbokning 18:00–01:00 den sista i månaden (räknas
+på startdatumet).
+
+**`CancellationDeadline` (2.6).** Parametrar `{ "amount": <int 1–365>, "unit": "Hours" | "Days" }`
+(`DeadlineUnit`). Sista tid: `Hours` = `start − amount h` (exakt längd);
+`Days` = `ToUtcLenient(LocalDate(start) − amount dagar, lokal starttid)`
+(samma klockslag i lokal tid, D123). Tillåtet när `now <= sista tid`.
+Överträdelse: `Det går inte längre att avboka. Sista tid var {DayMonth} kl. {Time}.`
+Testen: sista tid − 1 tick, exakt, + 1 tick, för `Hours` (1 och 2) och `Days`
+(14), och `Days` över omställningen till vintertid (pass 2026-11-01 18:00,
+14 dagar: sista tid 2026-10-18 18:00 +02:00 = `2026-10-18T16:00:00Z`).
+
+**`RequiresApproval` (2.6).** Parametrar `{}`. `Create` ger
+`RuleResult.Approval`; ingen överträdelse finns.
+
+**Standardreglerna** (lagras som data av seed-datan i 2.7, i den här
+ordningen per lokal). Värdena är specens tabell; det som väntar på svar är
+markerat.
+
+| Lokal | Regler (`RuleType`: parametrar) |
+|---|---|
+| Tvättstuga | `FixedTimeSlots`: `07:00–10:00`, `10:00–13:00`, `13:00–16:00`, `16:00–19:00`, `19:00–22:00`, alla dagar; `WeeklyBookingWindow`: `Sunday`, `00:00`; `MaxBookingsPerPeriod`: 2, `Week`; `CancellationDeadline`: 1, `Hours` |
+| Bastu | `FixedTimeSlots`: `16:00–17:00` … `21:00–22:00`, alla dagar; `SlotCategory`: **väntar på F16**; `WeeklyBookingWindow`: `Sunday`, `00:00`; `MaxBookingsPerPeriod`: 1, `Day`; `MaxBookingsPerPeriod`: 3, `Week`; `CancellationDeadline`: 2, `Hours` |
+| Festlokal | `FixedTimeSlots`: **väntar på F17**; `BookingWindow`: 3, 7 (**räknesättet väntar på F17**); `MaxBookingsPerPeriod`: 1, `Month` (**väntar på F17**); `CancellationDeadline`: 14, `Days`; `RequiresApproval` |
+
+### 14.7 API (2.8, 2.9, 2.10)
+
+Minimal API under `/api`. JSON i camelCase, enum som strängar
+(`JsonStringEnumConverter`), alla tider i svaren i Stockholms offset, t.ex.
+`"2026-12-07T07:00:00+01:00"`. Fel skrivs som `application/problem+json`
+av `ApiProblems` direkt med `TypedResults.Json`, inte via
+`IProblemDetailsService`, så att `CustomizeProblemDetails` (5.2) inte
+skriver över endpointens titel (D127). Formen är
+`{ "status": <kod>, "title": "<titel>" }`, för 400 med fältfel också
+`"errors": { "<fält>": ["<text>", …] }`, och för 422 `"violations": [ { "ruleType": "…", "message": "…" } ]`.
+
+```csharp
+namespace Grannbo.Api.Http;
+public static class ApiProblems
+{
+    public static IResult Problem(int status, string title);
+    public static IResult Validation(IReadOnlyDictionary<string, string[]> errors); // 400, ProblemTexts.ValidationTitle
+    public static IResult RulesViolated(string title, IReadOnlyList<RuleViolation> violations); // 422
+}
+public static class JsonBody
+{
+    public const int MaxBytes = 4096;
+    public static Task<JsonBodyResult> ReadObjectAsync(HttpRequest request, CancellationToken ct);
+}
+public abstract record JsonBodyResult
+{
+    public sealed record Ok(JsonElement Object) : JsonBodyResult;      // ett JSON-objekt
+    public sealed record UnsupportedMediaType : JsonBodyResult;         // → 415
+    public sealed record TooLarge : JsonBodyResult;                     // → 413
+    public sealed record Unreadable : JsonBodyResult;                   // → 400 BadRequestUnreadableTitle
+}
+public static class QueryValidation
+{
+    public static IReadOnlyDictionary<string, string[]> CheckKeys(IQueryCollection query, IReadOnlySet<string> allowed);
+}
+```
+
+`JsonBody.ReadObjectAsync`, i ordning: `Content-Type` som inte är
+`application/json` (parametern `charset=utf-8` tillåts) → `UnsupportedMediaType`;
+`Content-Length` > `MaxBytes`, eller fler än `MaxBytes` byte lästa → `TooLarge`;
+tom kropp, ogiltig JSON, djup > 4 eller något annat än ett objekt → `Unreadable`.
+
+**Texter (`ProblemTexts`, hela).** Testerna jämför med litteraler (D30).
+
+| Konstant | Text | Uppgift |
+|---|---|---|
+| `NotFoundTitle` | `Det du sökte finns inte.` | 1.3 |
+| `InternalServerErrorTitle` | `Ett oväntat fel inträffade. Försök igen senare.` | 1.3 |
+| `MethodNotAllowedTitle` | `Metoden stöds inte på den här adressen.` | 2.8 |
+| `BadRequestUnreadableTitle` | `Förfrågan kunde inte tolkas.` | 2.8 |
+| `ValidationTitle` | `Förfrågan innehåller fel.` | 2.8 |
+| `ResourceNotFoundTitle` | `Lokalen finns inte.` | 2.8 |
+| `UnauthorizedTitle` | `Du måste vara inloggad.` | 2.9 |
+| `UnsupportedMediaTypeTitle` | `Förfrågan måste skickas som JSON.` | 2.9 |
+| `PayloadTooLargeTitle` | `Förfrågan är för stor.` | 2.9 |
+| `BookingNotFoundTitle` | `Bokningen finns inte.` | 2.9 |
+| `RulesViolatedTitle` | `Bokningen bryter mot lokalens regler.` | 2.9 |
+| `CancelRulesViolatedTitle` | `Avbokningen bryter mot lokalens regler.` | 2.9 |
+| `AlreadyCancelledTitle` | `Bokningen är redan avbokad.` | 2.9 |
+| `NotCancellableTitle` | `Bokningen kan inte avbokas.` | 2.9 |
+| `SlotTakenTitle` | `Passet är redan bokat.` | 2.10 |
+
+**Fältfel (400, `errors`).** Nycklarna är fältens namn i camelCase.
+Alla fel samlas innan svaret skrivs (inte bara det första).
+
+| Villkor | Text |
+|---|---|
+| fält som inte finns | `Fältet finns inte.` |
+| samma fält två gånger | `Fältet förekommer mer än en gång.` |
+| fältet saknas | `Fältet saknas.` |
+| fältet är inte en JSON-sträng | `Fältet måste vara en sträng.` |
+| `resourceId` inte ett GUID i formen `D` | `Fältet måste vara ett id (GUID).` |
+| `startsAt`/`endsAt` matchar inte `^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z\|[+-]\d{2}:\d{2})$`, eller `DateTimeOffset.TryParseExact(s, "yyyy-MM-dd'T'HH:mm:ssK", CultureInfo.InvariantCulture, …)` misslyckas | `Fältet måste vara en tid med tidszon, till exempel 2026-12-07T07:00:00+01:00.` |
+| båda tiderna giltiga och `endsAt <= startsAt` (nyckel `endsAt`) | `Fältet måste vara senare än startsAt.` |
+| `from`/`to` (fråga) inte `yyyy-MM-dd` (`DateOnly.TryParseExact`, invariant) | `Fältet måste vara ett datum, till exempel 2026-12-07.` |
+| `to < from` (nyckel `to`) | `Fältet får inte vara före from.` |
+| `to − from + 1 > 31` dagar (nyckel `to`) | `Högst 31 dagar åt gången.` |
+
+**Endpoints och alla statuskoder.** Ett `{…:guid}`-segment som inte är ett
+GUID matchar ingen route och ger 404 med `NotFoundTitle`. 405 ges för varje
+annan metod mot en befintlig sökväg, med `MethodNotAllowedTitle` (5.2).
+500 ges för varje ohanterat undantag, med `InternalServerErrorTitle` och
+utan undantagets text.
+
+`GET /api/resources` (2.8). Ingen identitet krävs i Fas 2 (D126).
+Frågeparametrar ignoreras.
+
+| Kod | När | Kropp |
+|---|---|---|
+| 200 | alltid annars | `ResourceView[]`, sorterad på `Type` (`Laundry`, `Sauna`, `PartyRoom`) och sedan `Name` (ordinal) |
+| 405 | annan metod än GET | problem |
+| 500 | oväntat fel | problem |
+
+`GET /api/resources/{resourceId:guid}/slots?from=yyyy-MM-dd&to=yyyy-MM-dd` (2.8).
+Ingen identitet krävs. Datumen är lokala (Stockholm), båda inklusive.
+
+| Kod | När | Kropp |
+|---|---|---|
+| 200 | lokalen finns och frågan är giltig | `SlotView[]` i passens ordning |
+| 400 | okänd eller dubblerad parameter, `from`/`to` saknas eller är ogiltig, fel ordning eller > 31 dagar | `errors` |
+| 404 | lokalen finns inte (giltigt GUID) | `ResourceNotFoundTitle` |
+| 404 | `resourceId` är inte ett GUID | `NotFoundTitle` |
+| 405 | annan metod än GET | problem |
+| 500 | oväntat fel, också `RuleConfigurationException` | problem |
+
+`SlotView.Status`, första som gäller: `Past` (`start <= now`), `Booked`
+(en aktiv bokning på lokalen överlappar passet), `NotYetOpen`
+(`WeeklyWindow` finns och `now < OpensAt(start)`; då är `OpensAt` satt),
+`OutsideWindow` (`Window` finns och `!IsWithin`), annars `Available`.
+`OpensAt` är `null` utom för `NotYetOpen`. `Category` är
+`Category?.CategoryFor(start)` eller `null`. Kalendern i Fas 4 visar
+`NotYetOpen` som låst med "Öppnar söndag" (specen).
+
+`POST /api/bookings` (2.9; 409 från 2.10). Kroppen
+`{ "resourceId": "<guid>", "startsAt": "<tid med offset>", "endsAt": "<tid med offset>" }`.
+Kontrollerna görs i tabellens ordning; första som slår till avgör svaret.
+
+| Kod | När | Kropp |
+|---|---|---|
+| 401 | ingen giltig identitet (14.8) | `UnauthorizedTitle` |
+| 415 | fel `Content-Type` | `UnsupportedMediaTypeTitle` |
+| 413 | kroppen > 4096 byte | `PayloadTooLargeTitle` |
+| 400 | kroppen kan inte tolkas som ett JSON-objekt | `BadRequestUnreadableTitle` |
+| 400 | fältfel | `errors` |
+| 404 | lokalen finns inte | `ResourceNotFoundTitle` |
+| 422 | motorn gav överträdelser | `RulesViolatedTitle` och alla `violations` |
+| 409 | spärren i databasen slog till (23505 eller 23P01) | `SlotTakenTitle` (från 2.10) |
+| 201 | bokningen sparades | `BookingView`, `Location: /api/bookings/<id>`, `status` `Pending` eller `Confirmed` |
+| 405 | annan metod än POST mot `/api/bookings` | problem |
+| 500 | oväntat fel | problem |
+
+`GET /api/bookings/mine` (2.9). Lägenhetens bokningar med `EndUtc > now`,
+alla statusar, sorterade på start. `status` är `StatusAt(now)`.
+
+| Kod | När | Kropp |
+|---|---|---|
+| 200 | identitet finns | `BookingView[]` (tom lista om inga) |
+| 401 | ingen giltig identitet | `UnauthorizedTitle` |
+| 405 | annan metod än GET | problem |
+| 500 | oväntat fel | problem |
+
+`POST /api/bookings/{bookingId:guid}/cancel` (2.9). Kroppen läses inte.
+
+| Kod | När | Kropp |
+|---|---|---|
+| 401 | ingen giltig identitet | `UnauthorizedTitle` |
+| 404 | bokningen finns inte, eller tillhör en annan lägenhet | `BookingNotFoundTitle` |
+| 404 | `bookingId` är inte ett GUID | `NotFoundTitle` |
+| 409 | `StatusAt(now)` är `Cancelled` | `AlreadyCancelledTitle` |
+| 409 | `StatusAt(now)` är `Completed` eller `Rejected` | `NotCancellableTitle` |
+| 422 | motorn (`Action = Cancel`) gav överträdelser | `CancelRulesViolatedTitle` och `violations` |
+| 200 | avbokad | `BookingView` med `status` `Cancelled` |
+| 405 | annan metod än POST | problem |
+| 500 | oväntat fel | problem |
+
+`GET /openapi/v1.json` (2.8): 200, OpenAPI-dokumentet från
+`Microsoft.AspNetCore.OpenApi`, med alla sökvägar ovan.
+
+**Application-gränssnitt (2.8, 2.9).**
+
+```csharp
+namespace Grannbo.Application.Resources;
+public enum SlotStatus { Available, Booked, NotYetOpen, OutsideWindow, Past }
+public sealed record ResourceImageView(string Url, string AltText, int Width, int Height, string ContentType);
+public sealed record ResourceView(Guid Id, ResourceType Type, string Name, string Description,
+    int Capacity, string OpeningHours, IReadOnlyList<ResourceImageView> Images);
+public sealed record SlotView(DateTimeOffset StartsAt, DateTimeOffset EndsAt, SlotStatus Status,
+    DateTimeOffset? OpensAt, SlotCategoryKind? Category);        // tider i Stockholms offset
+public abstract record SlotListResult
+{
+    public sealed record Found(IReadOnlyList<SlotView> Slots) : SlotListResult;
+    public sealed record ResourceNotFound : SlotListResult;
+}
+public interface IResourceStore
+{
+    Task<IReadOnlyList<Resource>> ListResourcesAsync(CancellationToken ct);           // med Images och Rules
+    Task<Resource?> FindResourceAsync(Guid resourceId, CancellationToken ct);          // med Images och Rules
+    Task<IReadOnlyList<BookedSlot>> ListActiveBookingsAsync(Guid resourceId,
+        DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken ct);          // aktiva som överlappar [from, to)
+}
+public sealed class ResourceService(IResourceStore store, TimeProvider clock)
+{
+    public Task<IReadOnlyList<ResourceView>> ListAsync(CancellationToken ct);
+    public Task<SlotListResult> GetSlotsAsync(Guid resourceId, DateOnly fromLocal, DateOnly toLocal, CancellationToken ct);
+}
+
+namespace Grannbo.Application.Users;
+public sealed record CurrentUser(Guid UserId, Guid ApartmentId, UserRole Role);
+public interface IUserDirectory { Task<CurrentUser?> FindAsync(Guid userId, CancellationToken ct); }
+
+namespace Grannbo.Application.Bookings;
+public sealed record CreateBookingCommand(Guid ResourceId, DateTimeOffset StartsAt, DateTimeOffset EndsAt);
+public sealed record BookingView(Guid Id, Guid ResourceId, string ResourceName, ResourceType ResourceType,
+    DateTimeOffset StartsAt, DateTimeOffset EndsAt, BookingStatus Status, DateTimeOffset CreatedAt); // Stockholms offset
+public abstract record CreateBookingResult
+{
+    public sealed record Created(BookingView Booking) : CreateBookingResult;
+    public sealed record ResourceNotFound : CreateBookingResult;
+    public sealed record RulesViolated(IReadOnlyList<RuleViolation> Violations) : CreateBookingResult;
+    public sealed record SlotTaken : CreateBookingResult;                            // från 2.10
+}
+public abstract record CancelBookingResult
+{
+    public sealed record Cancelled(BookingView Booking) : CancelBookingResult;
+    public sealed record NotFound : CancelBookingResult;
+    public sealed record AlreadyCancelled : CancelBookingResult;
+    public sealed record NotCancellable : CancelBookingResult;
+    public sealed record RulesViolated(IReadOnlyList<RuleViolation> Violations) : CancelBookingResult;
+}
+public interface IBookingStore
+{
+    Task<T> InApartmentLockAsync<T>(Guid apartmentId,
+        Func<IApartmentSession, CancellationToken, Task<T>> work, CancellationToken ct);
+    Task<IReadOnlyList<BookingView>> ListUpcomingForApartmentAsync(Guid apartmentId,
+        DateTimeOffset nowUtc, CancellationToken ct);
+}
+public interface IApartmentSession
+{
+    Task<Resource?> FindResourceAsync(Guid resourceId, CancellationToken ct);
+    Task<IReadOnlyList<BookedSlot>> ListActiveBookingsAsync(ResourceType type,
+        DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken ct);   // bara lägenhetens
+    Task<Booking?> FindBookingAsync(Guid bookingId, CancellationToken ct);      // bara lägenhetens
+    Task<bool> TryAddAsync(Booking booking, CancellationToken ct);              // false = spärren (från 2.10)
+    Task SaveCancellationAsync(Booking booking, CancellationToken ct);
+}
+public sealed class BookingService(IBookingStore store, BookingRuleEngine engine, TimeProvider clock)
+{
+    public Task<CreateBookingResult> CreateAsync(CurrentUser user, CreateBookingCommand command, CancellationToken ct);
+    public Task<CancelBookingResult> CancelAsync(CurrentUser user, Guid bookingId, CancellationToken ct);
+    public Task<IReadOnlyList<BookingView>> ListMineAsync(CurrentUser user, CancellationToken ct);
+}
+```
+
+`BookingService.CreateAsync`, allt inne i `InApartmentLockAsync(user.ApartmentId, …)`:
+lokalen (`ResourceNotFound`), `ResourceRuleSet.Create`, lägenhetens aktiva
+bokningar för lokaltypen med start i `[start − 32 dagar, start + 32 dagar)`,
+motorn (`RulesViolated`), `Booking.Create` med `requiresApproval` från
+motorn, `TryAddAsync` (`SlotTaken` vid `false`), `Created`. `CancelAsync`
+på samma sätt: bokningen (`NotFound`), status (`AlreadyCancelled`,
+`NotCancellable`), motorn med `Action = Cancel` och lägenhetens bokningar
+utan den egna, `Booking.Cancel`, `SaveCancellationAsync`.
+`ResourceService.GetSlotsAsync` kastar `ArgumentOutOfRangeException` med
+meddelandet `Slutdatumet får inte vara före startdatumet.` när `to < from`,
+och med `Högst 31 dagar åt gången.` när `to − from + 1 > 31` (testerna
+asserterar `StartsWith` på texten och `ParamName` = `toLocal`, som i 14.4).
+API:t prövar samma sak först, så bara enhetstesterna når den vägen.
+
+**Samtidighet (D125).** Skyddet ligger i databasen och gäller också med
+flera instanser av API:t:
+- Samma pass, eller överlappande pass, av två lägenheter: delindexet och
+  uteslutningsvillkoret (14.3). Den som kommer tvåa får 409 och förlorar
+  inget annat än passet; den första bokningen står kvar.
+- Kvoter och avbokning per lägenhet: `InApartmentLockAsync` öppnar en
+  transaktion (Read Committed) och kör först
+  `SELECT "Id" FROM "Apartments" WHERE "Id" = @id FOR UPDATE`. Två samtidiga
+  anrop från samma lägenhet körs därmed efter varandra, så att den andra
+  räknar kvoten med den första bokningen inräknad. Utan låset skulle
+  lägenheten kunna få fler pass än kvoten och båda få "lyckades".
+- Inget lås i processen (`lock`, `SemaphoreSlim`) används.
+- `InApartmentLockAsync` gör commit när `work` returnerar utan undantag och
+  ingen `TryAddAsync` gav `false`; annars rollback. Efter `false` gör `work`
+  inga fler anrop i sessionen.
+- `TryAddAsync` (2.9) sparar och returnerar `true`. Från 2.10 fångar den
+  `DbUpdateException` vars inre `PostgresException` har
+  `(SqlState, ConstraintName)` = (`23505`, `IX_Bookings_ResourceId_StartUtc_Active`)
+  eller (`23P01`, `EX_Bookings_ResourceId_Period_Active`) och returnerar
+  `false`; varje annat databasfel kastas om med
+  `InfrastructureTexts.SaveFailed` och originalet som inre undantag.
+
+### 14.8 Vem som bokar före Fas 3, och `Program.cs` (2.2–2.9)
+
+**Identitet i Fas 2 (D126).** Api har gränssnittet
+
+```csharp
+namespace Grannbo.Api.Users;
+public interface ICurrentUserAccessor
+{
+    Task<CurrentUser?> GetAsync(HttpContext http, CancellationToken ct);
+}
+public sealed class HeaderCurrentUserAccessor(IConfiguration configuration, IUserDirectory users) : ICurrentUserAccessor
+{
+    public const string HeaderName = "X-Grannbo-User";
+}
+```
+
+`HeaderCurrentUserAccessor.GetAsync` ger `null` (och endpointen 401) när
+`Grannbo:DevUserHeader:Enabled` inte är `true`, när huvudet saknas eller
+förekommer mer än en gång, när värdet inte är ett GUID i formen `D`, eller
+när användaren inte finns. Annars `users.FindAsync(id)`. Inställningen är
+`true` bara i `appsettings.Development.json` (som Compose använder) och i
+testfabriken; standard och alla andra miljöer är `false`.
+
+**Bytet i Fas 3.** Fas 3 ersätter `HeaderCurrentUserAccessor` med en klass
+som läser användarens id ur JWT:n, registrerad mot samma
+`ICurrentUserAccessor`, och tar bort huvudet och inställningen.
+Endpoints, `BookingService` och allt i Application och Domain ändras inte.
+
+**`Program.cs`, tjänster i den här ordningen** (ersätter listan i 5.2 från
+2.2; uppgiften som lägger till raden inom parentes):
+1. `AddSerilog(…)` (1.3, oförändrad)
+2. `AddProblemDetails(…)` med 404, 405 (från 2.8) och 500 (5.2)
+3. `AddHealthChecks()` (1.3)
+4. `AddGrannboInfrastructure()` (2.2): `AddDbContext<GrannboDbContext>((sp, o) => o.UseNpgsql(<ConnectionStrings:Grannbo ur sp:s IConfiguration>))`
+   och `AddHostedService<DatabaseInitializer>()`; 2.7 lägger till
+   `DemoDataSeeder`, 2.8 `IResourceStore`, 2.9 `IBookingStore` och
+   `IUserDirectory`, alla `Scoped`.
+5. `AddSingleton(TimeProvider.System)` (2.7)
+6. `AddOpenApi()` och `ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()))` (2.8)
+7. `AddScoped<ResourceService>()` (2.8); `AddScoped<BookingRuleEngine>()`,
+   `AddScoped<BookingService>()` och `AddScoped<ICurrentUserAccessor, HeaderCurrentUserAccessor>()` (2.9)
+
+**Pipeline:** `UseExceptionHandler()`, `UseStatusCodePages()`,
+`UseSerilogRequestLogging()`, `MapHealthChecks("/health")`, `MapOpenApi()`
+(2.8), `MapResourceEndpoints()` (2.8), `MapBookingEndpoints()` (2.9). Sist:
+
+```csharp
+try { app.Run(); return 0; }
+catch (DatabaseStartupException ex) { Console.Error.WriteLine(ex.Message); return 1; }
+```
+
+**`appsettings.json`** får (2.2) avsnittet
+`"Grannbo": { "Database": { "MigrateOnStartup": false, "SeedDemoData": false } }`
+och (2.9) `"DevUserHeader": { "Enabled": false }` inuti `"Grannbo"`.
+**`appsettings.Development.json`** får (2.9)
+`"Grannbo": { "DevUserHeader": { "Enabled": true } }`. Ingen
+anslutningssträng i någon av filerna.
+
+### 14.9 Compose från 2.2 (ersätter blocket för `docker-compose.yml` i 5.3)
+
+`db` är oförändrad. `api` får miljövariablerna nedan; övrigt i `api` är
+oförändrat. **Okört:** blocket ska klara K14 innan något annat körs i 2.2;
+ger det fel lämnas det tillbaka till arkitekten.
+
+```yaml
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ConnectionStrings__Grannbo: "Host=db;Port=5432;Database=${POSTGRES_DB:?Sätt POSTGRES_DB i .env};Username=${POSTGRES_USER:?Sätt POSTGRES_USER i .env};Password=${POSTGRES_PASSWORD:?Sätt POSTGRES_PASSWORD i .env}"
+      Grannbo__Database__MigrateOnStartup: "true"
+    ports:
+      - "${API_PORT:-8080}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+```
+
+2.7 lägger till raden `Grannbo__Database__SeedDemoData: "true"` direkt
+efter `Grannbo__Database__MigrateOnStartup`. Lösenordet i `.env` får inte
+innehålla `;` eller `"` (det bryter anslutningssträngen). Inga nya
+variabler i `.env.example` (3.3).
+
+### 14.10 Teststrategi (2.1–2.11, D128)
+
+- **`Grannbo.UnitTests`** (2.1): xUnit (`xunit.v3.mtp-off`,
+  `xunit.runner.visualstudio`, `Microsoft.NET.Test.Sdk`), refererar Domain
+  och Application, ingen Docker, ingen databas. Application-tjänsterna
+  prövas med handskrivna fakes av `IResourceStore` och `IBookingStore` i
+  `Fakes/` i testprojektet.
+- **`Grannbo.Api.Tests`** (finns): endpoint- och databastest med
+  `WebApplicationFactory` och `Testcontainers.PostgreSql`.
+- **`TestClock : TimeProvider`** (2.3): `new TestClock(DateTimeOffset utcNow)`,
+  `GetUtcNow()` ger värdet, `LocalTimeZone` = `TimeZoneInfo.Utc`,
+  `void Set(DateTimeOffset utcNow)` och `int Reads` (antal anrop till
+  `GetUtcNow`). Konstruktorn och `Set` kastar `ArgumentException("Tiden måste anges i UTC.")`
+  vid offset ≠ 0. Inget test läser den riktiga klockan.
+- **`PostgresFixture : IAsyncLifetime`** (2.2), en per testsamling
+  `[Collection("Postgres")]` (`PostgresCollection : ICollectionFixture<PostgresFixture>`),
+  så att test utan databas (hälsa, ProblemDetails, projektreferenser) inte
+  påverkas om Docker saknas. Den startar `postgres:17-alpine`, skapar
+  databasen `grannbo_template`, kör `MigrateAsync` mot den och anropar
+  `NpgsqlConnection.ClearAllPools()`.
+  `Task<TestDatabase> CreateDatabaseAsync(CancellationToken ct)` kör
+  `CREATE DATABASE "t_<Guid N>" TEMPLATE grannbo_template`;
+  `TestDatabase : IAsyncDisposable` har `ConnectionString` och kör
+  `DROP DATABASE … WITH (FORCE)` i `DisposeAsync`. Varje test får en egen
+  databas.
+- **`TestTimeouts`** (2.2), namngivna konstanter:
+  `ContainerStart = TimeSpan.FromSeconds(120)`, `Migration = TimeSpan.FromSeconds(60)`,
+  `Request = TimeSpan.FromSeconds(30)` (`HttpClient.Timeout`) och
+  `ConcurrencyTestMs = 300_000` (`[Fact(Timeout = …)]`).
+- **`PostgresFixture`, feltabell** (`PostgresFixtureException`, eget
+  undantag i testprojektet). Start och väntan kapplöper mot `ContainerStart`
+  med en `CancellationTokenSource`; om containern avslutas under väntan
+  läses exitkod och loggar.
+
+  | Villkor | Meddelande (början; loggarna läggs till efter) |
+  |---|---|
+  | Testcontainers `DockerUnavailableException` | `Docker nås inte. Starta Docker Desktop och kör testerna igen.` |
+  | `ContainerStart` passerad | `PostgreSQL-containern startade inte inom 120 s. Exitkod: <kod>. Loggar:` + stderr |
+  | containern avslutades före "redo" | `PostgreSQL-containern avslutades innan den var redo. Exitkod: <kod>. Loggar:` + stderr |
+  | migreringen av mallen misslyckades | `Migreringen av testdatabasen misslyckades.` (inre undantag) |
+
+  Ger Testcontainers andra typer än de som står här lämnas det tillbaka
+  till arkitekten innan fixturen skrivs.
+- **`GrannboApiFactory`** (ändras i 2.2): utan argument sätter den
+  `ConnectionStrings:Grannbo = Host=127.0.0.1;Port=1;Database=grannbo;Username=grannbo;Password=x;Timeout=3`
+  och `Grannbo:Database:MigrateOnStartup = false` (Fas 1-testerna rör ingen
+  databas). Konstruktorn `GrannboApiFactory(string connectionString, TestClock clock)`
+  (2.8) sätter anslutningen, `Grannbo:DevUserHeader:Enabled = true` och
+  ersätter `TimeProvider` med `clock`. Allt med `UseSetting` och
+  `ConfigureServices`; `/__test/throw` finns kvar.
+- **`TestData`** (2.2, utökas): skapar förening, lägenheter, användare och
+  lokaler med regler direkt via `GrannboDbContext`; varje test anger
+  reglerna som data, också en testlokal med överlappande pass
+  (`10:00–12:00` och `11:00–13:00`) som inte väntar på F17.
+- **500 per endpoint** prövas genom att endpointens store ersätts med en
+  dubblett som kastar `InvalidOperationException("testundantag-hemligt")`;
+  kroppen får inte innehålla texten.
+- **Gränser, mutationer och täckning:** "Beviset för Fas 2" (14.12).
+
+### 14.11 Seed-data (2.7). Väntar på F14
+
+Det som står fast:
+- `DemoDataSeeder(GrannboDbContext db, TimeProvider clock)`,
+  `Task SeedAsync(CancellationToken ct)`. Körs av `DatabaseInitializer`
+  när `Grannbo:Database:SeedDemoData` är `true` (14.3), i en transaktion.
+- `DemoData` har fasta `Guid`-konstanter för föreningen, varje lägenhet,
+  varje demoanvändare och varje lokal. Demo-inloggningen i Fas 3 (F10)
+  pekar ut "boende" och "styrelse" med `DemoData.ResidentUserId` och
+  `DemoData.BoardUserId`.
+- Finns föreningen `DemoData.AssociationId` redan görs ingenting (andra
+  inläsningen ger inga dubbletter, och bokningarna läggs bara in en gång).
+- Föreningen heter `Brf Solgläntan`. Lokalerna har typerna i 7.3 och
+  standardreglerna i 14.6, i den ordningen. Bilderna pekar på
+  landningssidans platshållare (`/media/premises/<id>-800.jpg`, 800 × 533,
+  `image/jpeg`) och alt-texterna i 7.3, tills riktiga foton finns.
+- Bokningarna läggs relativt `clock.GetUtcNow()`: aktiva bokningar i
+  innevarande och föregående veckor, och kommande bara där fönstret redan
+  har öppnat.
+- Testet (2.7) seedar en tom testdatabas med `TestClock` vid tre tider
+  (måndag 12:00, lördag 23:59 och söndag 00:00 lokal tid), seedar en gång
+  till (inga nya rader), och kräver för varje aktiv bokning: att den är ett
+  pass enligt `FixedTimeSlots`; att ingen lägenhet överskrider någon
+  `MaxBookingsPerPeriod` i någon period; att varje kommande bokning har
+  `OpensAt(start) <= now` (veckofönstret) och för festlokalen
+  `start <= idag + 3 månader`; och att varje användare hör till en
+  lägenhet i föreningen.
+
+**Väntar på F14:** antalet lägenheter (specen: "~20") och deras nummer,
+demoanvändarnas namn, antal och lägenheter, hur många i styrelsen,
+lokalernas namn, beskrivning, kapacitet och öppettidstext, om det finns
+fler än en lokal av samma typ, och hur många bokningar som ska finnas och
+hur de fördelas. Inga sådana värden skrivs in förrän F14 är besvarad.
+
+### 14.12 Kommandon och "Beviset för Fas 2" (D128, D131)
+
+Nya kommandon. Alla är **okörda** (avsnitt 12) och körs första gången i
+den uppgift som står inom parentes.
+
+| Id | Katalog | Kommando | Förväntat |
+|----|---------|----------|-----------|
+| K32 | `api/` | `timeout 300 dotnet tool restore` | EXIT=0, `dotnet-ef` återställt (2.2) |
+| K33 | `api/` | `timeout 600 dotnet ef migrations add InitialCreate --project src/Grannbo.Infrastructure --output-dir Persistence/Migrations` | EXIT=0, en gång (2.2) |
+| K34 | `api/` | `timeout 600 dotnet ef migrations has-pending-model-changes --project src/Grannbo.Infrastructure` | EXIT=0 (2.2, och i CI från 2.11) |
+| K35 | roten | `timeout 120 docker compose down -v` | EXIT=0; tar bort volymen `pgdata` (tom databas) (2.2) |
+| K36 | roten | `timeout 60 bash -c 'set -a; . ./.env; set +a; docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT \"MigrationId\" FROM \"__EFMigrationsHistory\" ORDER BY 1"'` | EXIT=0, exakt en rad som slutar med `_InitialCreate` (2.2) |
+| K37 | `api/` | `start=$(date +%s); DOCKER_HOST=tcp://127.0.0.1:1 timeout 300 dotnet test tests/Grannbo.Api.Tests -c Release --no-build --filter "FullyQualifiedName~Grannbo.Api.Tests.Database"; rc=$?; echo "K37 EXIT=$rc SEKUNDER=$(( $(date +%s) - start ))"` | utdatan har `Docker nås inte`; sista raden `K37 EXIT=<n> SEKUNDER=<s>` med `<n>` ≠ 0 och ≠ 124 och `<s>` ≤ 60 (2.2) |
+| K38 | `api/` | `timeout 1800 dotnet test Grannbo.slnx -c Release --no-build --collect "Code Coverage;Format=cobertura" --results-directory ../.scratch/<U>/coverage` | EXIT=0; täckningen läses enligt "Täckning" nedan (2.1–2.10) |
+| K39 | roten | `timeout 60 bash -c 'set -a; . ./.env; set +a; curl.exe -fsS --connect-timeout 2 --max-time 3 --retry 12 --retry-delay 1 --retry-all-errors "http://localhost:${API_PORT:-8080}/api/resources"'` | EXIT=0, en JSON-lista med lokalerna från 2.7 (2.8) |
+| K40 | roten | samma som K39 mot `/api/resources/<DemoData:s tvättstugas id>/slots?from=2026-12-07&to=2026-12-07` och `…from=2026-06-08&to=2026-06-08` | EXIT=0; varje `startsAt` slutar med `+01:00` respektive `+02:00`, alltså finns tidszonsdata i containern (2.8) |
+
+K39 och K40 körs efter K15 (efter 2.7 med seed-data på). Ger K40 fel
+tidszon, eller startar API:t inte för att zonen saknas, lämnas det
+tillbaka till arkitekten (avbildningen kan sakna `tzdata`).
+
+**Beviset för Fas 2** gäller varje uppgift 2.1–2.10 (2.11 har sitt eget i
+avsnitt 11). `<U>` är uppgiftens nummer. Allt körs i Git Bash från roten.
+- Loggar: `logrun` från "Beviset för UI-paketen" (5.1), med samma
+  rubrikrader och regler, i `.scratch/<U>/`.
+- Kodkravet (5.1, "Beviset för 1.8, tredje varvet") gäller med `<k>` =
+  uppgiftens sista commit som ändrar något under `api/` eller
+  `docker-compose.yml`, och sökvägarna `api docker-compose.yml`.
+  `d-id` (`node .scratch/d-id-jamforelse.mjs <U>`, krav
+  `BARA I PLAN: -` och `BARA I ARKITEKTUR: -`) körs sist mot den
+  docs-commit som lämnas till granskning, med `ÄNDRADE: 0` (D118).
+- Loggar i varje uppgift: `kod-oforandrad`, `k3`, `k4`, `k5`, `k6`
+  (K3–K6), `k38` och `otackt`, `mutationer` och `d-id`, plus uppgiftens
+  egna i avsnitt 11. Varje logg ska ha `EXIT=0` om inget annat står.
+- **Täckning:** urvalet är varje `.cs` under `api/src/` som uppgiften
+  skapar eller ändrar, utom `Program.cs`, `Migrations/` och
+  `GrannboDbContextFactory.cs`. Byggarens skript `.scratch/<U>/otackt.mjs`
+  läser alla `*.cobertura.xml` under `.scratch/<U>/coverage` och skriver
+  per fil i urvalet `FIL <sökväg> RADER <n> OTÄCKTA <k>`, per otäckt rad
+  `OTÄCKT <sökväg>:<rad>`, och sist `FILER <n> AV <N>`. Krav: `FILER N AV N`
+  och `OTÄCKTA 0` för varje fil, efter att varje otäckt rad avgjorts som
+  onåbar (borttagen) eller oprövad (test skrivet). Skriptet prövas en
+  gång med en felstavad fil i urvalet och ska då ge `FILER <N−1> AV <N>`
+  och EXIT=1 (loggen `otackt-prov`).
+- **Mutationer:** i en kopia av `api/` under `.scratch/<U>/m/`, en i taget
+  mot en ren kopia, med `.scratch/<U>/mutate.mjs`. Listan genereras ur
+  diffen mot diffbasen (föregående uppgifts sista kodcommit), och skriptet
+  skriver en avstämningsrad per träff, `REGEL <n> <fil>: <text> #<i> -> <id>`,
+  och `REGEL UTAN ID: 0`. Reglerna: (1) varje operand till `&&`, `||` och
+  `??` och varje gren i `?:` och i `switch`-uttryck; (2) varje jämförelse
+  (`<`↔`<=`, `>`↔`>=`, `==`↔`!=`); (3) varje heltalslitteral i en
+  beräkning i Domain (±1); (4) varje svensk text i feltabellerna (ett tecken
+  ändrat); (5) varje `is`/`when`-mönster (negerat); (6) varje rad som 14.3
+  eller 14.7 kräver (index, villkor, `FOR UPDATE`, ordningen i
+  `InApartmentLockAsync`), borttagen. Varje post körs med
+  `timeout 300 dotnet test <modulens testprojekt> -c Release` (Domain och
+  Application: `Grannbo.UnitTests`; övrigt: `Grannbo.Api.Tests`, med
+  `timeout 900`), och hela skriptet med `timeout 28800`; summan av
+  postgränserna ska vara mindre än 28800. Utfallet avgörs av VSTest-raden
+  `Failed!  - Failed: <n>` (n ≥ 1: `FALLERADE` med testnamnen) eller
+  `Passed!` (`ÖVERLEVDE`); kompileringsfel räknas som `FALLERADE (bygge)`;
+  allt annat är `EJ KÖRD`. Kraven i "Mutationerna i 1.8" ("Krav på
+  skriptet och loggen") gäller i övrigt: `ÖVERLEVDE: 0` och
+  `KÖRDA: <m> AV <m>`, och varje `FALLERADE` har modulens egen testfil
+  (`X.cs` → `XTests.cs`) bland de fallerade. Mutationer av regel 6 i
+  2.10 körs tio gånger var och ska falla varje gång (LARDOMAR: "En
+  mutation som bara fälls ibland är inget skydd").
+- **LUCKOR:** byggaren skriver före första körningen en lista `LUCKOR:`
+  (LARDOMAR 2026-12-01) och lämnar den till arkitekten; inget bevis körs
+  förrän den är tom eller varje punkt har ett D-beslut.
+
+**CI från 2.11 (ersätter jobbet `api` i 5.4).** Jobbet `api` får
+`timeout-minutes: 25` och stegen checkout → setup-dotnet (`10.0.x`) →
+`dotnet tool restore` (K32) → K3 → K4 → K5 → K34 → K6. K6 kör hela sviten,
+också testerna mot PostgreSQL i container (Docker finns på
+`ubuntu-latest`). Ingen annan ändring i `ci.yml`.
+
+### 14.13 Vad svaren på F14, F16 och F17 ska avgöra (D130)
+
+| Fråga | Behöver avgöras | Modellen klarar utan ändring | Kräver ändring |
+|---|---|---|---|
+| F14 | Värdena i 14.11, "Väntar på F14" | alla svar; fler lokaler av samma typ delar kvoten per typ (D122) | inget |
+| F16 | (a) vilka bastupass som är Dam, Herr och Gemensamt (dagar och tider); (b) om märkningen begränsar vem som får boka | (a) alla scheman (parametrar till `SlotCategory`); (b) "bara information" eller "den som bokar väljer själv" | (b) "bara den med rätt kön/kategori får boka": nytt fält på `User`, ny migration och en källa för värdet (BankID ger det inte direkt) |
+| F17 | (a) festlokalens pass: tider för heldag och kväll och vilka dagar; (b) "Max 1 per månad": kalendermånad efter passets startdatum, eller annat; (c) "högst 3 mån fram" och "minst 7 dagar innan": kalenderdatum från dagens datum (förslaget i 14.6), eller räknat i timmar från nu | (a) alla tider, också över midnatt och överlappande; (b) kalendermånad; (c) båda räknesätten, bara regelkoden skiljer | (b) rullande period: nytt värde i `QuotaPeriod` i 2.6, ingen databasändring |
 
 ## Beslutslogg
 
@@ -14108,3 +15437,146 @@ Kvar är förutsättningar som inte är öppna frågor:
     `kontrast-20261201T112750.log` påverkas inte, eftersom ingen väntan
     nådde sin gräns (alla rader skrevs, `FEL: 0`). (LARDOMAR 2026-12-01,
     "`kontrast.mjs` avbryter vid väntan på `<h1>` och knappen".)
+- D121: Fas 2 står i ett eget avsnitt 14, och de ställen i Fas 1-delen
+  som Fas 2 ändrar (avsnitt 1, 2, 3, 3.3, 5.2, 5.3, 5.4) säger från vilken
+  uppgift 14 gäller i stället, så att varje fråga har ett facit.
+  - **Bortvalt:** att sprida Fas 2 över avsnitt 1–5 (avsnitt 5.1 är redan
+    flera tusen rader webbspecifika bevis); att låta 5.2:s listor och 14.8
+    gälla samtidigt.
+  - (påverkat av lärdom: ja, "`docs/ARKITEKTUR.md` har exakt ett facit per
+    fråga" och posten 2026-11-20 om två facit för samma sak.)
+- D122: Domänmodellen i 14.2. Bokningen tillhör lägenheten, kvoterna räknas
+  per lägenhet och per lokaltyp, `Completed` härleds vid läsning
+  (`StatusAt`) och skrivs inte i Fas 2, och `Rejected` skrivs först i Fas 4.
+  Alla id är `Guid`, alla tider UTC.
+  - **Skäl:** specen säger "per lägenhet, inte per person"; per lokaltyp
+    gör att svaret på F14 (fler tvättstugor) inte ändrar kvoterna. Utan
+    bakgrundsjobb (D129) finns ingen tidpunkt då `Completed` kan skrivas.
+  - **Bortvalt:** kvot per lokal; ett jobb som skriver `Completed`;
+    bokning per användare.
+  - (påverkat av lärdom: ja, "Normalisera först värdet till en typ" och
+    "Varje gräns testas på båda sidor och precis på gränsen".)
+- D123: Regelmotorn ligger i Domain. Regler byggs ur data med
+  `RuleFactory`, som kontrollerar parametrarna när regeln skapas. Motorn
+  läser `TimeProvider` en gång och ger reglerna `NowUtc`; ingen regel läser
+  en klocka. `BookingAction` låter samma motor köra avbokningsregeln.
+  `SlotHasStarted` är en inbyggd kontroll, inte en regelrad. Svenska namn
+  på dagar och månader kommer från egna tabeller, inte från `CultureInfo`,
+  och all lokal tid går genom `StockholmTime` med uttalade regler för
+  sommartidsgapet och den tvetydiga timmen. `Days` i `CancellationDeadline`
+  räknas som samma lokala klockslag N dagar före.
+  - **Skäl:** utfallet blir lika på Windows, i CI och i containern oavsett
+    kulturdata; en läsning av klockan gör att alla regler ser samma "nu".
+  - **Bortvalt:** motorn i Application (reglerna är ren domänlogik);
+    `CultureInfo("sv-SE")` (beror på ICU i miljön); att varje regel läser
+    `TimeProvider` själv.
+  - (påverkat av lärdom: ja, "Tidsberoende logik testas med en injicerad
+    klocka" och "Kultur och tidszon sätts explicit … och testet ska falla
+    om de tas bort även på en svensk maskin", därför `LocalTimeZone = Utc`
+    i `TestClock`.)
+- D124: Databasen i 14.3: EF Core med Npgsql, EF:s standardnamn, enum som
+  text med check-villkor, `jsonb` för parametrarna, ett unikt delindex
+  (resurs + starttid, bara aktiva) enligt specen och ett
+  uteslutningsvillkor med `btree_gist` mot överlappande pass med olika
+  start. Migrationen körs av en `IHostedService` när
+  `Grannbo:Database:MigrateOnStartup` är `true` (Compose), och ett fel ger
+  ett kort svenskt besked och exitkod 1. Ingen anslutningssträng i
+  `appsettings*.json`. Infrastructure får `FrameworkReference
+  Microsoft.AspNetCore.App`. Migrationerna märks som genererad kod i
+  `.editorconfig`. Compose-blocket för `api` ersätts av 14.9.
+  - **Skäl:** delindexet gör att ett avbokat pass kan bokas igen (planens
+    risk); utan uteslutningsvillkoret kan festlokalens heldag och kväll
+    bokas av två lägenheter. En `IHostedService` körs också under
+    `WebApplicationFactory`, vilket kod efter `builder.Build()` i
+    `Program.cs` inte gör.
+  - **Bortvalt:** bara det unika indexet; ett överlappsprov i koden (inte
+    säkert vid samtidighet); migration med `dotnet ef database update` i
+    Compose (verktyget finns inte i runtime-avbildningen); lösenordet i
+    `appsettings.Development.json`.
+  - (påverkat av lärdom: ja, "Dubbelbokning stoppas av en unik constraint
+    i databasen" och "Fel vid uppstart … ger ett kort svenskt besked …
+    och testas".)
+- D125: Samtidighetsskyddet ligger i databasen: delindexet och
+  uteslutningsvillkoret för samma eller överlappande pass, och ett radlås
+  (`SELECT … FOR UPDATE` på lägenheten) i en transaktion för allt som läser
+  och sedan skriver lägenhetens bokningar (kvoter och avbokning). Skyddet
+  gäller därför också med flera instanser. Ingen optimistisk token på
+  `Booking` i Fas 2, eftersom alla ändringar av en bokning görs under
+  lägenhetens lås; den läggs till när styrelsen kan ändra bokningar (Fas 4).
+  - **Vad användaren förlorar utan skyddet:** två lägenheter får samma
+    pass och båda "lyckades"; en lägenhet får fler pass än kvoten.
+  - **Bortvalt:** lås i processen; serialiserbar isolering (kräver
+    omförsök); `xmin` som token nu (en gren som ingen indata når).
+  - (påverkat av lärdom: ja, "Läs-ändra-skriv görs i ett steg", "Ett lås i
+    processen skyddar inte mot flera instanser" och "Varje
+    samtidighetsskydd testas med parallella anrop (minst 20 omgångar)".)
+- D126: Före Fas 3 anger anroparen användaren med huvudet `X-Grannbo-User`,
+  bara när `Grannbo:DevUserHeader:Enabled` är `true` (Development och
+  testerna). Lägenheten slås upp från användaren. Gränssnittet
+  `ICurrentUserAccessor` ligger i Api och tar `HttpContext`; Fas 3 byter
+  bara implementationen mot en som läser JWT:n. Läsningen av lokaler och
+  pass kräver ingen identitet i Fas 2.
+  - **Bortvalt:** lägenhetens id i kroppen (Fas 3 skulle behöva ändra
+    kontraktet); ett huvud som alltid är på (en öppen dörr om API:t
+    driftsätts före Fas 3); gränssnittet i Application (det skulle behöva
+    känna till HTTP).
+  - (påverkat av lärdom: nej)
+- D127: API:t är minimal API under `/api`. Kroppen läses med `JsonDocument`
+  och prövas fält för fält, så att okända och dubblerade fält avvisas och
+  alla fältfel kommer i ett svar. Fel skrivs med `ApiProblems` direkt som
+  `application/problem+json`, förbi `CustomizeProblemDetails`, som bara
+  sätter titlarna för 404, 405 och 500 från routing och felhanteraren.
+  Ordningen för kontrollerna i `POST /api/bookings` står i 14.7.
+  `SlotTaken` (409) hör till 2.10, enligt planen.
+  - **Skäl:** `System.Text.Json` med `UnmappedMemberHandling.Disallow`
+    stannar vid första okända fält och tolkar en tid utan offset med
+    datorns lokala offset; `CustomizeProblemDetails` skulle skriva över
+    endpointens 404-titel.
+  - **Bortvalt:** kontroller med attribut och modellbindning; FluentValidation.
+  - (påverkat av lärdom: ja, "Validera på servern … Okända fält avvisas",
+    "Validera hela indatan innan något skrivs", "Avvisa orimligt lång indata
+    billigt" och "En tabell över svar för en endpoint räknar upp alla
+    statuskoder".)
+- D128: Teststrategin och beviset i 14.10 och 14.12: enhetstest utan Docker
+  i `Grannbo.UnitTests`, databas- och endpoint-test med Testcontainers i
+  en testsamling med en egen databas per test (kopia av en migrerad mall),
+  namngivna tidsgränser, en medvetet trasig körning (K37), täckning med
+  insamlaren `Code Coverage` och mutationer med byggarens skript efter
+  samma krav som i webben. Den förväntade testfilen per mutation är
+  modulens egen; ingen fallsträng per mutation skrivs i specen, eftersom
+  listan genereras ur diffen.
+  - **Bortvalt:** en container per test (långsamt); en fixtur för hela
+    testsamlingen (Fas 1-testerna skulle falla när Docker saknas);
+    Stryker.NET och coverlet (nya verktyg).
+  - (påverkat av lärdom: ja, "Varje väntan på något externt … kapplöper
+    mot en tidsgräns", "Ett test som startar en process eller container
+    körs en gång medvetet trasigt", "Varje villkor … prövas med mutation"
+    och LARDOMAR 2026-12-01 om `LUCKOR:`.)
+- D129: Fas 2 har inget bakgrundsjobb (Hangfire), inga utskick och ingen
+  hälsokontroll mot databasen.
+  - **Skäl:** F11 besvarades med (b); påminnelserna planeras i Fas 4
+    (F15). `/health` svarar först när migrationen är klar (14.3).
+  - (påverkat av lärdom: nej)
+- D130: Det som väntar på F14, F16 och F17 är markerat i 14.6, 14.11 och
+  14.13 och har inga värden. Gränssnitt och parametrar som inte beror på
+  svaren står fast. Vilka svar som kräver en modelländring står i 14.13
+  (bara F16, om märkningen ska begränsa vem som får boka). Räknesättet för
+  "högst 3 mån fram" och "minst 7 dagar innan" är ett förslag som F17 ska
+  bekräfta.
+  - (påverkat av lärdom: ja, "Byggaren fattar inga egna beslut" och
+    planens regel att ingen uppgift efter 2.4 startar med en obesvarad
+    fråga.)
+- D131: CI från 2.11: jobbet `api` får `dotnet tool restore` och K34 och
+  `timeout-minutes: 25`; K6 kör testerna mot container, eftersom Docker
+  finns på `ubuntu-latest`.
+  - **Bortvalt:** ett eget jobb för integrationstesterna (samma bygge två
+    gånger); att hoppa över dem i CI (specens krav gäller i CI).
+  - (påverkat av lärdom: ja, "Varje körning en agent startar har en yttre
+    tidsgräns".)
+- D132: Seed-datan läggs in av `DemoDataSeeder` med fasta id, en gång (finns
+  föreningen görs inget), och bokningarna läggs relativt klockan. Testet
+  kräver att seed-datan följer standardreglerna vid tre tider.
+  - **Bortvalt:** seed i migrationen (`HasData` kan inte lägga bokningar
+    relativt "nu"); att lägga till saknade rader vid varje start (en andra
+    start en annan vecka skulle lägga nya bokningar).
+  - (påverkat av lärdom: nej)

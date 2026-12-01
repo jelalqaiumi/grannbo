@@ -532,3 +532,61 @@ byggd kod, git-historik eller något som redan är publicerat.
 - **Svårt att ändra i efterhand:** Nej.
 - **Besvarad 2026-11-30 (användarens beslut):** (a). Specen för 1.18b i
   `docs/ARKITEKTUR.md` 7.12 är skriven för (a) och gäller oförändrad.
+
+### F14 – Demoföreningens innehåll
+- **Datum:** 2026-12-01 (ställd av projektledaren när Fas 2 planerades)
+- **Fråga till användaren:** Hur ska demoföreningen Brf Solgläntan se ut
+  (specen: "~20 lägenheter, demo-användare, bokningar de senaste och
+  kommande veckorna")?
+- **Blockerade:** 2.7.
+- **Besvarad 2026-12-01 (användarens beslut):** 20 lägenheter, en
+  tvättstuga, en bastu och en festlokal (som i 7.3). Lägenheterna
+  betecknas med fyrsiffriga nummer enligt Lantmäteriets standard
+  (1001–1005, 1101–1105 och så vidare). Demoanvändarna har rollnamn som
+  "Boende 1101", inga påhittade personnamn. Detaljer som svaret inte
+  anger (antal användare per lägenhet, antal i styrelsen, antal och
+  fördelning av bokningar, lokalernas beskrivningar) avgör arkitekten med
+  D-poster, utan påhittade påståenden om riktiga personer eller företag.
+
+### F15 – Vilka besked visas på webbsidan
+- **Datum:** 2026-12-01
+- **Fråga till användaren:** Specen har fem notiser (påminnelse 30
+  minuter innan passet, "ett tvättpass har blivit ledigt i dag", "nu kan
+  du boka för nästa vecka" som kan stängas av, festlokalen godkänd eller
+  avslagen, utskick från styrelsen). Med F11 (b) syns de bara på
+  webbsidan. Ska alla fem finnas, och ska något gå att stänga av?
+- **Blockerar:** att Fas 4 planeras. Inget i Fas 2.
+- **Svårt att ändra i efterhand:** Nej.
+
+### F16 – Dam, Herr och Gemensamt i bastun
+- **Datum:** 2026-12-01
+- **Fråga till användaren:** Är märkningen en spärr eller bara
+  information, och vilka pass har vilken märkning?
+- **Blockerade:** 2.5.
+- **Besvarad 2026-12-01 (användarens beslut):** Bara märkning. Alla kan
+  boka alla pass, och Grannbo lagrar inget kön. Märkningen varierar per
+  veckodag: måndag, onsdag och fredag 16–18 Dam, 18–20 Herr och 20–22
+  Gemensamt; tisdag och torsdag 16–18 Herr, 18–20 Dam och 20–22
+  Gemensamt; lördag och söndag är alla pass Gemensamt. Schemat ligger i
+  seed-datan (2.7).
+
+### F17 – Festlokalens pass och kvot
+- **Datum:** 2026-12-01
+- **Fråga till användaren:** När börjar heldag och kväll, hur räknas "max
+  1 per månad", och till vilken dag räknas ett pass som slutar 01:00?
+- **Blockerade:** 2.5 och 2.6.
+- **Besvarad 2026-12-01 (användarens beslut):** Heldag 10:00–01:00 och
+  kväll 17:00–01:00. Kvoten räknas per kalendermånad efter passets
+  startdatum. Ett pass som slutar 01:00 räknas till dagen det börjar.
+  Det som svaret inte anger (vilka dagar passen finns och hur "högst 3
+  mån fram" och "minst 7 dagar innan" räknas) avgör arkitekten med
+  D-poster.
+
+### F18 – "Städkontroll efteråt" för festlokalen
+- **Datum:** 2026-12-01
+- **Fråga till användaren:** (a) Styrelsen markerar i adminpanelen (Fas 4)
+  att lokalen är kontrollerad, utan ny status; (b) en egen status eller ett
+  krav som påverkar nästa bokning; (c) stryks.
+- **Standard tills frågan är besvarad:** domänmodellen har specens fem
+  statusar.
+- **Blockerar:** inget i Fas 2.
