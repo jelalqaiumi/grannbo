@@ -87,8 +87,9 @@ byggd kod, git-historik eller något som redan är publicerat.
 
 ### A6 – Footerns rad om portfolioprojektet
 - **Datum:** 2026-11-20
-- **Beslut:** Raden i footern lyder exakt "Grannbo är ett portfolioprojekt.
-  Brf Solgläntan är en fiktiv förening." Inget namn står i footern (F1).
+- **Beslut:** Delvis ersatt av A22. Ursprungligen: raden i footern lyder
+  exakt "Grannbo är ett portfolioprojekt. Brf Solgläntan är en fiktiv
+  förening." Inget namn står i footern (F1).
 - **Skäl:** Användaren vill inte ha något namn i projektet. Upplysningen om att
   föreningen är fiktiv står kvar, så att ingen tror att det är en riktig
   produkt eller förening.
@@ -313,6 +314,55 @@ byggd kod, git-historik eller något som redan är publicerat.
   möjligt. Specens ordning (Fas 1 före Fas 2) gäller inte längre.
 - **Svårt att ändra i efterhand:** Nej. Ordningen kan ändras igen, så länge
   inget paket är påbörjat.
+
+### A22 – Grannbo blir en riktig SaaS-produkt för flera föreningar
+- **Datum:** 2026-12-01
+- **Beslut (användarens beslut):** "Vi ska göra grannbo till en saas
+  tjänst." Användaren valde:
+  - **Flera föreningar (multi-tenant):** Grannbo hanterar många föreningar
+    i samma system. Varje förening har egna lägenheter, lokaler, regler och
+    styrelse. Självregistrering av föreningar och betalning/prisplan valdes
+    inte nu, så A19 (ingen prisplan) gäller.
+  - **Riktig produkt, inte portfolioprojekt:** texterna om att Grannbo är
+    ett portfolioprojekt tas bort (A6 delvis, svaret på `kostnad` i F13,
+    footern i 1.19, metatexterna i 1.21). Brf Solgläntan finns kvar som
+    demoförening för demo-inloggningen och ska fortfarande märkas som demo,
+    så att ingen tror att den är en riktig förening.
+- **Följder som arkitekten och projektledaren tar upp:** domänmodellen i
+  avsnitt 14 får föreningen som gräns för all data; texterna på
+  landningssidan som säger "portfolioprojekt" eller "går inte att betala"
+  skrivs om i ett eget paket; en riktig produkt kräver till sist riktig
+  BankID (avtal), en integritetspolicy för personnummer och en driftmiljö
+  (Fas 6), se A23.
+- **Svårt att ändra i efterhand:** Ja för multi-tenant: det ska in i
+  domänmodellen innan databasen byggs (2.1, 2.2).
+
+### A23 – BankID bara mot testmiljön, och ordningen för databasen och BankID
+- **Datum:** 2026-12-01
+- **Beslut (användarens beslut):** "BankID ska ENDAST köras mot BankID:s
+  testmiljö. Vi tecknar inget avtal med någon bank." (bekräftar F12 (c)).
+  Kraven för inloggningen är användarens lista samma dag: RP API v6 mot
+  `https://appapi2.test.bankid.com/rp/v6.0` med det officiella
+  testcertifikatet, mTLS bara från backend; certifikat, lösenord och adress
+  ur konfiguration (.env / user-secrets), aldrig i git, exempelvärden i
+  `.env.example`; animerad QR-kod på dator, autostart på mobil, polling och
+  svenska felmeddelanden (avbrutet, tidsgräns, fel personnummer m.m.);
+  inloggat personnummer kopplas till en användare i demoföreningen, och ett
+  okänt personnummer ger "Du är inte registrerad i någon förening";
+  demo-inloggningen "Testa som boende" / "Testa som styrelse" står bredvid
+  BankID-knappen (ersätter texterna i F10); `docs/bankid.md` om test-BankID,
+  lokal körning och vad som ändras för skarp drift; tester med en mockad
+  BankID-klient. Användaren vill se en sammanfattning med testresultat
+  innan arbetet går vidare efter BankID.
+- **Ordning (användarens val):** domänmodellen, databasen och demoföreningen
+  (2.1, 2.2, 2.7) först, sedan BankID, sedan regelmotorn och
+  boknings-API:t (2.3–2.6, 2.8–2.11). Ersätter ordningen i A21 för Fas 2
+  och Fas 3.
+- **Krock som är känd:** en riktig produkt (A22) kan inte låta riktiga
+  boende logga in med test-BankID. Tills användaren tecknar avtal är
+  inloggningen med BankID bara för test och demo; skarp drift kräver bara
+  certifikat och adress i konfigurationen (`docs/bankid.md`).
+- **Svårt att ändra i efterhand:** Nej.
 
 ## Frågor
 
