@@ -438,6 +438,7 @@ Icke-text (WCAG 1.4.11), krav ≥ 3:1:
 | N3 | primary-900 | neutral-50 | Fokusring på ljus botten |
 | N4 | accent-500 | primary-900 | Fokusring på mörk botten (footer) |
 | N5 | white | `overlay` komponerad över `#FFFFFF` | Fokusring och knappkant i heron |
+| N6 | white | `overlay` komponerad över `#FFFFFF` | Pausikonen på sin halvgenomskinliga skiva i heron, i värsta fall (vit videobild bakom skivan och utan gradienten) (1.18c, D119; samma värden som N5, egen rad för spårbarhet) |
 
 **`web/tests/tokens-contrast.test.ts`** (`// @vitest-environment node`) läser
 `tokens.css` med `readFileSync(new URL('../src/styles/tokens.css', import.meta.url), 'utf8')`
@@ -1847,6 +1848,10 @@ mutationerna. Allt körs i Git Bash.
     visar `borta` och `oforandrade`. `Faq.tsx` ändras inte och ingår inte.
     `styles/tokens.css` är CSS och ingår inte. Diffbasen för mutationerna
     är 1.18:s sista kodcommit 1f2af1ba0e0846322ba8fbd4dff869c3cad0fabf.
+  - 1.18c: `src/features/landing/sections/Hero.tsx`, alltså `N=1`
+    (D119). `Hero.test.tsx` och `tests/tokens-contrast.test.ts` är
+    testfiler och ingår inte. Diffbasen för mutationerna är 1.18b:s sista
+    kodcommit 3b63c2754d1141152724675cab4fa1b4b853b4fd.
 - Mutationer: i en kopia av `web/` under `.scratch/<U>/`, en i taget mot en
   ren kopia, med skriptet `.scratch/<U>/mutate.mjs`. Alla punkter under
   "Krav på skriptet och loggen" i "Mutationerna i 1.8" gäller, med de här
@@ -3205,7 +3210,9 @@ mutationerna. Allt körs i Git Bash.
     och sedan `STDERR <i> BÖRJAR`, de sista 40 raderna i `<err>`
     oförändrade (alla om filen har färre) och `STDERR <i> SLUTAR`.
     Sökvägar i stderr skrivs som de är; loggen ligger i `.scratch/`,
-    som inte checkas in.
+    som inte checkas in. (Delvis ersatt av D117: med bara
+    `--reporter=json` hamnar ohanterade fel inte i stderr; från 1.18c
+    gäller "`instabil.mjs` i 1.18c".)
   - Allt annat (uppvärmningen, lasten, `FALLERAT`, `MAX GER-UPP`,
     `FEL:`, exitkoderna, `timeout: 600_000`) är oförändrat.
 
@@ -3239,6 +3246,224 @@ mutationerna. Allt körs i Git Bash.
   `instabil` körs inte samtidigt med någon annan logg. Datorn hålls vaken
   under `mutationer` (D100, D104). Belastning från annat hanteras enligt
   "Tidsgränser" (D109).
+
+  Bara i 1.18c (D117, D118, D119). `U=1.18c`. K29-urvalet har `N=1`
+  (`Hero.tsx`; urvalet för 1.18c ovan). Kodkravet gäller med `<k>` =
+  1.18c:s sista kodcommit och diffbasen
+  3b63c2754d1141152724675cab4fa1b4b853b4fd. Skripten `instabil.mjs`,
+  `last.mjs`, `finns.mjs`, `mut-vaken.sh`, `vaken.ps1` och `run-logs.sh`
+  kopieras från `.scratch/1.18b/` och `bredd-320.mjs` från
+  `.scratch/1.12/` till `.scratch/1.18c/` och ändras enligt nedan (i alla
+  byts `1.18b` respektive `1.12` mot `1.18c` i sökvägarna; i
+  `run-logs.sh` dessutom `U`, loggarna i tabellen nedan, K29-urvalet och
+  `N`). `kontrast.mjs` är nytt. `mutate.mjs` är 1.18b:s med listan i
+  "Mutationerna i 1.18c". Saknas en fil som ska kopieras, lämnas det till
+  arkitekten innan något skrivs. `ankare`, `chunkfel`, `faq`, `faq-prov`,
+  `borta`, `borta-test`, `css-borta`, `mobile-borta` och
+  `oforandrade-rot` körs inte: 1.18c ändrar bara heron (`oforandrade`),
+  som inte laddas lat och inte ändrar sin höjd (`HERO_SECTION` och
+  `HERO_CONTENT` är oförändrade).
+
+  | Id | Katalog | Kommando | Krav |
+  |----|---------|----------|------|
+  | `finns` | roten | `timeout 120 node .scratch/1.18c/finns.mjs`, före kodningen | en rad `FINNS … ok` per post i listan nedan, sista raden `FEL: 0`; EXIT=0 |
+  | `css-klasser` | `web/` | `grep -ohE '\.(size-9\|rounded-full\|bg-overlay\|focus-visible\\:bg-primary-900)[:{]' dist/assets/*.css \| sort -u`, efter `k10` | exakt fyra rader, en per klass; EXIT=0 |
+  | `oforandrade` | roten | `git diff --name-only 3b63c2754d1141152724675cab4fa1b4b853b4fd <k> \| grep -vE "^(docs/\|LARDOMAR\.md$)"` | exakt raderna i blocket nedan, i den ordningen, och inga andra; EXIT=0 |
+  | `bredd-320` | `web/` | `timeout 180 node ../.scratch/1.18c/bredd-320.mjs`, efter `k10` | raderna i "Bara i 1.12" för `/` och `/finns-inte` och raden `SIDA / PAUS …`, alla med `ok`; sista raden `FEL: 0`; EXIT=0 |
+  | `kontrast` | `web/` | `timeout 300 node ../.scratch/1.18c/kontrast.mjs`, efter `bredd-320` | tolv rader `KONTRAST … ok` och två rader `FOKUSRING … ok` (nedan); sista raden `FEL: 0`; EXIT=0 |
+  | `kontrast-prov` | `.scratch/1.18c/neg/web/` | `sed -i "s/ text-white outline-white / text-primary-900 outline-white /" src/features/landing/sections/Hero.tsx && grep -c "text-primary-900 outline-white" src/features/landing/sections/Hero.tsx && timeout 600 npm run build && timeout 300 node ../../kontrast.mjs` mot `<k>` | raden `1` från `grep -c`, minst en rad `KONTRAST … fel` med `MIN` under 3, sista raden före `EXIT=` är `FEL: <n>` med `<n>` ≥ 1; EXIT=1 |
+  | `instabil` | `web/` | `timeout 3600 node ../.scratch/1.18c/instabil.mjs 10 <p>`, efter `k11`, med `<p>` ur `k11` | "Godkänt utfall för `instabil` i 1.18b" med `PASSED <p>` i stället för `PASSED 592` (se "`instabil.mjs` i 1.18c"); EXIT=0 |
+  | `instabil-prov` | `.scratch/1.18c/neg/web/` | `printf '%s\n' "throw new Error('PROV-UNHANDLED-1.18c');" >> src/test/setup.ts && grep -c "PROV-UNHANDLED-1.18c" src/test/setup.ts && timeout 1200 node ../../instabil.mjs 1 <p>` mot `<k>`, i en ny kopia efter `kontrast-prov` | raden `1` från `grep -c` och det som står under "`instabil-prov`" nedan; EXIT=1 |
+  | `anvandarnamn` | roten | samma kommando som i "Bara i 1.12" | EXIT=0 |
+  | `detektor-prov` | roten | `PROBE=1 timeout 120 node .scratch/1.18c/mutate.mjs --regel` | provets extra rad är `<i aria-hidden="true" />` direkt efter raden `<div className={HERO_GRADIENT} aria-hidden="true" />` i `Hero.tsx`; en rad som slutar med `-> SAKNAR ID` och raden `REGEL UTAN ID: 1`; EXIT=0 |
+  | `d-id` | roten | `node .scratch/d-id-jamforelse.mjs 1.18c`, sist, mot den docs-commit som lämnas till granskning (D118) | `BARA I PLAN: -` och `BARA I ARKITEKTUR: -`, `ÄNDRADE: 0`; EXIT=0 |
+
+  (`\|` i tabellen är tabellens escape för `|`; övriga `\` står
+  ordagrant i kommandot. `\\:` i `css-klasser` matchar `\:`, Tailwinds
+  escape för `:` i klassnamnet i CSS:en. `css-klasser` visar att
+  klasserna som 7.13 använder finns i bygget: `size-9`, `bg-overlay` och
+  `focus-visible:bg-primary-900` används inte någon annanstans i `src/`
+  (sökverktyget i arbetsträdet 2026-12-01 gav bara `rounded-full`, i
+  `Skeleton.tsx` och `HowItWorks.tsx`); ger loggen färre än fyra rader,
+  lämnas det till arkitekten.)
+  `oforandrade`, väntad utdata ordagrant och i Gits ordning (bytevis):
+
+  ```
+  web/src/features/landing/sections/Hero.test.tsx
+  web/src/features/landing/sections/Hero.tsx
+  web/tests/tokens-contrast.test.ts
+  ```
+
+  **`finns`.** Kontraktet i "Bara i 1.17", med diffbasen
+  3b63c2754d1141152724675cab4fa1b4b853b4fd i `git show` och listan nedan
+  ordagrant. Loggen körs före kodningen och är undantagen från kravet på
+  samma `HEAD`. Ger en rad `fel`, lämnas det till arkitekten innan någon
+  kod skrivs.
+
+  | Fil | Sträng | Väntat |
+  |-----|--------|--------|
+  | `web/src/features/landing/sections/Hero.tsx` | `const HERO_PAUSE = 'absolute right-4 bottom-4 md:right-8 md:bottom-8';` | 1 |
+  | `web/src/features/landing/sections/Hero.tsx` | `import { Button, ButtonLink } from '../../../components/ui';` | 1 |
+  | `web/src/features/landing/sections/Hero.tsx` | `variant="inverse"` | 2 |
+  | `web/src/features/landing/sections/Hero.tsx` | `icon={paused ? <PlayIcon /> : <PauseIcon />}` | 1 |
+  | `web/src/features/landing/sections/Hero.tsx` | `{paused ? HERO.playLabel : HERO.pauseLabel}` | 1 |
+  | `web/src/features/landing/sections/Hero.tsx` | `const HERO_CONTENT = 'mx-auto w-full max-w-content px-4 pt-32 pb-24 md:px-8';` | 1 |
+  | `web/src/features/landing/sections/Hero.tsx` | `aria-label={` | 0 |
+  | `web/src/features/landing/sections/Hero.tsx` | `type="button"` | 0 |
+  | `web/src/features/landing/sections/Hero.test.tsx` | `const INVERSE_SM_PAUSE = [` | 1 |
+  | `web/src/features/landing/sections/Hero.test.tsx` | `expect(classSet(pauseButton())).toEqual(sorted(INVERSE_SM_PAUSE));` | 1 |
+  | `web/src/features/landing/sections/Hero.test.tsx` | `it('pausknappen visar Spela upp tills videon spelar', () => {` | 1 |
+  | `web/src/features/landing/sections/Hero.test.tsx` | `it('pausknappen pausar och byter text', () => {` | 1 |
+  | `web/src/features/landing/sections/Hero.test.tsx` | `it('ikonen följer läget', () => {` | 1 |
+  | `web/src/features/landing/sections/Hero.test.tsx` | `userEvent` | 0 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `it('Tab går i specens ordning genom sidhuvudet och heron', async () => {` | 1 |
+  | `web/src/features/landing/LandingPage.test.tsx` | `() => screen.getByRole('button', { name: /bakgrundsvideon$/ }),` | 1 |
+  | `web/src/components/icons/PauseIcon.tsx` | `<path d="M8 5v14M16 5v14" />` | 1 |
+  | `web/src/components/icons/PlayIcon.tsx` | `<path d="M7 5l12 7-12 7z" />` | 1 |
+  | `web/src/components/icons/PauseIcon.tsx` | `width="20"` | 1 |
+  | `web/src/components/icons/PlayIcon.tsx` | `width="20"` | 1 |
+  | `web/src/styles/tokens.css` | `--color-overlay: rgb(27 42 65 / 0.7);` | 1 |
+  | `web/tests/tokens-contrast.test.ts` | `id: 'N5',` | 1 |
+  | `web/tests/tokens-contrast.test.ts` | `id: 'N6',` | 0 |
+  | `web/package.json` | `"@testing-library/user-event": "14.6.13",` | 1 |
+
+  Facit: arkitekten har inget skal; talen räknades 2026-12-01 med
+  sökverktyget i arbetsträdets filer, där `web/` enligt koordinatorn var
+  lika med 3b63c27. `finns` är beviset mot själva commiten.
+
+  **Förprov före kodningen (byggaren, logg `forprov-…` i
+  `.scratch/1.18c/`, inte bevis):** `forprov-bredd-320` (kopian av
+  `bredd-320.mjs` mot ett bygge av 3b63c27, så att skriptet och
+  raden `SIDA / PAUS` prövas innan koden ändras; raden ska ge `fel`, eftersom
+  knappen då är bredare än 36 px) och `forprov-kontrast` (`kontrast.mjs`
+  mot samma bygge; raderna ska skrivas, med vilket utfall som helst).
+  Ger ett förprov `INFRA` eller avbryts det, lämnas det till arkitekten.
+
+  **`bredd-320.mjs` i 1.18c** (kopia av 1.12:s): efter raderna för `/`
+  skriver skriptet, för knappen
+  `page.getByRole('button', { name: /bakgrundsvideon$/ })` efter
+  `scrollIntoViewIfNeeded()`:
+  `SIDA / PAUS LEFT <l> RIGHT <r> BREDD <w> HÖJD <h> ÖVERLAPP <ja|nej> ok|fel`,
+  med `getBoundingClientRect()` avrundat till heltal. `ÖVERLAPP` är `ja`
+  när knappens rektangel skär rektangeln för någon av h1, ingressen,
+  `Logga in` i `main` och `Se hur det fungerar`. `ok` när `<l>` ≥ 0,
+  `<r>` ≤ `innerWidth`, `<w>` = 36, `<h>` = 36 och `ÖVERLAPP nej`. Allt
+  annat i skriptet är oförändrat.
+
+  **`kontrast.mjs` (D119).** Bygger på `bredd-320.mjs` (start av preview
+  på port 4199, `INFRA` och EXIT=2 om porten redan svarar, högst 60 s
+  väntan, `taskkill /T /F`, `channel: 'chrome'`, `deviceScaleFactor: 1`).
+  ffmpeg hämtas med `createRequire(path.resolve('package.json'))('ffmpeg-static')`.
+  Fönstren är `1280x800` och `320x640`, i den ordningen, var och ett i en
+  ny `browserContext` med `reducedMotion: 'no-preference'`.
+  - **Mätningen av en ruta:** `page.mouse.move(0, 0)`, sedan knappens
+    `getBoundingClientRect()` efter `scrollIntoViewIfNeeded()`;
+    `<cx>`, `<cy>` = rektangelns mitt avrundad till heltal; skärmbilden
+    är `page.screenshot({ type: 'png', clip: { x: <cx> - 32, y: <cy> - 32, width: 64, height: 64 } })`.
+    Bilden avkodas med ffmpeg (`spawnSync`, ingen skalsträng):
+    `-hide_banner -loglevel error -nostdin -f png_pipe -i pipe:0 -f rawvideo -pix_fmt rgb24 pipe:1`
+    med bilden som `input`. Ger ffmpeg EXIT≠0 eller blir utdatan inte
+    64 × 64 × 3 byte: `INFRA: ffmpeg <kod> <byte>` och EXIT=2.
+    Pixeln (x, y) har avståndet `d = Math.hypot(x + 0.5 - 32, y + 0.5 - 32)`
+    till mitten.
+  - **Kontrastformeln:** WCAG 2.x som i 4.2: kanal `c/255`, linjär
+    `c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4`,
+    `L = 0.2126 R + 0.7152 G + 0.0722 B`, kvot
+    `(max(L1, L2) + 0.05) / (min(L1, L2) + 0.05)`.
+  - **Ikonens färg** `<färg>` är `getComputedStyle(knappen).color`, tolkad
+    ur formen `rgb(r, g, b)`; en annan form ger `INFRA: färg <värde>` och
+    EXIT=2.
+  - **`KONTRAST`:** ingen fokus (`document.activeElement.blur()`), läget
+    i vila. Ringen 11 ≤ `d` ≤ 15 är skivan mellan ikonen och kanten:
+    ikonerna är 20 px i en 24-ruta (`width="20"`, `viewBox="0 0 24 24"`),
+    och strecken når högst cirka 8 px från mitten (pausens streck
+    `M8 5v14M16 5v14` och spelas triangel `M7 5l12 7-12 7z` med
+    `strokeWidth="2"` och runda ändar, omräknat med 20/24), och skivan
+    har radien 18 px (`size-9`). För varje pixel i ringen räknas kvoten
+    mellan `<färg>` och pixeln; `<min>` och `<max>` med sex decimaler och
+    `<n>` = antalet pixlar. Raden:
+    `KONTRAST <w>x<h> <läge> FÄRG <färg> MIN <min> MAX <max> PIXLAR <n> ok|fel`,
+    `ok` när `<färg>` = `rgb(255, 255, 255)`, `<min>` ≥ 3 och `<n>` ≥ 1.
+    Lägena, i den här ordningen:
+    - `video-0`, `video-3`, `video-6`, `video-9`, `video-12`: `/`, vänta
+      på `<h1>` och på att `video.readyState >= 2` (högst 30 s, annars
+      raden med `fel`), sedan i `page.evaluate`: `video.pause()`,
+      `video.currentTime = <t>` och vänta på `seeked`, och sedan två
+      `requestAnimationFrame` innan skärmbilden;
+    - `poster`: en ny sida med `page.route('**/media/hero-drone.*', (r) => r.abort())`,
+      `/`, vänta på `<h1>` och på knappen, och sedan 500 ms; `<video>`
+      visar då sin `poster`, och knappen finns kvar (läge `video`).
+  - **`FOKUSRING`:** sidan från `video-0` (videon pausad på 0 s).
+    `page.keyboard.press('Tab')` tills `document.activeElement` är
+    knappen, högst åtta gånger (annars raden med `fel`), sedan 300 ms.
+    `<fv>` = `knappen.matches(':focus-visible')`; `<os>`, `<ow>`,
+    `<oc>` och `<bg>` = `outlineStyle`, `outlineWidth`, `outlineColor`
+    och `backgroundColor` ur `getComputedStyle`. Ringen 24 ≤ `d` ≤ 27 är
+    bakgrunden direkt utanför fokusringen (skivan 18 px, avstånd 2 px,
+    ring 2 px). Kvoten räknas mellan `outlineColor` och varje pixel där.
+    Raden:
+    `FOKUSRING <w>x<h> FOCUSVISIBLE <fv> OUTLINE <os> <ow> <oc> BG <bg> MIN <min> PIXLAR <n> ok|fel`,
+    `ok` när `<fv>` = `true`, `<os>` = `solid`, `<ow>` = `2px`, `<oc>` =
+    `rgb(255, 255, 255)`, `<bg>` = `rgb(27, 42, 65)`, `<min>` ≥ 3 och
+    `<n>` ≥ 1.
+  - Sist `FEL: <antal rader med fel>`, EXIT=0 när det är 0, annars 1. En
+    väntan som inte når fram inom sin gräns ger raden med `fel`, inte ett
+    avbrott.
+  Raderna blir sex `KONTRAST` och en `FOKUSRING` per fönster.
+  Kontrollen av analysen ovan: `N6` i `tokens-contrast.test.ts` (4.2) är
+  undre gränsen för `KONTRAST`, eftersom bakgrunden bakom skivan redan är
+  mörkare än vitt (gradienten) och skivan lägger `overlay` ovanpå; en
+  `MIN` under N6:s kvot i loggen lämnas till arkitekten.
+
+  `kontrast-prov` är det medvetet trasiga provet av `kontrast.mjs`: med
+  `text-primary-900` blir ikonen mörk mot den mörka skivan, och
+  `KONTRAST` ska ge `fel`. Kopian skapas från roten med
+  `git worktree add --detach .scratch/1.18c/neg <k>`, följt av `npm ci`
+  i `.scratch/1.18c/neg/web`, och tas bort med
+  `git worktree remove --force .scratch/1.18c/neg` när loggen är
+  skriven. Loggen har `HEAD: <k>` och `ÄNDRADE: 0` (rubrikraderna skrivs
+  innan `sed` ändrar filen) och är undantagen från kravet på samma
+  `HEAD`. `instabil-prov` körs på samma sätt i en ny kopia av `<k>`.
+
+  **`instabil.mjs` i 1.18c (D117).** Kontraktet i "`instabil.mjs` i
+  1.18b" gäller, med dessa ändringar och inga andra:
+  - Sviten startas med
+    `spawnSync(process.execPath, ['node_modules/vitest/vitest.mjs', 'run', '--reporter=json', '--outputFile=' + <json>, '--reporter=dot'], …)`,
+    så att ohanterade fel (`Unhandled Errors`) skrivs till stderr.
+  - Sökvägarna till `last.mjs` och katalogen `instabil/` byggs från
+    skriptets egen plats: `fileURLToPath(new URL('./last.mjs', import.meta.url))`
+    och `fileURLToPath(new URL('./instabil/', import.meta.url))`, så att
+    skriptet fungerar från kopian i `instabil-prov` (LARDOMAR,
+    "Sökvägar byggs från programmets egen plats").
+  - Kraven på antalen: `<filer>` = 45, oförändrat, eftersom 1.18c inte
+    lägger till eller tar bort någon testfil. `<p>` ändras, eftersom
+    1.18c lägger till test i `Hero.test.tsx` och `tokens-contrast.test.ts`:
+    kravet är talet `<p>` ur raden `Tests  <p> passed (<p>)` i `k11` i
+    1.18c, och skriptet tar det som andra argument
+    (`instabil.mjs 10 <p>`, se tabellen). Saknas argumentet: `ANVÄNDNING:`
+    och EXIT=2.
+
+  **`instabil-prov` (D117).** Det medvetet trasiga provet av felvägen,
+  i en kopia av `<k>` där `src/test/setup.ts` sist kastar
+  `Error('PROV-UNHANDLED-1.18c')`. Godkänt: raderna `UPPVÄRMNING …`,
+  `BASELINE EXIT=<e> … fel` med `<e>` ≠ 0, direkt följd av
+  `STDERR baseline BÖRJAR`, minst en rad som innehåller
+  `PROV-UNHANDLED-1.18c` och `STDERR baseline SLUTAR`; raden
+  `KÖRNING 1 … fel` följd av `SAKNADE FILER 1: …`, `STDERR 1 BÖRJAR`,
+  minst en rad med `PROV-UNHANDLED-1.18c` och `STDERR 1 SLUTAR`; sist
+  `FEL: <n>` med `<n>` ≥ 2 och EXIT=1. Saknas felets text mellan
+  `BÖRJAR` och `SLUTAR`, visar stderr inte orsaken, och det lämnas till
+  arkitekten innan `instabil` körs.
+
+  Ordningen: `finns` före kodningen, sedan förproven. Efter commit
+  `kod-oforandrad`, `oforandrade`, `k8`, `k9`, `k10`, `css-klasser`,
+  `bredd-320`, `kontrast`, `k11`, `instabil`, `k29`, `k8b`, `k9b`,
+  `anvandarnamn`, `detektor-prov` och `mutationer`, med samma `HEAD`
+  (D113), och `kontrast-prov` och `instabil-prov` i kopior. `d-id` körs
+  sist, efter att arkitekten fört in utfallen och docs är committade
+  (D118). `instabil` körs inte samtidigt med någon annan logg. Datorn
+  hålls vaken under `mutationer` (D100, D104). Belastning från annat
+  hanteras enligt "Tidsgränser" (D109).
 
   Bara i 1.12 (D90). Utfallen från båda varven 2026-11-24 står i avsnitt
   12, "Hero 1.12".
@@ -4494,6 +4719,52 @@ för att få en regel 5-träff i diffen.
 
 Undantag i 1.18b (D115): inga. Ger detektorn en träff som listan inte
 täcker, lämnas den till arkitekten.
+
+**Mutationerna i 1.18c (D79, D82, D83, D91, D97, D98, D103, D119).**
+Skriptet är `.scratch/1.18c/mutate.mjs`, en kopia av 1.18b:s skript med
+listan nedan, diffbasen 1.18b:s sista kodcommit
+3b63c2754d1141152724675cab4fa1b4b853b4fd och `DIFF_FILES` för K29-urvalet
+för 1.18c (`Hero.tsx`). Reglerna från D98 och D103 gäller. Testfilen är
+`Hero.test.tsx`. Id-bokstaven är `J`, som ingen tidigare tabell i filen
+använder (sökverktyget gav 2026-12-01 noll träffar på `\bJ[0-9]{1,2}\b`
+i `docs/`).
+
+| Id | Fil | Mutation (regel) | Körs med | Fall |
+|----|-----|------------------|----------|------|
+| J1 | `Hero.tsx` | `aria-label={paused ? HERO.playLabel : HERO.pauseLabel}` -> `aria-label={false ? HERO.playLabel : HERO.pauseLabel}` (1, villkor) | vitest | `visar Spela upp tills videon spelar` |
+| J2 | `Hero.tsx` | `: HERO.pauseLabel}` -> `: HERO.playLabel}` (1, falsk gren) | vitest | `pausknappen pausar och byter text` |
+| J3 | `Hero.tsx` | `{paused ? <PlayIcon /> : <PauseIcon />}` -> `{false ? <PlayIcon /> : <PauseIcon />}` (1, villkor) | vitest | `ikonen följer läget` |
+| J4 | `Hero.tsx` | `: <PauseIcon />}` -> `: <PlayIcon />}` (1, falsk gren) | vitest | `ikonen följer läget` |
+| J5 | `Hero.tsx` | `bg-overlay ` tas bort ur `HERO_PAUSE` (3; D119 pekar ut den halvgenomskinliga skivan) | vitest | `pausknappen har sina klasser` |
+| J6 | `Hero.tsx` | `focus-visible:outline-2 ` tas bort ur `HERO_PAUSE` (extra) | vitest | `pausknappen har sina klasser` |
+| J7 | `Hero.tsx` | `aria-label={paused ? HERO.playLabel : HERO.pauseLabel}` tas bort (5) | vitest | `visar Spela upp tills videon spelar` |
+| J8 | `Hero.tsx` | `type="button"` tas bort (extra) | vitest | `har bara ikonen och namnet i aria-label` |
+| J9 | `Hero.tsx` | `{paused ? <PlayIcon /> : <PauseIcon />}` -> `{paused ? <PlayIcon /> : <PauseIcon />}{HERO.pauseLabel}` (extra) | vitest | `har bara ikonen och namnet i aria-label` |
+| J10 | `Hero.tsx` | `type="button"` -> `type="button" tabIndex={-1}` (extra) | vitest | `Tab går genom heron` |
+
+`m` för 1.18c är antalet rader i tabellen, alltså m = 10 (J1–J10; ≤ 119,
+D82; 10 × 240 = 2 400 s < 28 800 s). Varje ankare står en gång i
+`Hero.tsx` efter 1.18c (7.13): `type="button"` bara på pausknappen
+(`<source>` har `type="video/webm"` och `type="video/mp4"`),
+`bg-overlay ` bara i `HERO_PAUSE` (`HERO_GRADIENT` har `from-overlay`).
+J1 och J7, J3 och J9 och J8 och J10 har samma ankare men är var sin
+post, en i taget mot en ren kopia. J9 ger synlig text i knappen men
+samma tillgängliga namn, så bara testet av `textContent` fäller den.
+Regel 2, 4, 6, 7, 8 och 9 ger inga träffar: inga standardvärden, ingen
+klassfunktion (`Button` används inte längre för pausknappen), ingen
+`className`-prop eller `{...rest}`, `ui/index.ts` ändras inte, ingen
+props-typ och inga `??` eller `||`. Importraden
+`import { ButtonLink } from '../../../components/ui';` har ingen regel.
+
+Undantag i 1.18c (D119):
+
+| Regel | Fil | Träff | Skäl |
+|-------|-----|-------|------|
+| 1 | `Hero.tsx` | sanna grenen `HERO.playLabel` i `aria-label={paused ? … : …}` | `dubblett J1`: grenen byts mot `HERO.pauseLabel`, och då ger båda lägena `HERO.pauseLabel`, som när villkoret låses till `false` |
+| 1 | `Hero.tsx` | sanna grenen `<PlayIcon />` i `{paused ? … : …}` | `dubblett J3`: samma skäl |
+
+Ger detektorn en träff som listan och undantagen inte täcker, lämnas den
+till arkitekten.
 
 **Kontrollen av skripten i 1.5** (arbetskatalog `web/`, Git Bash):
 - K26 `format` körs, och därefter ger K9 `format:check` EXIT=0.
@@ -6912,7 +7183,8 @@ export function restoreConnection(): void;
 ```
 
 **`web/src/features/landing/sections/Hero.tsx`** (1.12 andra varvet,
-D93; ersätter första varvets version):
+D93; ersätter första varvets version; från 1.18c gäller 7.13 för
+pausknappen, importen av `Button` och `HERO_PAUSE`, D119):
 
 ```tsx
 import { useEffect, useRef, useState, type JSX } from 'react';
@@ -9991,6 +10263,177 @@ och kraven blir `stangd` `00000000`, `klick` och `klick-igen` på
 `Vad är Grannbo?` och sedan på `Kostar det något?` `10000001`. `<fokus>`
 följer regeln med `BODY` (D114, ändrat efter 1.18).
 
+### 7.13 Diskretare pausknapp i heron (1.18c, A20, D119)
+
+Användarens beslut 2026-11-29 (A20): pausknappen ligger kvar men blir en
+liten, halvgenomskinlig ikon i ett hörn av videon. Den ska ha ett
+tillgängligt namn, synas tydligt vid fokus och klara 3:1 som
+icke-textinnehåll (WCAG 1.4.11), och WCAG 2.2.2 ska fortfarande vara
+uppfyllt. Diffbasen är 1.18b:s sista kodcommit
+3b63c2754d1141152724675cab4fa1b4b853b4fd. Filerna nedan är facit,
+ordagrant utom radbrytningar och indrag.
+
+**Före 1.18c (3b63c27, läst ur `Hero.tsx` och `buttonClassName.ts`):**
+knappen är `<Button variant="inverse" size="sm" className={HERO_PAUSE}>`
+med ikon och synlig text (`Spela upp bakgrundsvideon` eller `Pausa
+bakgrundsvideon`), alltså `h-9 px-3 text-sm`, vit kant `border-2`,
+genomskinlig bakgrund och `absolute right-4 bottom-4 md:right-8
+md:bottom-8`.
+
+**Efter 1.18c:**
+- **Storlek:** en rund skiva på 36 × 36 px (`size-9`, samma höjd som
+  förut), med ikonen i 20 × 20 px (`PauseIcon` och `PlayIcon`,
+  `width="20"`, oförändrade) i mitten. 36 px är större än 24 × 24 px
+  (WCAG 2.5.8).
+- **Placering:** nedre högra hörnet av heron, oförändrad:
+  `absolute right-4 bottom-4 md:right-8 md:bottom-8`. Knappen täcker
+  16–52 px (från `md` 32–68 px) ovanför heronas nederkant, och heronas
+  innehåll slutar 96 px ovanför den (`pb-24` i `HERO_CONTENT`), så
+  knappen ligger aldrig över rubriken, ingressen eller knapparna; det
+  mäts vid 320 px av `bredd-320` (`SIDA / PAUS … ÖVERLAPP nej`).
+- **Halvgenomskinlig:** skivan har `bg-overlay`
+  (`rgb(27 42 65 / 0.7)`, befintlig token), och ikonen är helt vit
+  (`text-white`). Ikonen görs inte genomskinlig, eftersom det skulle
+  sänka kontrasten.
+- **Kontrast (WCAG 1.4.11):** värsta fallet är en helt vit videobild
+  bakom skivan. Ikonen mot `overlay` över vitt är paret N6 i 4.2, samma
+  värden som N5, som gav 5.484144 i 1.7 (avsnitt 12). Bakom skivan
+  ligger dessutom gradienten (`from-overlay to-overlay-strong`), som
+  bara gör bakgrunden mörkare, så N6 är en undre gräns. Mätningen mot
+  videon och postern görs av `kontrast` i 5.1, "Bara i 1.18c".
+- **Fokus:** `focus-visible:outline-2 focus-visible:outline-offset-2
+  outline-white` som de andra knapparna i heron, och skivan blir
+  ogenomskinlig (`focus-visible:bg-primary-900`). Fokusringen mot
+  bakgrunden är N5 i värsta fall; `kontrast` mäter den (`FOKUSRING`).
+  Hover gör skivan ogenomskinlig (`hover:bg-primary-900`).
+- **Namnet:** `aria-label` med samma texter som förut, `HERO.playLabel`
+  (`Spela upp bakgrundsvideon`) och `HERO.pauseLabel` (`Pausa
+  bakgrundsvideon`). Ingen synlig text. Ikonerna har redan
+  `aria-hidden="true"` och `focusable="false"`.
+- **WCAG 2.2.2:** knappen finns i läge `video` som förut, pausar och
+  startar videon som förut (`togglePlayback`, oförändrad), och läge
+  `poster` har ingen video och ingen knapp, som förut.
+- **Tabbordningen är oförändrad.** Före och efter, på `/` i läge
+  `video`: `Hoppa till innehållet`, `Grannbo, till startsidan`, `Logga
+  in` (sidhuvudet), pausknappen (`Spela upp bakgrundsvideon` eller
+  `Pausa bakgrundsvideon`), `Logga in` (heron), `Se hur det fungerar`.
+  I läge `poster`: samma utan pausknappen. Ordningen före är den som
+  testet `Tab går i specens ordning genom sidhuvudet och heron` i
+  `LandingPage.test.tsx` kräver i 3b63c27 (`finns`), och det testet
+  ändras inte.
+
+**`Hero.tsx`.** Importen av `Button` tas bort:
+
+```tsx
+import { ButtonLink } from '../../../components/ui';
+```
+
+`HERO_PAUSE` blir, ordagrant:
+
+```tsx
+const HERO_PAUSE =
+  'absolute right-4 bottom-4 inline-flex size-9 items-center justify-center rounded-full bg-overlay text-white outline-white hover:bg-primary-900 focus-visible:bg-primary-900 focus-visible:outline-2 focus-visible:outline-offset-2 md:right-8 md:bottom-8';
+```
+
+och `<Button …>…</Button>` i `HeroVideo` byts mot, ordagrant:
+
+```tsx
+<button
+  type="button"
+  className={HERO_PAUSE}
+  aria-label={paused ? HERO.playLabel : HERO.pauseLabel}
+  onClick={togglePlayback}
+>
+  {paused ? <PlayIcon /> : <PauseIcon />}
+</button>
+```
+
+Allt annat i `Hero.tsx` är oförändrat. `components/ui/*`, ikonerna,
+`content.ts` och `tokens.css` ändras inte.
+
+**Testerna i 1.18c (D119), namnen ordagrant**
+
+`Hero.test.tsx`:
+- Ny import direkt efter importen från `@testing-library/react`:
+  `import userEvent from '@testing-library/user-event';`
+- `INVERSE_SM_PAUSE` tas bort och ersätts av, ordagrant:
+
+  ```ts
+  const PAUSE = [
+    'absolute',
+    'right-4',
+    'bottom-4',
+    'inline-flex',
+    'size-9',
+    'items-center',
+    'justify-center',
+    'rounded-full',
+    'bg-overlay',
+    'text-white',
+    'outline-white',
+    'hover:bg-primary-900',
+    'focus-visible:bg-primary-900',
+    'focus-visible:outline-2',
+    'focus-visible:outline-offset-2',
+    'md:right-8',
+    'md:bottom-8',
+  ];
+  ```
+
+  och `pausknappen har sina klasser` jämför med `sorted(PAUSE)`.
+- Nya test sist i `describe`, ordagrant:
+
+  ```tsx
+  it('pausknappen har bara ikonen och namnet i aria-label', () => {
+    renderHero();
+    const button = pauseButton();
+    expect(button).toHaveAttribute('type', 'button');
+    expect(button).toHaveAttribute('aria-label', 'Spela upp bakgrundsvideon');
+    expect(button.textContent).toBe('');
+    expect(Array.from(button.children, (child) => child.tagName)).toEqual([
+      'svg',
+    ]);
+  });
+
+  it('Tab går genom heron: pausknappen, Logga in, Se hur det fungerar', async () => {
+    const user = userEvent.setup();
+    renderHero();
+    const order = [
+      () => pauseButton(),
+      () => screen.getByRole('button', { name: 'Logga in' }),
+      () => screen.getByRole('link', { name: 'Se hur det fungerar' }),
+    ];
+    for (const expected of order) {
+      await user.tab();
+      expect(document.activeElement).toBe(expected());
+    }
+  });
+
+  it('Tab i läge poster går till Logga in och sedan Se hur det fungerar', async () => {
+    stubMatchMedia(true);
+    const user = userEvent.setup();
+    renderHero();
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole('button', { name: 'Logga in' }),
+    );
+    await user.tab();
+    expect(document.activeElement).toBe(
+      screen.getByRole('link', { name: 'Se hur det fungerar' }),
+    );
+  });
+  ```
+- Inga andra test i filen ändras. Testen som läser namnet
+  (`toHaveAccessibleName`) och ikonen (`querySelector('path')`) gäller
+  oförändrade, eftersom namnet och ikonen är desamma.
+
+`web/tests/tokens-contrast.test.ts`: posten
+`{ id: 'N6', foreground: 'white', background: 'overlay', backgroundOverWhite: true, limit: 3 }`
+läggs till direkt efter `N5` i `NON_TEXT_PAIRS`.
+
+`LandingPage.test.tsx` ändras inte; dess tabbtest kräver hela sidans
+ordning, och de nya tabbtesten i `Hero.test.tsx` kräver heronas.
+
 ## 8. Media (1.12, 1.14, 1.20, 1.21)
 
 **Lagligt ursprung.** Varje fil under `web/public/media` har exakt ett av
@@ -10500,7 +10943,8 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.16 | **Mobilappen, lazy-laddad, och den delade illustrationen.** Kördes efter att 1.15 var godkänd. Beviset kördes 2026-11-26 med `<k>` och `<H>` 15cfc5b: alla loggar var gröna med `Tests  590 passed (590)`, `K29-FILER EXIT=0` (`N=5`), `ankare` med 28 `ok` och `FEL: 0`, `chunkfel` med 9 `ok` och `FEL: 0`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 53 AV 53` i `mutationer-20261126T142508.log`, med datorn vaken under körningen. Ett annat projekt belastade datorn under `mutationer`, och användaren valde att köra ändå (regeln ändrades efteråt, D109). Ett test som mutationen inte kunde påverka fallerade vid M16 och lämnades till granskaren som instabilt; det var inte fall för någon post. Båda står i avsnitt 12, "Mobilappen 1.16". Under körningen visade sig två saker i specen vara fel och rättades efteråt: `NotificationExample` fanns inte i `content.ts` och lades in enligt 3.1, och ForBoards oförändrade konstanter gav inga regel 3-träffar (`INTE I DIFFEN`), så M40–M48 är extra-poster. Villkoren nedan gällde den körningen. Avsnitt 7.5 med "Den delade illustrationen", filerna och "Testerna i 1.16", och `MobileAppContent` i 3.1 (D108). `ForBoard.tsx` skrivs om till `IllustrationFigure`, och `ForBoard.test.tsx` ändras uttryckligen enligt 7.5. Granskarens fynd från 1.15 rättas: ytans innehåll och `Badge` får `aria-hidden="true"` (D108). 5.1, "Beviset för UI-paketen", "Bara i 1.16", "Mutationerna i 1.16" och "Undantag i 1.16" (D79, D82, D83, D97, D98, D100, D103, D108), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och, enligt regeln före D109, inget annat tungt på datorn under tiden. `ankare` (D102) och `chunkfel` (D105, D106) utökas med `Mobilappen`, som i 1.15 (D107). Diffbasen för mutationerna är 1.15:s sista kodcommit 0d35070ba905af367dfa1faf109f033f733c443f. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `IllustrationFigure.tsx`, `MobileApp.tsx`, `ForBoard.tsx` (versionen i 7.5), `content.ts` (`MobileAppContent` och `MOBILE_APP`) och `LandingPage.tsx` (lat `MobileApp` och `<LazySection id="mobilappen" … minHeightClass="min-h-[45rem]" />` direkt efter `for-styrelsen`) hade innehållet i 7.5 ordagrant, och loggen `oforandrade` gav EXIT=0 för filerna som 7.5 räknar upp som oförändrade; (2) `IllustrationFigure.test.tsx`, `MobileApp.test.tsx`, det ändrade `ForBoard.test.tsx` (bara hjälparen `body` och bytena i 7.5; testnamnen och de förväntade värdena oförändrade), det utökade `content.test.ts` och det utökade `LandingPage.test.tsx` innehöll testen i 7.5, "Testerna i 1.16", med namnen ordagrant och klasslistorna som literaler; (3) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.16" fanns i `.scratch/1.16/` med `logrun`:s rubrikrader, samma `HEAD` (15cfc5b), `ÄNDRADE: 0` och `EXIT=<kod>` sist, och uppfyllde kraven där; Kodkravet gällde med `<k>` = 15cfc5be82e5c7825456ad66bdcdbd526ec53b30; `ankare` hade 28 rader `ok` (de 26 från 1.15 och `ny-flik-mobilappen` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` hade `ok` i alla nio fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` hade EXIT=0; (4) `k29` hade en `--coverage.include` för var och en av filerna i urvalet för 1.16 i 5.1, `k29_filer` med `N=5` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (5) `mutationer` hade diffbasen 0d35070, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag` ("Undantag i 1.16": inga), `ÖVERLEVDE: 0`, `KÖRDA: 53 AV 53` (M1–M53), ingen post med EXIT=124, och egen testfil och `FALL "<fallsträng>": ja` för varje post; `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyllde kraven i 5.1 ("Vänteläge"); (6) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (`grep -nE '^[|] K[0-9]+-K[0-9]+ ' docs/ARKITEKTUR.md` ger 0 träffar): raderna K8–K11 och K29, och en rad "Mobilappen 1.16"; och `grep -nE "redovisas när\|Okört\|Okörd\|körs igen\|skriven okörd\|skrivna okörda\|skrivet okört" docs/ARKITEKTUR.md` ger ingen träff som gäller 1.16 utom den här raden. Commit gjord. | `sections/MobileApp.tsx` (+ test), `IllustrationFigure.tsx` (+ test), `MobileAppContent` och `MOBILE_APP` i `content.ts` | `LazySection` (1.13, 1.14), `LandingPage`, `content.ts` och `ForBoard.tsx` med test (1.15, ändras här), `Badge` (1.10) |
 | 1.17 | **Prisplan, lazy-laddad, och det instabila testet från 1.16.** Kördes efter att 1.16 var godkänd. Beviset kördes 2026-11-29 med `<k>` 9dd51e5 och `<H>` 3f9b94b: alla loggar var gröna med `Tests  616 passed (616)`, `K29-FILER EXIT=0` (`N=3`), `ankare` med 30 `ok` och `FEL: 0`, `chunkfel` med 10 `ok` och `FEL: 0`, `instabil` med `FAILED 0` i alla tio körningarna under last, `instabil-fore` med `EXIT=1`, `instabil-fordrojd` med `EXIT=0`, `finns` med 40 `ok`, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 38 AV 38` i `mutationer-20261129T164413.log`, med datorn vaken under körningen (avsnitt 12, "Prisplan 1.17"). Chrome och andra node-processer var igång under körningen; det står som iakttagelse, utan antal. Loggarna mot f0bb40f, f509cfb och 9dd51e5 är ersatta. Villkoren nedan gällde den körningen. Avsnitt 7.6 med "Det som finns och det som läggs till", filerna och "Testerna i 1.17", och `PricingTier` och `PricingContent` i 3.1 (D110). Innehållet enligt F6, märkt som exempel och utan betalningsväg (A10, D27). Nivåerna har ingen knapp och ingen länk (A17, D93). Testet `ger upp efter 10 s om en sektion aldrig laddar` i `LandingPage.test.tsx`, som fallerade vid M16 i `mutationer-20261126T142508.log` fast mutationen inte kunde påverka det (D109), görs stabilt enligt 7.6 (D110): `Premises` laddas före grinden. Första bygget (f0bb40f) klarade målet i alla tio körningarna i `instabil`, men i två körningar föll andra test med `Unable to find role="heading"` (`instabil-20261129T141135.log`). **Från D111** gäller därför testmiljöns gränser för hela sviten: `configure({ asyncUtilTimeout: 5_000 })` i `src/test/setup.ts` och `testTimeout: 20_000` i `vite.config.ts` (7.6, "Testmiljöns tidsgränser"), med testen i `src/test/setup.test.ts`, och testets egna konstanter från D110 tas bort. Loggarna mot f0bb40f är ersatta. Andra bygget (f509cfb) gav `FAILED 0` i körning 2–10, men körning 1 föll på en synkron kontroll av `aria-busy` efter en asynkron laddning (`instabil-20261129T144545.log`). **Från D112** görs varje kontroll av något som sätts i en effekt, efter `find*` eller `waitFor`, i `waitFor` (7.6, "Väntan på det som sätts i en effekt"): två rader i `LandingPage.test.tsx` och en i `App.test.tsx`. Loggarna mot f509cfb är ersatta. Mot 9dd51e5 (D112) var allt grönt utom `k29`: med `N=4` gav den `3 files fully covered.` och `K29-FILER EXIT=1`, eftersom Vitest alltid utesluter setupfiler från täckningen. **Från D113** var urvalet `N=3` utan `setup.ts`, `<k>` var fortfarande 9dd51e5, och loggarna kördes om med samma `HEAD`, 3f9b94b (5.1, "Bara i 1.17"). Varje typ, konstant, funktion och klass som specen säger finns är sökt i diffbasen med loggen `finns` (LARDOMAR 2026-11-29), och en lucka som byggaren hittar lämnas till arkitekten i stället för att fyllas i. 5.1, "Beviset för UI-paketen", "Bara i 1.17", "Mutationerna i 1.17" och "Undantag i 1.17" (D79, D82, D83, D97, D98, D100, D103, D110, D111, D112, D113), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och belastning från annat hanterad enligt "Tidsgränser" (D109). `ankare` (D102) och `chunkfel` (D105, D106) utökas med `Prisplan`, som i 1.15 och 1.16 (D107, D108). Diffbasen för mutationerna är 1.16:s sista kodcommit 15cfc5be82e5c7825456ad66bdcdbd526ec53b30. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när (uppfyllt 2026-11-29): (1) `finns` kördes först före kodningen och, med D111:s och D112:s poster, sist i `finns-20261129T160816.log` (tillåtet enligt D111, eftersom loggen bara läser 15cfc5b) med 40 rader `ok`, `FEL: 0` och EXIT=0; `content.ts` hade inga exporter utöver dem i 3.1 och 7.6 (arkitektens läsning av `^export ` i filen 2026-11-29); (2) `Pricing.tsx`, `content.ts` (`PricingTier`, `PricingContent` och `PRICING` efter `MOBILE_APP`) och `LandingPage.tsx` (lat `Pricing` och `<LazySection id="prisplan" … minHeightClass="min-h-[35rem]" />` direkt efter `mobilappen`) hade innehållet i 7.6, `src/test/setup.ts` och `vite.config.ts` hade innehållet i 7.6, "Testmiljöns tidsgränser" (D111; arkitekten läste båda filerna 2026-11-29), och `oforandrade-20261129T163127.log` gav EXIT=0 för filerna som 7.6 räknar upp som oförändrade; (3) `Pricing.test.tsx`, `src/test/setup.test.ts` (D111), det utökade `content.test.ts`, det ändrade `LandingPage.test.tsx` (de tre nya testen, `afterLoading` med `Prisplan`, testet `ger upp efter 10 s om en sektion aldrig laddar` enligt blocket i 7.6 utan egna gränser, och de två kontrollerna av `aria-busy` i `waitFor`) och `App.test.tsx` (bara kontrollen av `document.title` i `waitFor` och importen av `waitFor`, D112) innehöll testen i 7.6, "Testerna i 1.17"; (4) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.17" fanns i `.scratch/1.17/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist och uppfyllde kraven där; alla utom `finns`, `instabil-fore` och `instabil-fordrojd` hade `HEAD: 3f9b94b…` och `ÄNDRADE: 0`, och Kodkravet gällde med `<k>` = 9dd51e59792564413c024b49e2d169e89b8daa86 (`kod-oforandrad-20261129T163126.log`, EXIT=0); `ankare` hade 30 rader `ok` (de 28 från 1.16 och `ny-flik-prisplan` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel` hade `ok` i alla tio fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `d-id` hade EXIT=0; (5) det instabila testet och hela sviten under last (D111, D112): `instabil-20261129T163322.log` hade `BASELINE … ok`, tio rader `KÖRNING <i> LAST 16 … FAILED 0 GER-UPP passed … ok` med `SVIT` längre än baslinjens, ingen rad `FALLERAT`, `FEL: 0` och EXIT=0; `instabil-fore-20261129T142713.log` (15cfc5b med 1 500 ms fördröjning efter grinden) hade `FÖRDRÖJNING INSATT: 1`, `Unable to find role="heading"`, `1 failed` och EXIT=1; `instabil-fordrojd-20261129T162420.log` (9dd51e5 med samma fördröjning) hade `FÖRDRÖJNING INSATT: 1`, `1 passed`, ingen rad med `failed` och EXIT=0; (6) `k29-20261129T164316.log` hade en `--coverage.include` för var och en av filerna i urvalet för 1.17 i 5.1, `k29_filer` med `N=3` gav `K29-FILER EXIT=0` (D113), och ingen rad var otäckt; (7) `mutationer-20261129T164413.log` hade diffbasen 15cfc5b, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 38 AV 38` (Q1–Q38), ingen post med EXIT=124 eller `EJ KÖRD`, egen testfil och `FALL "<fallsträng>": ja` för varje post, och de `TESTNAMN` arkitekten läste var test som postens mutation kan påverka (D109); `DIFF_FILES` utan `setup.ts` godkändes (D113); `detektor-prov` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyllde kraven i 5.1 ("Vänteläge"); att annat var igång på datorn står i avsnitt 12 (D109); (8) arkitekten förde in utfallen i avsnitt 12 med en rad per K-id: raderna K8–K11 och K29, och raden "Prisplan 1.17". Commit gjord (kod 9dd51e5). | `sections/Pricing.tsx` (+ test), `PricingTier`, `PricingContent` och `PRICING` i `content.ts`, `src/test/setup.test.ts` (D111); skripten `finns.mjs`, `last.mjs`, `instabil.mjs` och `fordroj.mjs` i den ignorerade `.scratch/1.17/` | `LazySection` (1.13, 1.14), `LandingPage`, `LandingPage.test.tsx` och `content.ts` (1.16, ändras här), `src/test/setup.ts` (1.5, 1.8) och `vite.config.ts` (1.5), båda ändras här (D111), `App.test.tsx` (1.5b, 1.14, ändras här, D112), `Card`, `Badge` (1.10) |
 | 1.18 | **Vanliga frågor, lazy-laddad.** Kördes efter att 1.17 var godkänd. Beviset kördes 2026-11-29 med `<k>` och `<H>` 1f2af1b: alla loggar var gröna med `Tests  633 passed (633)`, `K29-FILER EXIT=0` (`N=3`), `ankare` med 33 `ok` och `FEL: 0` (`ny-flik-prisplan` vid 1280×800 med `TOP 16.21875`), `chunkfel` med 11 `ok`, `faq` med 7 `ok`, `faq-prov` med `FEL: 7` och `EXIT=1`, `instabil` med `FAILED 0` i alla tio körningarna under last, `finns` med 37 `ok`, `oforandrade` med de sex filerna, `detektor-prov` med `REGEL UTAN ID: 1`, `d-id` med `EXIT=0` och `KÖRDA: 29 AV 29` i `mutationer-20261129T180306.log`, med datorn vaken under körningen (avsnitt 12, "Vanliga frågor 1.18"). Annat var igång på datorn under körningen; det står som iakttagelse, utan antal. Villkoren nedan gällde den körningen. Avsnitt 7.7 med "Det som finns och det som läggs till", filerna, "Testerna i 1.18" och "Accordion i Chrome", och `FaqItem` och `FaqContent` i 3.1 (D114). Frågorna och svaren var tabellens i 7.7, tecken för tecken. Svaret på `logga-in` nämnde BankID och att den som vill prova utan BankID kan logga in som boende eller som styrelse i demoföreningen när inloggningen öppnar, som ren text i ett `<p>` utan länk och utan knapp (F10 besvarad med (a), A17, D93). `Accordion` användes oförändrad med `headingLevel={3}`, alla stängda från början (6.8, D85). Testmiljöns gränser från 1.17 gällde (D111), och kontroller av det som sätts i en effekt görs i `waitFor` (D112). Varje typ, konstant, funktion, prop och klass som specen säger finns söktes i diffbasen med loggen `finns` (LARDOMAR 2026-11-29). 5.1, "Beviset för UI-paketen", "Bara i 1.18", "Mutationerna i 1.18" och "Undantag i 1.18" (D79, D82, D83, D91, D97, D98, D100, D103, D113, D114), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och belastning från annat hanterad enligt "Tidsgränser" (D109). `ankare` (D102) utökades med `Vanliga frågor` och med `ny-flik-prisplan` i `1280x800`, `chunkfel` (D105, D106) med `Faq`, som i 1.15–1.17 (D107, D108, D110), och `instabil` kördes som i 1.17 (D110). Alla loggar efter commit hade samma `HEAD` (D113). Diffbasen för mutationerna är 1.17:s sista kodcommit 9dd51e59792564413c024b49e2d169e89b8daa86. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när (uppfyllt 2026-11-29): (1) `finns` kördes före kodningen, `finns-20261129T172638.log` mot 9dd51e5, med 37 rader `ok`, `FEL: 0` och EXIT=0; (2) `Faq.tsx`, `content.ts` (`FaqItem`, `FaqContent` och `FAQ` efter `PRICING`) och `LandingPage.tsx` (lat `Faq` och `<LazySection id="vanliga-fragor" … minHeightClass="min-h-[55rem]" />` direkt efter `prisplan`) hade innehållet i 7.7, och `oforandrade-20261129T174700.log` gav exakt de sex raderna i 5.1, "Bara i 1.18", och EXIT=0; (3) `Faq.test.tsx`, det utökade `content.test.ts` och det ändrade `LandingPage.test.tsx` (de tre nya testen och `afterLoading` med `Vanliga frågor` och den nya kommentaren) innehöll testen i 7.7, "Testerna i 1.18", med frågorna och svaren som literaler (testnamnen syns i `TESTNAMN`-raderna i `mutationer-20261129T180306.log`); (4) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.18" fanns i `.scratch/1.18/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist och uppfyllde kraven där; alla utom `finns` hade `HEAD: 1f2af1b…` och `ÄNDRADE: 0` (`faq-prov` i kopian av `<k>`), och Kodkravet gällde med `<k>` = 1f2af1ba0e0846322ba8fbd4dff869c3cad0fabf (`kod-oforandrad-20261129T174658.log`, EXIT=0); `ankare-20261129T174723.log` hade 33 rader `ok` (de 30 från 1.17, `ny-flik-prisplan` vid `1280x800` och `ny-flik-vanliga-fragor` vid `1280x400` och `390x700`) och `FEL: 0`; `chunkfel-20261129T174817.log` hade `ok` i alla elva fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `faq-20261129T174849.log` hade `ok` i alla sju fallen, `FEL: 0` och EXIT=0, och `faq-prov-20261129T180229.log` raden `1`, `FALL stangd …` med `fel`, `FEL: 7` och EXIT=1; `d-id-20261129T180147.log` hade EXIT=0; (5) `instabil-20261129T174925.log` hade `BASELINE … ok`, tio rader `KÖRNING <i> LAST 16 … FAILED 0 GER-UPP passed … ok` med `SVIT` längre än baslinjens, ingen rad `FALLERAT`, `FEL: 0` och EXIT=0; (6) `k29-20261129T180109.log` hade en `--coverage.include` för var och en av filerna i urvalet för 1.18 i 5.1, `k29_filer` med `N=3` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (7) `mutationer-20261129T180306.log` hade diffbasen 9dd51e5, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 29 AV 29` (Y1–Y29), ingen post med EXIT=124 eller `EJ KÖRD`, egen testfil och `FALL "<fallsträng>": ja` för varje post, och de `TESTNAMN` arkitekten läste var test som postens mutation kan påverka (D109); `detektor-prov-20261129T180146.log` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyllde kraven i 5.1 ("Vänteläge"); att annat var igång på datorn står i avsnitt 12 (D109); (8) arkitekten förde in utfallen i avsnitt 12 med en rad per K-id: raderna K8–K11 och K29, och raden "Vanliga frågor 1.18". Commit gjord (kod 1f2af1b). | `sections/Faq.tsx` (+ test), `FaqItem`, `FaqContent` och `FAQ` i `content.ts`; skriptet `faq.mjs` i den ignorerade `.scratch/1.18/` | `LazySection` (1.13, 1.14), `Accordion` och `ChevronDownIcon` (1.11), `LandingPage`, `LandingPage.test.tsx`, `content.ts` och `content.test.ts` (1.17, ändras här), testmiljöns gränser i `src/test/setup.ts` och `vite.config.ts` (1.17, D111), skripten i `.scratch/1.17/` (1.17) |
-| 1.18b | **Ta bort mobilappen och prisplanen (A18, A19).** Kördes efter att 1.18 var godkänd. Frågan om `kostnad` besvarade användaren 2026-11-30 med (a) (F13): frågan står kvar med svaret `Grannbo är ett portfolioprojekt, och det går inte att betala för något.` Beviset kördes 2026-11-30 med `<k>` och `<H>` 3b63c27: loggarna var gröna med `Tests 592 passed (592)` och `Test Files 45 passed (45)`, `K29-FILER EXIT=0` (`N=2`), `ankare` med 32 `ok` och `FEL: 0`, `chunkfel` med 9 `ok`, `faq` med 7 `ok`, `faq-prov` med `FEL: 7` och `EXIT=1`, `borta` utan rad och `EXIT=1`, `borta-test` med raderna 209–213, 218 och 219, `finns` med 49 `ok`, `detektor-prov` med `REGEL UTAN ID: 1` och `KÖRDA: 8 AV 8` i `mutationer-20261130T222118.log`, med datorn vaken under körningen; `instabil` gav i första körningen `fel` och kördes om med det ändrade skriptet enligt D116 med `FEL: 0`, och `d-id` kördes före D116 och kräver en ny körning med D116 i planen (avsnitt 12, "Borttagningen 1.18b"). Villkoren nedan gällde den körningen. Avsnitt 7.12 med "Det som finns och det som läggs till", besluten om det som blir kvar, filerna och "Testerna i 1.18b", 3.1 utan `NotificationExample`, `MobileAppContent`, `PricingTier`, `PricingContent`, `'mobilappen'` och `'prisplan'`, 4.4 och 4.6 utan `--radius-xl`, 7.7 med åtta frågor och 7.8 utan länkarna till Mobilappen och Prisplan (D115). `MobileApp.tsx`, `Pricing.tsx`, deras testfiler och `mobile/README.md` tas bort; `IllustrationFigure` och `Badge variant="accent"` står kvar (D115). Vanliga frågor laddas direkt efter För styrelsen. Svaret på `kostnad` hänvisar inte till prisplanen, och `appen` finns inte (A18, A19, F13). Kravet att sidan inte har några riktiga betalningar står kvar (A19, 7.11). `faq.mjs` med åtta frågor och `<fokus>` = `BODY` (D114). Testmiljöns gränser (D111) och regeln om väntan på det som sätts i en effekt (D112) gäller. Varje typ, konstant, fil och test som specen säger finns söks i diffbasen med `finns` (LARDOMAR 2026-11-29), och att det borttagna är borta visar `borta`, `borta-test`, `css-borta` och `mobile-borta`. 5.1, "Beviset för UI-paketen", "Bara i 1.18b", "Mutationerna i 1.18b" och "Undantag i 1.18b" (D79, D82, D83, D91, D97, D98, D100, D103, D113, D115), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och belastning från annat hanterad enligt "Tidsgränser" (D109). `ankare` (D102) utan Mobilappen och Prisplan, med `ny-flik-for-styrelsen` och `ny-flik-vanliga-fragor` i alla tre fönstren och fallen för gamla bokmärken, `chunkfel` (D105, D106) utan `mobileapp` och `pricing`, och `instabil` som i 1.17 (D110) med stderr per körning, `FILER` och de skärpta kraven (D116). Samma `HEAD` för alla loggar efter commit, också när bara `docs/` har ändrats (D113). Diffbasen för mutationerna är 1.18:s sista kodcommit 1f2af1ba0e0846322ba8fbd4dff869c3cad0fabf. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när (uppfyllt 2026-11-30): (1) `finns` kördes före kodningen, `finns-20261130T215033.log` mot 1f2af1b (HEAD fbd4ccf), med 49 rader `ok`, `FEL: 0` och EXIT=0; (2) `content.ts` (med `SectionId` i Prettiers enradsform), `LandingPage.tsx` och `tokens.css` hade innehållet i 7.12, de fyra filerna under `sections/` och `mobile/README.md` var borttagna, `oforandrade-20261130T215900.log` gav exakt raderna i det första blocket i "Bara i 1.18b", `oforandrade-rot-20261130T215903.log` exakt `mobile/README.md` och `mobile-borta-20261130T215905.log` raden `0`, alla med EXIT=0; (3) `content.test.ts`, `Faq.test.tsx` och `LandingPage.test.tsx` hade testen i 7.12, "Testerna i 1.18b"; (4) `borta-20261130T215907.log` gav ingen rad och EXIT=1, `borta-test-20261130T215909.log` exakt raderna i det andra blocket i "Bara i 1.18b" (radnumren 209–213, 218 och 219) och EXIT=0, och `css-borta-20261130T215939.log` raden `0` och EXIT=1; (5) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.18b" fanns i `.scratch/1.18b/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist och uppfyllde kraven där enligt byggaren och koordinatorn; alla utom `finns` hade `HEAD: 3b63c27…` och `ÄNDRADE: 0` (`faq-prov` i kopian av `<k>`), och Kodkravet gällde med `<k>` = 3b63c2754d1141152724675cab4fa1b4b853b4fd (`kod-oforandrad-20261130T215858.log`, EXIT=0); `ankare-20261130T215940.log` hade 32 rader `ok` och `FEL: 0`; `chunkfel-20261130T220034.log` hade `ok` i alla nio fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `faq-20261130T220102.log` hade `ok` i alla sju fallen, `FEL: 0` och EXIT=0, och `faq-prov-20261130T222045.log` raden `1`, `FALL stangd …` med `fel`, `FEL: 7` och EXIT=1; `d-id-20261130T221951.log` hade EXIT=0 men kördes före D116, och `d-id-20261130T224442.log`, körd mot `<H>` efter att D116 förts in på planens rad 1.18b, hade 19 D-id på båda raderna, `BARA I PLAN: -`, `BARA I ARKITEKTUR: -` och EXIT=0, med `ÄNDRADE: 2` (bara `docs/ARKITEKTUR.md` och `docs/plan.md`, som `d-id` läser; listade i loggen med `git status --porcelain`); (6) `instabil-20261130T222836.log` uppfyllde "Godkänt utfall för `instabil` i 1.18b" i 5.1 (D116): `BASELINE … FILER 45 … ok`, tio rader `KÖRNING <i> LAST 16 … PASSED 592 FAILED 0 FILER 45 … ok` med `SVIT` längre än baslinjens, ingen rad `FALLERAT` eller `SAKNADE FILER`, `FEL: 0` och EXIT=0 (den underkända `instabil-20261130T220134.log` står i avsnitt 12); (7) `k29-20261130T221912.log` hade en `--coverage.include` för `content.ts` och `LandingPage.tsx`, `k29_filer` med `N=2` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (8) `mutationer-20261130T222118.log` hade diffbasen 1f2af1b, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 8 AV 8` (Z1–Z8) och ingen post med EXIT=124 eller `EJ KÖRD`, och kraven på egen testfil, `FALL "<fallsträng>": ja` och `TESTNAMN` (D109) var uppfyllda enligt byggaren och koordinatorn; `detektor-prov-20261130T221949.log` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar (`vaken-20261130T222112.log`, `mut-vaken.out`) uppfyllde kraven i 5.1 ("Vänteläge"); (9) arkitekten förde in utfallen i avsnitt 12 med en rad per K-id: raderna K8–K11 och K29, och raden "Borttagningen 1.18b". Commit gjord (kod 3b63c27). | - (tar bort `sections/MobileApp.tsx`, `sections/Pricing.tsx` med tester och `mobile/README.md`); testen `SectionId har bara sektionerna som finns` och `main har bara sektionerna som finns, i ordning` | `content.ts`, `content.test.ts`, `LandingPage.tsx`, `LandingPage.test.tsx` och `Faq.test.tsx` (1.18, ändras här), `tokens.css` (1.7, ändras här), skripten i `.scratch/1.18/` (1.18) |
+| 1.18b | **Ta bort mobilappen och prisplanen (A18, A19).** Kördes efter att 1.18 var godkänd. Frågan om `kostnad` besvarade användaren 2026-11-30 med (a) (F13): frågan står kvar med svaret `Grannbo är ett portfolioprojekt, och det går inte att betala för något.` Beviset kördes 2026-11-30 med `<k>` och `<H>` 3b63c27: loggarna var gröna med `Tests 592 passed (592)` och `Test Files 45 passed (45)`, `K29-FILER EXIT=0` (`N=2`), `ankare` med 32 `ok` och `FEL: 0`, `chunkfel` med 9 `ok`, `faq` med 7 `ok`, `faq-prov` med `FEL: 7` och `EXIT=1`, `borta` utan rad och `EXIT=1`, `borta-test` med raderna 209–213, 218 och 219, `finns` med 49 `ok`, `detektor-prov` med `REGEL UTAN ID: 1` och `KÖRDA: 8 AV 8` i `mutationer-20261130T222118.log`, med datorn vaken under körningen; `instabil` gav i första körningen `fel` och kördes om med det ändrade skriptet enligt D116 med `FEL: 0`, och `d-id` kördes efter att D116 förts in på planens rad 1.18b (`d-id-20261130T224442.log`, EXIT=0, `ÄNDRADE: 2`) och kördes om av granskaren mot den committade `HEAD` 1a5d52b med rent träd med samma utfall (avsnitt 12, "Borttagningen 1.18b"). Granskaren godkände 1.18b 2026-12-01 (D83; fynden märkta `nästa uppgift` står i LARDOMAR 2026-12-01 och avgjordes i specen för 1.18c, rad 1.18c). Villkoren nedan gällde den körningen. Avsnitt 7.12 med "Det som finns och det som läggs till", besluten om det som blir kvar, filerna och "Testerna i 1.18b", 3.1 utan `NotificationExample`, `MobileAppContent`, `PricingTier`, `PricingContent`, `'mobilappen'` och `'prisplan'`, 4.4 och 4.6 utan `--radius-xl`, 7.7 med åtta frågor och 7.8 utan länkarna till Mobilappen och Prisplan (D115). `MobileApp.tsx`, `Pricing.tsx`, deras testfiler och `mobile/README.md` tas bort; `IllustrationFigure` och `Badge variant="accent"` står kvar (D115). Vanliga frågor laddas direkt efter För styrelsen. Svaret på `kostnad` hänvisar inte till prisplanen, och `appen` finns inte (A18, A19, F13). Kravet att sidan inte har några riktiga betalningar står kvar (A19, 7.11). `faq.mjs` med åtta frågor och `<fokus>` = `BODY` (D114). Testmiljöns gränser (D111) och regeln om väntan på det som sätts i en effekt (D112) gäller. Varje typ, konstant, fil och test som specen säger finns söks i diffbasen med `finns` (LARDOMAR 2026-11-29), och att det borttagna är borta visar `borta`, `borta-test`, `css-borta` och `mobile-borta`. 5.1, "Beviset för UI-paketen", "Bara i 1.18b", "Mutationerna i 1.18b" och "Undantag i 1.18b" (D79, D82, D83, D91, D97, D98, D100, D103, D113, D115), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och belastning från annat hanterad enligt "Tidsgränser" (D109). `ankare` (D102) utan Mobilappen och Prisplan, med `ny-flik-for-styrelsen` och `ny-flik-vanliga-fragor` i alla tre fönstren och fallen för gamla bokmärken, `chunkfel` (D105, D106) utan `mobileapp` och `pricing`, och `instabil` som i 1.17 (D110) med stderr per körning, `FILER` och de skärpta kraven (D116). Samma `HEAD` för alla loggar efter commit, också när bara `docs/` har ändrats (D113). Diffbasen för mutationerna är 1.18:s sista kodcommit 1f2af1ba0e0846322ba8fbd4dff869c3cad0fabf. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när (uppfyllt 2026-11-30): (1) `finns` kördes före kodningen, `finns-20261130T215033.log` mot 1f2af1b (HEAD fbd4ccf), med 49 rader `ok`, `FEL: 0` och EXIT=0; (2) `content.ts` (med `SectionId` i Prettiers enradsform), `LandingPage.tsx` och `tokens.css` hade innehållet i 7.12, de fyra filerna under `sections/` och `mobile/README.md` var borttagna, `oforandrade-20261130T215900.log` gav exakt raderna i det första blocket i "Bara i 1.18b", `oforandrade-rot-20261130T215903.log` exakt `mobile/README.md` och `mobile-borta-20261130T215905.log` raden `0`, alla med EXIT=0; (3) `content.test.ts`, `Faq.test.tsx` och `LandingPage.test.tsx` hade testen i 7.12, "Testerna i 1.18b"; (4) `borta-20261130T215907.log` gav ingen rad och EXIT=1, `borta-test-20261130T215909.log` exakt raderna i det andra blocket i "Bara i 1.18b" (radnumren 209–213, 218 och 219) och EXIT=0, och `css-borta-20261130T215939.log` raden `0` och EXIT=1; (5) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.18b" fanns i `.scratch/1.18b/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist och uppfyllde kraven där enligt byggaren och koordinatorn; alla utom `finns` (HEAD fbd4ccf) och `d-id-20261130T224442.log` (`ÄNDRADE: 2`) hade `HEAD: 3b63c27…` och `ÄNDRADE: 0` (`faq-prov` i kopian av `<k>`), och Kodkravet gällde med `<k>` = 3b63c2754d1141152724675cab4fa1b4b853b4fd (`kod-oforandrad-20261130T215858.log`, EXIT=0); `ankare-20261130T215940.log` hade 32 rader `ok` och `FEL: 0`; `chunkfel-20261130T220034.log` hade `ok` i alla nio fallen (i `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0` och EXIT=0; `faq-20261130T220102.log` hade `ok` i alla sju fallen, `FEL: 0` och EXIT=0, och `faq-prov-20261130T222045.log` raden `1`, `FALL stangd …` med `fel`, `FEL: 7` och EXIT=1; `d-id-20261130T221951.log` hade EXIT=0 men kördes före D116, och `d-id-20261130T224442.log`, körd mot `<H>` efter att D116 förts in på planens rad 1.18b, hade 19 D-id på båda raderna, `BARA I PLAN: -`, `BARA I ARKITEKTUR: -` och EXIT=0, med `ÄNDRADE: 2` (bara `docs/ARKITEKTUR.md` och `docs/plan.md`, som `d-id` läser; listade i loggen med `git status --porcelain`), och granskaren körde 2026-12-01 om `d-id` mot den committade `HEAD` 1a5d52b med `git status --porcelain` tom och fick samma utfall (19 D-id på båda raderna, `BARA I PLAN: -`, `BARA I ARKITEKTUR: -`, EXIT=0); att `d-id` inte kan ha kodcommitens `HEAD` när ett D-beslut kommer efter den avgjordes för 1.18c och senare uppgifter (rad 1.18c); (6) `instabil-20261130T222836.log` uppfyllde "Godkänt utfall för `instabil` i 1.18b" i 5.1 (D116): `BASELINE … FILER 45 … ok`, tio rader `KÖRNING <i> LAST 16 … PASSED 592 FAILED 0 FILER 45 … ok` med `SVIT` längre än baslinjens, ingen rad `FALLERAT` eller `SAKNADE FILER`, `FEL: 0` och EXIT=0 (den underkända `instabil-20261130T220134.log` står i avsnitt 12); (7) `k29-20261130T221912.log` hade en `--coverage.include` för `content.ts` och `LandingPage.tsx`, `k29_filer` med `N=2` gav `K29-FILER EXIT=0`, och ingen rad var otäckt; (8) `mutationer-20261130T222118.log` hade diffbasen 1f2af1b, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 8 AV 8` (Z1–Z8) och ingen post med EXIT=124 eller `EJ KÖRD`, och kraven på egen testfil, `FALL "<fallsträng>": ja` och `TESTNAMN` (D109) var uppfyllda enligt byggaren och koordinatorn; `detektor-prov-20261130T221949.log` hade en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar (`vaken-20261130T222112.log`, `mut-vaken.out`) uppfyllde kraven i 5.1 ("Vänteläge"); (9) arkitekten förde in utfallen i avsnitt 12 med en rad per K-id: raderna K8–K11 och K29, och raden "Borttagningen 1.18b". Commit gjord (kod 3b63c27). Granskaren godkände 1.18b 2026-12-01. | - (tar bort `sections/MobileApp.tsx`, `sections/Pricing.tsx` med tester och `mobile/README.md`); testen `SectionId har bara sektionerna som finns` och `main har bara sektionerna som finns, i ordning` | `content.ts`, `content.test.ts`, `LandingPage.tsx`, `LandingPage.test.tsx` och `Faq.test.tsx` (1.18, ändras här), `tokens.css` (1.7, ändras här), skripten i `.scratch/1.18/` (1.18) |
+| 1.18c | **Diskretare pausknapp i heron (A20).** Körs efter att 1.18b är godkänd (granskaren 2026-12-01). Avsnitt 7.13 med mått, placering, kontrast, fokus, namn och tabbordningen före och efter, `Hero.tsx` och "Testerna i 1.18c", och paret N6 i 4.2 (D119). Pausknappen är en egen `<button type="button">` med `aria-label`, en rund skiva på 36 × 36 px med `bg-overlay` och vit ikon på 20 px, i nedre högra hörnet som förut; tabbordningen är oförändrad (D93, D119). WCAG 1.4.11 (3:1) mäts mot videon och postern med `kontrast`, och 2.2.2 gäller som förut. Varje typ, konstant, fil och test som specen säger finns söks i diffbasen med `finns` (LARDOMAR 2026-11-29). 5.1, "Beviset för UI-paketen", "Bara i 1.18c", "Mutationerna i 1.18c" och "Undantag i 1.18c" (D79, D82, D83, D91, D97, D98, D100, D103, D113, D119), med `timeout 240` per post och `timeout 28800` för skriptet (D97), datorn vaken under `mutationer` (D100) och belastning från annat hanterad enligt "Tidsgränser" (D109). `bredd-320` (D95, D96) med raden `SIDA / PAUS`, `kontrast` med det medvetet trasiga `kontrast-prov`, och `instabil` enligt D116 med `--reporter=dot`, sökvägar från skriptets plats och `<p>` ur `k11`, med det medvetet trasiga `instabil-prov` (D117). Testmiljöns gränser (D111) och regeln om väntan på det som sätts i en effekt (D112) gäller. Samma `HEAD` för alla loggar efter commit (D113) utom `finns`, `kontrast-prov`, `instabil-prov` och `d-id`, som körs sist mot den docs-commit som lämnas till granskning (D118). Diffbasen för mutationerna är 1.18b:s sista kodcommit 3b63c2754d1141152724675cab4fa1b4b853b4fd. Granskningen blockerar bara för buggar, brott mot specen och tillgänglighetsfel (D83). Klar när: (1) `finns` har körts före kodningen med en rad `ok` per post i listan i 5.1, "Bara i 1.18c", `FEL: 0` och EXIT=0, och förproven `forprov-bredd-320` och `forprov-kontrast` är körda utan `INFRA`; (2) `Hero.tsx` har innehållet i 7.13, och `oforandrade` ger exakt raderna i blocket i "Bara i 1.18c" och EXIT=0; (3) `Hero.test.tsx` och `tokens-contrast.test.ts` har testen i 7.13, "Testerna i 1.18c", bland dem `Tab går genom heron: pausknappen, Logga in, Se hur det fungerar` med `user.tab()`; (4) `css-klasser` har exakt fyra rader och EXIT=0; (5) `bredd-320` har `ok` på alla rader för `/` och `/finns-inte`, bland dem `SIDA / PAUS … BREDD 36 HÖJD 36 ÖVERLAPP nej ok`, `FEL: 0` och EXIT=0; (6) `kontrast` har sex rader `KONTRAST … ok` per fönster (`video-0`, `video-3`, `video-6`, `video-9`, `video-12`, `poster`) med `FÄRG rgb(255, 255, 255)` och `MIN` ≥ 3, en rad `FOKUSRING … FOCUSVISIBLE true OUTLINE solid 2px rgb(255, 255, 255) BG rgb(27, 42, 65) … ok` per fönster, `FEL: 0` och EXIT=0, och `kontrast-prov` har raden `1`, minst en rad `KONTRAST … fel` med `MIN` under 3, `FEL: <n>` med `<n>` ≥ 1 och EXIT=1; (7) `instabil-prov` har `STDERR baseline BÖRJAR`, `PROV-UNHANDLED-1.18c`, `STDERR baseline SLUTAR`, `KÖRNING 1 … fel` med `SAKNADE FILER 1:` och `STDERR 1 BÖRJAR` … `STDERR 1 SLUTAR` med felets text emellan, `FEL: <n>` med `<n>` ≥ 2 och EXIT=1, och `instabil` har `BASELINE … PASSED <p> FAILED 0 FILER 45 … ok` och tio rader `KÖRNING <i> … PASSED <p> FAILED 0 FILER 45 … ok` med `<p>` ur `k11`, `SVIT` längre än baslinjens, ingen rad `FALLERAT` eller `SAKNADE FILER`, `FEL: 0` och EXIT=0; (8) loggarna i tabellen i "Beviset för UI-paketen" och i "Bara i 1.18c" finns i `.scratch/1.18c/` med `logrun`:s rubrikrader och `EXIT=<kod>` sist och uppfyller kraven där; alla utom `finns`, `kontrast-prov`, `instabil-prov` och `d-id` har samma `HEAD: <H>` och `ÄNDRADE: 0`, och Kodkravet gäller med `<k>` = 1.18c:s sista kodcommit; (9) `k29` har `--coverage.include=src/features/landing/sections/Hero.tsx`, `k29_filer` med `N=1` ger `K29-FILER EXIT=0`, och varje otäckt rad är avgjord; (10) `mutationer` har diffbasen 3b63c27, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 2 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 10 AV 10` (J1–J10), ingen post med EXIT=124 eller `EJ KÖRD`, egen testfil och `FALL "<fallsträng>": ja` för varje post, och varje `TESTNAMN` i loggen är ett test som postens mutation kan påverka (D109); `detektor-prov` har en rad som slutar med `-> SAKNAR ID` och `REGEL UTAN ID: 1`; vakenhållningens loggar uppfyller kraven i 5.1 ("Vänteläge"); (11) arkitekten har fört in utfallen i avsnitt 12 med en rad per K-id (raderna K8–K11 och K29) och raden "Pausknappen 1.18c", och sökningen i "Regel framåt" i LARDOMAR 2026-12-01 (rad 1.18b säger fortfarande att `d-id` …) ger ingen träff som gäller 1.18c utan ett utfall i dåtid, och varje "alla utom" räknar upp varje undantag; (12) efter den docs-commit som lämnas till granskning har `d-id` körts mot den, med `HEAD` lika med den commiten, `ÄNDRADE: 0`, `BARA I PLAN: -`, `BARA I ARKITEKTUR: -` och EXIT=0, och avsnitt 12 anger commitens hash (D118). Commit gjord. | Testen `pausknappen har bara ikonen och namnet i aria-label`, `Tab går genom heron: pausknappen, Logga in, Se hur det fungerar` och `Tab i läge poster går till Logga in och sedan Se hur det fungerar`, paret N6; skripten `kontrast.mjs` och de ändrade `instabil.mjs` och `bredd-320.mjs` i den ignorerade `.scratch/1.18c/` | `Hero.tsx` och `Hero.test.tsx` (1.12, ändras här), `tokens-contrast.test.ts` (1.7, ändras här), `PauseIcon` och `PlayIcon` (1.12), `LoginButton` (1.12), token `overlay` (1.7), `ffmpeg-static` och Playwright (K19), skripten i `.scratch/1.18b/` och `.scratch/1.12/bredd-320.mjs` |
 | 1.19 | Avsnitt 7.8, 7.9 (raden enligt F1, A6). Sidan `/integritet` och dess route skapas här. `SiteFooter` läggs till på alla sidor: på `/` i `<LazySection id="sidfot">`, på 404 i `MessagePage` (5.7, D87), på `/integritet` direkt. `/demo` finns inte (A17, D93). | `components/layout/SiteFooter.tsx`, `features/legal/PrivacyPage.tsx` (+ tester) | `App.tsx` (1.5), `LandingPage`, `MessagePage`, `NotFoundPage` (1.5b), `SiteHeader` med `Logga in` (1.12 andra varvet), `LazySection` (1.13), `Logo` (1.8) |
 | 1.20 | Avsnitt 8 (`media-credits.md`: `## Media` och `## Typsnitt`), 4.3 (licensen). Klar när: varje mediafil under `web/public/media` har en rad under `## Media` och varje rad har en fil; varje `@fontsource-variable/*`-paket i `dependencies` i `web/package.json` har en rad under `## Typsnitt` med licensen `OFL-1.1` och varje rad har ett paket; båda kontrolleras av `media-credits.test.ts`. Commit gjord. | `docs/media-credits.md`, `tests/media-credits.test.ts` | mediefilerna (1.12, 1.14), typsnittspaketen i `web/package.json` (1.7) |
 | 1.21 | Avsnitt 7.10, 7.11, avsnitt 8 för `og-image.jpg`; skriptet och `media-files.test.ts` utökas med den, och `media-credits.md` får dess rad. K22. | `public/robots.txt`, `media-src/og-image.svg`, `public/media/og-image.jpg`, `tests/seo-meta.test.ts`, `tests/support/contentGuard.ts`, `tests/content-guard.test.ts` | `index.html` (1.5), `make-placeholders.mjs` (1.14), `media-files.test.ts` (1.12), `media-credits.md` (1.20), Playwright (1.8) |
@@ -10559,7 +11003,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | - | Mobilappen 1.16 (7.5, 5.1 "Beviset för UI-paketen", "Bara i 1.16" och "Mutationerna i 1.16", D97, D98, D100, D102, D103, D105–D109) | **Gällande bevis.** Kodcommit `<k>` och `<H>` 15cfc5be82e5c7825456ad66bdcdbd526ec53b30. Loggarna i `.scratch/1.16/` från 2026-11-26 kl. 12:51:47–12:55:00 och mutationsloggen 14:25:08 har `HEAD: 15cfc5be82e5c7825456ad66bdcdbd526ec53b30`, `ÄNDRADE: 0` och `EXIT=<kod>` sist (i `k29` följd av `K29-FILER EXIT=0`). `kod-oforandrad-20261126T125147.log`: `git diff --quiet 15cfc5b… 15cfc5b… -- web` och `EXIT=0`. `oforandrade-20261126T125148.log`: `git diff --quiet 0d35070… 15cfc5b… -- <filerna i 7.5>` och `EXIT=0`. K8–K11 och K29 står på sina rader ovan (`Tests  590 passed (590)`, `N=5`, 70/70, 4/4, 21/21 och 67/67). `ankare-20261126T125215.log`: 28 rader `ok`; `ny-flik-mobilappen` gav `ANROP 1 TOP 16.21875 MARGIN 16` vid 1280×400 och `ANROP 1 TOP 15.984375 MARGIN 16` vid 390×700, och `ny-flik-for-styrelsen` samma värden; `FEL: 0` och `EXIT=0`. `chunkfel-20261126T125321.log`: nio rader `ok`; `mobileapp` med `H1 1 BANNER 1 FELRUTA 1 RAA 0 BUSY 0 … SIDFEL 0`, och `aldrig` med `OBS 1 DISC 1 ADD 4 REM 4`; `FEL: 0` och `EXIT=0`. `anvandarnamn-20261126T125456.log`: ingen utdata och `EXIT=0`. `detektor-prov-20261126T125458.log`: `PROV: extra rad <i id="mobilappen-rubrik" /> i MobileApp.tsx`, `REGEL 5 src/features/landing/sections/MobileApp.tsx: id="mobilappen-rubrik" #2 -> SAKNAR ID`, `REGEL UTAN ID: 1` och `EXIT=0`. `d-id-20261126T125500.log`: `PLAN 1.16` och `ARKITEKTUR 1.16` båda `D79 D82 D83 D97 D98 D100 D102 D103 D105 D106 D107 D108`, `BARA I PLAN: -`, `BARA I ARKITEKTUR: -` och `EXIT=0`. `mutationer-20261126T142508.log`: `UNDANTAGSTABELL: 0 undantag`, `DIFFBAS: 0d35070ba905af367dfa1faf109f033f733c443f`, `K: 15cfc5be82e5c7825456ad66bdcdbd526ec53b30`, regel 3 för `ILLUSTRATION_FIGURE` och `ILLUSTRATION_CAPTION` till M1 och M2 och de nya konstanterna i `MobileApp.tsx`, `APP_PHONE` och `BOARD_PANEL` som `INGEN KLASS`, ForBoards oförändrade konstanter som `INTE I DIFFEN` (M40–M48 är extra-poster, D108), regel 5 med `aria-hidden="true" #1` och `#2` till M5 och M6, och `REGEL UTAN ID: 0`. Alla 53 poster (M1–M53) har `EXIT=1 FALLERADE` (`^M[0-9]+ EXIT=1 FALLERADE` gav 53 träffar), och rader som slutar med `: ja` gav 106 träffar (2 × 53); ingen rad `: nej`, `EJ KÖRD` eller `124`. Alla fallerade filer är testfilerna för de muterade filerna eller för deras anropare (`IllustrationFigure.test.tsx`, `ForBoard.test.tsx`, `MobileApp.test.tsx`, `content.test.ts` och `LandingPage.test.tsx`). Loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 53 AV 53` och `EXIT=0`. **Vakenhållningen (D100, D104):** `vaken-20261126T142503.log` har `VAKEN START 2026-11-26 14:25:04 FÖREGÅENDE=0x80000000`, 21 rader `VAKEN … FÖREGÅENDE=0x80000001` (14:26:04–14:46:04) och `VAKEN SLUT 2026-11-26 14:46:04 FÖREGÅENDE=0x80000001`; körtiden var cirka 21 minuter. **Avvikelse, godtagen av användaren 2026-11-26 (D109):** ett annat projekt på datorn startade hela tiden nya `node --test`. `vantan.log` visar `ANDRA-PROCESSER` 3–11 varje minut från 12:55:16, och byggaren väntade till 14:25 innan `mutationer` startade. `bevakning.log` visar `ANDRA 0` till 14:29:19 och 3–17 från 14:30:24 till slutet (`KLAR`). Användaren valde "Kör ändå". Ingen post gav 124. **Instabilt test (D109):** vid M16 (` text-primary-900` borttagen ur `APP_TITLE`) fallerade också `LandingPage.test.tsx > ger upp efter 10 s om en sektion aldrig laddar`, som mutationen inte kan påverka; körningen låg i minuten då belastningen började (`ANDRA 17` 14:30:24). M16 fälldes av sitt eget test (`MobileApp.test.tsx > rubriken har sina klasser`, `FALL … ja`), och testet är inte fall för någon post i 1.16, så beviset står. Testet lämnas till granskaren som instabilt under belastning. Förproven `forprov-ankare-20261126T122705.log`, `forprov-chunkfel-20261126T122754.log` och `forprov-mutationer-20261126T122844.log` är inte bevis. |
 | - | Prisplan 1.17 (7.6, 5.1 "Beviset för UI-paketen", "Bara i 1.17" och "Mutationerna i 1.17", D97, D98, D100, D102, D103, D105–D113) | **Gällande bevis (D113).** Kodcommit `<k>` 9dd51e59792564413c024b49e2d169e89b8daa86, `<H>` 3f9b94bcba40e66e659c3bbb961bea731b39f08a. Loggarna efter commit i `.scratch/1.17/` från 2026-11-29 kl. 16:31:26–16:43:51 och mutationsloggen 16:44:13 har `HEAD: 3f9b94bcba40e66e659c3bbb961bea731b39f08a`, `ÄNDRADE: 0` och `EXIT=<kod>` sist (i `k29` följd av `K29-FILER EXIT=0`). `finns-20261129T160816.log` (`HEAD: 9afff9e…`, undantagen, läser bara 15cfc5b): 40 rader som slutar med `ok`, alltså alla poster i tabellen i "Bara i 1.17" också D111:s och D112:s, `FEL: 0` och `EXIT=0`. `kod-oforandrad-20261129T163126.log`: `git diff --quiet 9dd51e5… 3f9b94b… -- web` och `EXIT=0`. `oforandrade-20261129T163127.log`: `git diff --quiet 15cfc5b… 9dd51e5… -- <filerna i 7.6>` och `EXIT=0`. K8–K11 och K29 står på sina rader ovan (`k10` med den lata chunken `Pricing-G51ip5-6.js`, `Tests  616 passed (616)`, `N=3`, 59/59, 4/4, 18/18 och 55/55). `ankare-20261129T163145.log`: 30 rader `ok`; `ny-flik-prisplan` gav `ANROP 1 TOP 16.21875 MARGIN 16` vid 1280×400 och `ANROP 1 TOP 15.984375 MARGIN 16` vid 390×700 (inom ±1), `ny-flik-for-styrelsen` och `ny-flik-mobilappen` samma värden; `FEL: 0` och `EXIT=0`. `chunkfel-20261129T163234.log`: tio rader `ok`, alla med `H1 1 BANNER 1 RAA 0 SIDFEL 0`; `pricing` med `FELRUTA 1 BUSY 0`, och `aldrig` med `BUSY 1 ANROP 0 … OBS 1 DISC 1 ADD 4 REM 4`; `FEL: 0` och `EXIT=0`. `instabil-20261129T163322.log` (efter `k11`, ensam): `UPPVÄRMNING EXIT=0 SVIT 16743 ms`, `BASELINE EXIT=0 PASSED 616 FAILED 0 GER-UPP passed 391 ms SVIT 16782 ms ok`, tio rader `KÖRNING <i> LAST 16 EXIT=0 PASSED 616 FAILED 0 GER-UPP passed … ok` med `SVIT` 51 153–63 022 ms, ingen rad `FALLERAT`, `MAX GER-UPP 1705 ms`, `FEL: 0` och `EXIT=0`; inget test i sviten föll alltså i någon av de tio körningarna under last. `instabil-fore-20261129T142713.log` (kopian av 15cfc5b, `HEAD: 15cfc5b…`, undantagen): `FÖRDRÖJNING INSATT: 1`, `TestingLibraryElementError: Unable to find role="heading" and name "Lokalerna"`, `Tests  1 failed | 37 skipped (38)` och `EXIT=1`. `instabil-fordrojd-20261129T162420.log` (kopian av 9dd51e5, `HEAD: 9dd51e5…`, undantagen): `FÖRDRÖJNING INSATT: 1`, `Tests  1 passed | 40 skipped (41)`, ingen rad med `failed` och `EXIT=0`. `anvandarnamn-20261129T164348.log`: ingen utdata och `EXIT=0`. `detektor-prov-20261129T164349.log`: `PROV: extra rad <i id="prisplan-rubrik" /> i Pricing.tsx`, `REGEL 5 src/features/landing/sections/Pricing.tsx: id="prisplan-rubrik" #2 -> SAKNAR ID`, `REGEL UTAN ID: 1` och `EXIT=0`. `d-id-20261129T164351.log`: `PLAN 1.17` och `ARKITEKTUR 1.17` båda `D27 D79 D82 D83 D93 D97 D98 D100 D102 D103 D105 D106 D107 D108 D109 D110 D111 D112 D113`, `BARA I PLAN: -`, `BARA I ARKITEKTUR: -` och `EXIT=0`. `mutationer-20261129T164413.log`: `UNDANTAGSTABELL: 0 undantag`, `DIFFBAS: 15cfc5be82e5c7825456ad66bdcdbd526ec53b30`, `K: 9dd51e59792564413c024b49e2d169e89b8daa86`, diffen över `Pricing.tsx`, `content.ts` och `LandingPage.tsx` (D113), regel 3 till Q1–Q9 och fälten i `content.ts` som `INGEN KLASS (D91 …)`, regel 5 till Q10, Q11 och Q32, och `REGEL UTAN ID: 0`. Alla 38 poster (Q1–Q38) har `EXIT=1 FALLERADE` (`^Q[0-9]+ EXIT=1 FALLERADE` gav 38 träffar), och rader som slutar med `: ja` gav 76 träffar (2 × 38); ingen rad `: nej`, `EJ KÖRD` eller `124`. Q36 och Q37 fälldes av `setup.test.ts > find och waitFor väntar högst 5000 ms` och Q38 av `setup.test.ts > ett test får högst 20000 ms` (`EGEN TESTFIL src/test/setup.test.ts: ja`). Arkitekten läste `TESTNAMN`-raderna för Q10, Q11, Q14 och Q19, som fällde flest test: alla är test av Prisplan i `Pricing.test.tsx` eller test i `LandingPage.test.tsx` som söker regionen eller h2 `Prisplan`, alltså test som mutationen kan påverka (D109). Loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 38 AV 38` och `EXIT=0`. **Vakenhållningen (D100, D104):** `vaken-20261129T164407.log` har `VAKEN START 2026-11-29 16:44:08 FÖREGÅENDE=0x80000000`, 16 rader `VAKEN … FÖREGÅENDE=0x80000001` (16:45:08–17:00:10) och `VAKEN SLUT 2026-11-29 17:00:10 FÖREGÅENDE=0x80000001`, och `mut-vaken.out` slutar med `VAKEN EXIT=0`; körtiden var cirka 16 minuter. **Iakttagelse (D109, D111):** Chrome och andra node-processer var igång under körningen; inga antal (`bevaka.sh` ingår inte i beviset). Ingen post gav 124. **`DIFF_FILES` i `mutate.mjs`:** byggaren ändrade `[PR, CT, LP, ST]` till `[PR, CT, LP]`, utan `setup.ts`. Ändringen är godkänd: den följer "Diffens filer är K29-urvalet för 1.17" och D113, `--regel` gav enligt byggaren samma utfall med och utan `setup.ts` (filen har inga regel 1–9-träffar), och Q36–Q37 kördes som extra-poster. **Ersatta loggar:** loggarna mot f0bb40f (14:08:51–14:27:36; `instabil-20261129T141135.log` med `FAILED 6` och `FAILED 2` i körning 6 och 9, D111), mot f509cfb (14:43:50–14:57:34; `instabil-20261129T144545.log` med en fallerad kontroll av `aria-busy` i körning 1, D112) och mot 9dd51e5 (16:09:47–16:24:20; `k29-20261129T162233.log` med `K29-FILER EXIT=1`, D113) är ersatta, utom `instabil-fore-20261129T142713.log` (kopian av 15cfc5b, gäller) och `instabil-fordrojd-20261129T162420.log` (kopian av `<k>`, gäller). `finns-20261129T134314.log` och `finns-20261129T143957.log` är ersatta av `finns-20261129T160816.log`. Förproven `forprov-ankare-20261129T135324.log`, `forprov-chunkfel-20261129T135417.log`, `forprov-mutationer-20261129T135524.log` och `forprov-q36-q38-20261129T144211.log`, och `bevakning-20261129T140835.log`, är inte bevis. |
 | - | Vanliga frågor 1.18 (7.7, 5.1 "Beviset för UI-paketen", "Bara i 1.18" och "Mutationerna i 1.18", D97, D98, D100, D102, D103, D105, D106, D109–D114) | **Gällande bevis.** Kodcommit `<k>` och `<H>` 1f2af1ba0e0846322ba8fbd4dff869c3cad0fabf. Loggarna efter commit i `.scratch/1.18/` från 2026-11-29 kl. 17:46:58–18:02:29 och mutationsloggen 18:03:06 har `HEAD: 1f2af1ba0e0846322ba8fbd4dff869c3cad0fabf`, `ÄNDRADE: 0` och `EXIT=<kod>` sist (i `k29` följd av `K29-FILER EXIT=0`); arkitekten läste varje logg. `finns-20261129T172638.log` (`HEAD: ead661a…`, undantagen, läser bara 9dd51e5): 37 rader som slutar med `ok` (35 `FINNS` och 2 `SAKNAS`, för `Faq.tsx` och `Faq.test.tsx`), alltså alla poster i tabellen i "Bara i 1.18", `FEL: 0` och `EXIT=0`. `kod-oforandrad-20261129T174658.log`: `git diff --quiet 1f2af1b… 1f2af1b… -- web` och `EXIT=0`. `oforandrade-20261129T174700.log`: `git diff --name-only 9dd51e5… 1f2af1b… -- web` gav exakt raderna i blocket i "Bara i 1.18", i samma ordning, och `EXIT=0`. K8–K11 och K29 står på sina rader ovan (`k10` med den lata chunken `Faq-BOatgrwr.js`, `Tests  633 passed (633)`, `N=3`, 58/58, 4/4, 19/19 och 52/52). `ankare-20261129T174723.log`: 33 rader `ok`; `ny-flik-prisplan` gav `ANROP 1 TOP 16.21875 MARGIN 16 SCROLLY 3313 MAX 3961` vid 1280×800 (inom ±1, alltså når `#prisplan` överkanten, som uträknat i D114), och `TOP 16.21875` vid 1280×400 och `TOP 15.984375` vid 390×700; `ny-flik-vanliga-fragor` gav `ANROP 1 TOP 16.21875 MARGIN 16 SCROLLY 3591 MAX 4101` vid 1280×400 och `ANROP 1 TOP 15.984375 MARGIN 16 SCROLLY 6189 MAX 6387` vid 390×700; `FEL: 0` och `EXIT=0`. Ur raderna vid 1280×400 räknat (`scrollHeight` 4501, `#vanliga-fragor` från 3607,2 px): Vanliga frågor var 893,8 px hög vid 1280 px bredd. `chunkfel-20261129T174817.log`: elva rader `ok`, alla med `H1 1 BANNER 1 RAA 0 SIDFEL 0`; `faq` med `FELRUTA 1 BUSY 0`, och `aldrig` med `BUSY 1 ANROP 0 … OBS 1 DISC 1 ADD 4 REM 4`; `FEL: 0` och `EXIT=0`. `faq-20261129T174849.log`: sju rader `ok` med `SIDFEL 0` och `LANKAR 0`: `stangd` `EXPANDED 000000000 SYNLIGA 000000000`, `klick` `010000000`/`010000000` med `SVAR ja`, `klick-igen` `000000000`/`000000000`, `enter` och `mellanslag` `100000000`/`100000000` med `FOKUS "Vad är Grannbo?"` och `SVAR ja`, `tab` `000000000`/`000000000` med `FOKUS "Hur loggar jag in?"`, och `flera` `100000001`/`100000001` med `SVAR ja`; `FEL: 0` och `EXIT=0`. I `stangd`, där inget har fokus, blev `FOKUS` hela sidans text, eftersom `document.activeElement` var `<body>` (byggarens iakttagelse); fallet har inget krav på `<fokus>`, så raden är giltig, och kontraktet ändrades efter körningen (D114, `BODY`). `faq-prov-20261129T180229.log` (kopian av `<k>` med `hidden={false}`, `HEAD: 1f2af1b…`, undantagen): raden `1` från `grep -c`, bygget med `EXIT=0` inuti, sju rader med `SYNLIGA 111111111` och `fel`, bland dem `FALL stangd EXPANDED 000000000 SYNLIGA 111111111 … fel`, `FEL: 7` och `EXIT=1`. `instabil-20261129T174925.log` (efter `k11`, ensam): `UPPVÄRMNING EXIT=0 SVIT 18698 ms`, `BASELINE EXIT=0 PASSED 633 FAILED 0 GER-UPP passed 396 ms SVIT 19242 ms ok`, tio rader `KÖRNING <i> LAST 16 EXIT=0 PASSED 633 FAILED 0 GER-UPP passed … ok` med `SVIT` 59 477–73 876 ms, ingen rad `FALLERAT`, `MAX GER-UPP 837 ms`, `FEL: 0` och `EXIT=0`. `anvandarnamn-20261129T180144.log`: ingen utdata och `EXIT=0`. `detektor-prov-20261129T180146.log`: `PROV: extra rad <i id="vanliga-fragor-rubrik" /> i Faq.tsx`, `REGEL 5 src/features/landing/sections/Faq.tsx: id="vanliga-fragor-rubrik" #2 -> SAKNAR ID`, `REGEL UTAN ID: 1` och `EXIT=0`. `d-id-20261129T180147.log`: `PLAN 1.18` och `ARKITEKTUR 1.18` båda `D79 D82 D83 D85 D91 D93 D97 D98 D100 D102 D103 D105 D106 D107 D108 D109 D110 D111 D112 D113 D114`, `BARA I PLAN: -`, `BARA I ARKITEKTUR: -` och `EXIT=0`. `mutationer-20261129T180306.log`: `UNDANTAGSTABELL: 0 undantag`, `DIFFBAS: 9dd51e59792564413c024b49e2d169e89b8daa86`, `K: 1f2af1ba0e0846322ba8fbd4dff869c3cad0fabf`, diffen över `Faq.tsx`, `content.ts` och `LandingPage.tsx`, regel 3 till Y1–Y4 och fälten i `content.ts` som `INGEN KLASS (D91 …)`, regel 5 till Y5, Y6 och Y26, och `REGEL UTAN ID: 0`. Alla 29 poster (Y1–Y29) har `EXIT=1 FALLERADE`, varje post har `EGEN TESTFIL …: ja` och `FALL "<fallsträng>": ja` (`: nej\|^Y[0-9]+ EXIT=1 FALLERADE\|: ja$` gav 87 träffar, alltså 29 + 2 × 29 och ingen `: nej`); ingen rad `EJ KÖRD` eller `124`. Arkitekten läste alla `TESTNAMN`-rader: de fallerade testen är test i `Faq.test.tsx` och `content.test.ts`, och i `LandingPage.test.tsx` de tre testen för Vanliga frågor och testen som använder `afterLoading` (Y8, Y16, Y18, Y25), som väntar på h2 `Vanliga frågor`; alla är test som mutationen kan påverka (D109). Loggen slutar med `UNDERKÄNDA: 0`, `ÖVERLEVDE: 0`, `KÖRDA: 29 AV 29` och `EXIT=0`. **Vakenhållningen (D100, D104):** `vaken-20261129T180300.log` har `VAKEN START 2026-11-29 18:03:01 FÖREGÅENDE=0x80000000`, 14 rader `VAKEN … FÖREGÅENDE=0x80000001` (18:04:01–18:17:01) och `VAKEN SLUT 2026-11-29 18:17:01 FÖREGÅENDE=0x80000001`, och `mut-vaken.out` slutar med `VAKEN EXIT=0`; körtiden var cirka 14 minuter. **Iakttagelse (D109):** annat var igång på datorn under körningen enligt koordinatorn; inga antal. Ingen post gav 124. **Inte bevis:** `forprov-mutationer-20261129T173321.log` (samma `HEAD`, körd utan vakenhållning före ordningen i "Bara i 1.18"; den gav också `KÖRDA: 29 AV 29` och `ÖVERLEVDE: 0`). |
-| - | Borttagningen 1.18b (7.12, 5.1 "Beviset för UI-paketen", "Bara i 1.18b" och "Mutationerna i 1.18b", D97, D98, D100, D102, D103, D105, D106, D109–D116, F13) | **Gällande bevis.** Kodcommit `<k>` och `<H>` 3b63c2754d1141152724675cab4fa1b4b853b4fd, `feat(web): ta bort Mobilappen och Prisplan från startsidan (1.18b, D115)`. Loggarna i `.scratch/1.18b/` från 2026-11-30, enligt byggaren; alla utom `finns` har `HEAD: 3b63c27…` och `ÄNDRADE: 0`. **Före kodningen:** `finns-20261130T215033.log` (HEAD fbd4ccf, diffbas 1f2af1b i `git show`): 49 rader `ok`, `FEL: 0`, EXIT=0. **Efter commit:** `kod-oforandrad-20261130T215858.log` EXIT=0; `oforandrade-20261130T215900.log` exakt de raderna i det första blocket i "Bara i 1.18b", EXIT=0; `oforandrade-rot-20261130T215903.log` raden `mobile/README.md`, EXIT=0; `mobile-borta-20261130T215905.log` raden `0`, EXIT=0; `borta-20261130T215907.log` (med `\b[Aa]ppen\b`) ingen rad, EXIT=1; `borta-test-20261130T215909.log` raderna 209–213, 218 och 219 med texten i det andra blocket, EXIT=0; `css-borta-20261130T215939.log` `0`, EXIT=1; K8–K11 och K29 i sina rader ovan. `ankare-20261130T215940.log`: 32 rader `ok` (10 vid `1280x400`, 12 vid `1280x800`, 10 vid `390x700`), `FEL: 0`, EXIT=0; `ny-flik-for-styrelsen` och `ny-flik-vanliga-fragor` gav `TOP` 16,22 eller 15,98 mot `MARGIN 16`, och vid `1280x800` gav `ny-flik-vanliga-fragor` `SCROLLY 2717 MAX 2758` (41 px under största möjliga rullning; den uträknade marginalen i "Bara i 1.18b" var 40,8 px); `gammalt-mobilappen` och `gammalt-prisplan` gav `ANROP 0 SCROLLY 0 SIDFEL 0 ok`. `chunkfel-20261130T220034.log`: alla nio fallen `ok` (i `aldrig` `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0`, EXIT=0. `faq-20261130T220102.log`: alla sju fallen `ok` (`stangd` `00000000` med `FOKUS BODY`, `flera` `10000001`), `FEL: 0`, EXIT=0. `faq-prov-20261130T222045.log` (kopia av `<k>`): raden `1`, `FALL stangd … SYNLIGA 11111111 … fel`, `FEL: 7`, EXIT=1. `instabil` (D116): `instabil-20261130T220134.log` underkänd (`KÖRNING 1 LAST 16 EXIT=1 PASSED 352 FAILED 0 … fel`, 32 av 45 testfiler i `instabil/20261130T210135-1.json`, orsaken okänd eftersom stderr inte sparades; `FEL: 1`, EXIT=1); ersatt av `instabil-20261130T222836.log` med det ändrade skriptet: `UPPVÄRMNING EXIT=0 SVIT 16712 ms`, `BASELINE EXIT=0 PASSED 592 FAILED 0 FILER 45 … SVIT 16762 ms ok`, `KÖRNING 1`–`10` `LAST 16 EXIT=0 PASSED 592 FAILED 0 FILER 45 … ok` med `SVIT` 54 722–81 044 ms, ingen rad `FALLERAT` eller `SAKNADE FILER`, `MAX GER-UPP 966 ms`, `FEL: 0`, EXIT=0. Raderna `SAKNADE FILER` och `STDERR` i det ändrade skriptet har inte prövats i någon körning, eftersom ingen körning gav `fel`. `anvandarnamn-20261130T221948.log` EXIT=0. `detektor-prov-20261130T221949.log`: `REGEL 5 … id="for-styrelsen" -> SAKNAR ID`, `REGEL UTAN ID: 1`, EXIT=0. `d-id-20261130T221951.log`: `BARA I PLAN: -` och `BARA I ARKITEKTUR: -`, EXIT=0, körd före D116. Med D116 på rad 1.18b i avsnitt 11 gäller den loggen inte längre; `d-id-20261130T224442.log` (HEAD 3b63c27, `ÄNDRADE: 2`, bara `docs/ARKITEKTUR.md` och `docs/plan.md`) gav 19 D-id på båda raderna, `BARA I PLAN: -`, `BARA I ARKITEKTUR: -` och EXIT=0. `mutationer-20261130T222118.log`: `DIFFBAS` 1f2af1b, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 8 AV 8` (Z1–Z8), ingen post med 124 eller `EJ KÖRD`, EXIT=0; Z5 och Z6 fälldes av `TS2578` på rad 209 och 211 i `content.test.ts`, och Z8 gav `FÖREKOMST: 3 AV 3`. Vakenhållningen: `vaken-20261130T222112.log` med `0x80000001` fyra gånger och `VAKEN SLUT`, och `mut-vaken.out` med `VAKEN EXIT=0`. **Förprov, inte bevis:** `forprov-prettier-20261130T215333.log` (formen med en rad per medlem i `SectionId` gav EXIT=1 i `prettier --check`; ledde till enradsformen och nya ankare för Z5 och Z6, D115). |
+| - | Borttagningen 1.18b (7.12, 5.1 "Beviset för UI-paketen", "Bara i 1.18b" och "Mutationerna i 1.18b", D97, D98, D100, D102, D103, D105, D106, D109–D116, F13) | **Gällande bevis.** Kodcommit `<k>` och `<H>` 3b63c2754d1141152724675cab4fa1b4b853b4fd, `feat(web): ta bort Mobilappen och Prisplan från startsidan (1.18b, D115)`. Loggarna i `.scratch/1.18b/` från 2026-11-30, enligt byggaren; alla utom `finns` (HEAD fbd4ccf) och `d-id-20261130T224442.log` (`ÄNDRADE: 2`) hade `HEAD: 3b63c27…` och `ÄNDRADE: 0`. Granskaren godkände 1.18b 2026-12-01 enligt D83; fynden märkta `nästa uppgift` står i LARDOMAR 2026-12-01. **Före kodningen:** `finns-20261130T215033.log` (HEAD fbd4ccf, diffbas 1f2af1b i `git show`): 49 rader `ok`, `FEL: 0`, EXIT=0. **Efter commit:** `kod-oforandrad-20261130T215858.log` EXIT=0; `oforandrade-20261130T215900.log` exakt de raderna i det första blocket i "Bara i 1.18b", EXIT=0; `oforandrade-rot-20261130T215903.log` raden `mobile/README.md`, EXIT=0; `mobile-borta-20261130T215905.log` raden `0`, EXIT=0; `borta-20261130T215907.log` (med `\b[Aa]ppen\b`) ingen rad, EXIT=1; `borta-test-20261130T215909.log` raderna 209–213, 218 och 219 med texten i det andra blocket, EXIT=0; `css-borta-20261130T215939.log` `0`, EXIT=1; K8–K11 och K29 i sina rader ovan. `ankare-20261130T215940.log`: 32 rader `ok` (10 vid `1280x400`, 12 vid `1280x800`, 10 vid `390x700`), `FEL: 0`, EXIT=0; `ny-flik-for-styrelsen` och `ny-flik-vanliga-fragor` gav `TOP` 16,22 eller 15,98 mot `MARGIN 16`, och vid `1280x800` gav `ny-flik-vanliga-fragor` `SCROLLY 2717 MAX 2758` (41 px under största möjliga rullning; den uträknade marginalen i "Bara i 1.18b" var 40,8 px); `gammalt-mobilappen` och `gammalt-prisplan` gav `ANROP 0 SCROLLY 0 SIDFEL 0 ok`. `chunkfel-20261130T220034.log`: alla nio fallen `ok` (i `aldrig` `OBS 1 DISC 1 ADD 4 REM 4`), `FEL: 0`, EXIT=0. `faq-20261130T220102.log`: alla sju fallen `ok` (`stangd` `00000000` med `FOKUS BODY`, `flera` `10000001`), `FEL: 0`, EXIT=0. `faq-prov-20261130T222045.log` (kopia av `<k>`): raden `1`, `FALL stangd … SYNLIGA 11111111 … fel`, `FEL: 7`, EXIT=1. `instabil` (D116): `instabil-20261130T220134.log` underkänd (`KÖRNING 1 LAST 16 EXIT=1 PASSED 352 FAILED 0 … fel`, 32 av 45 testfiler i `instabil/20261130T210135-1.json`, orsaken okänd eftersom stderr inte sparades; `FEL: 1`, EXIT=1); ersatt av `instabil-20261130T222836.log` med det ändrade skriptet: `UPPVÄRMNING EXIT=0 SVIT 16712 ms`, `BASELINE EXIT=0 PASSED 592 FAILED 0 FILER 45 … SVIT 16762 ms ok`, `KÖRNING 1`–`10` `LAST 16 EXIT=0 PASSED 592 FAILED 0 FILER 45 … ok` med `SVIT` 54 722–81 044 ms, ingen rad `FALLERAT` eller `SAKNADE FILER`, `MAX GER-UPP 966 ms`, `FEL: 0`, EXIT=0. Raderna `SAKNADE FILER` och `STDERR` i det ändrade skriptet prövades inte i någon körning, eftersom ingen körning gav `fel`; granskarens prov 2026-12-01 visade att stderr med bara `--reporter=json` är tom också vid EXIT=1 (LARDOMAR 2026-12-01). `anvandarnamn-20261130T221948.log` EXIT=0. `detektor-prov-20261130T221949.log`: `REGEL 5 … id="for-styrelsen" -> SAKNAR ID`, `REGEL UTAN ID: 1`, EXIT=0. `d-id-20261130T221951.log`: `BARA I PLAN: -` och `BARA I ARKITEKTUR: -`, EXIT=0, körd före D116. Med D116 på rad 1.18b i avsnitt 11 gällde den loggen inte längre; `d-id-20261130T224442.log` (HEAD 3b63c27, `ÄNDRADE: 2`, bara `docs/ARKITEKTUR.md` och `docs/plan.md`) gav 19 D-id på båda raderna, `BARA I PLAN: -`, `BARA I ARKITEKTUR: -` och EXIT=0. Granskaren körde 2026-12-01 om `d-id` mot den committade `HEAD` 1a5d52b med `git status --porcelain` tom och fick samma utfall (19 D-id på båda raderna, `BARA I PLAN: -`, `BARA I ARKITEKTUR: -`, EXIT=0). `mutationer-20261130T222118.log`: `DIFFBAS` 1f2af1b, `REGEL UTAN ID: 0`, `UNDANTAGSTABELL: 0 undantag`, `ÖVERLEVDE: 0`, `KÖRDA: 8 AV 8` (Z1–Z8), ingen post med 124 eller `EJ KÖRD`, EXIT=0; Z5 och Z6 fälldes av `TS2578` på rad 209 och 211 i `content.test.ts`, och Z8 gav `FÖREKOMST: 3 AV 3`. Vakenhållningen: `vaken-20261130T222112.log` med `0x80000001` fyra gånger och `VAKEN SLUT`, och `mut-vaken.out` med `VAKEN EXIT=0`. **Förprov, inte bevis:** `forprov-prettier-20261130T215333.log` (formen med en rad per medlem i `SectionId` gav EXIT=1 i `prettier --check`; ledde till enradsformen och nya ankare för Z5 och Z6, D115). |
 | - | Versionslåsningar | Kontrollerade av byggaren 2026-11-20 med `npm view` och provinstallation: ESLint 10 med `eslint-plugin-jsx-a11y` 6.10.2 gav ERESOLVE, EXIT=1 (D39); `typescript-eslint` 8.73.0 kräver TypeScript `>=4.8.4 <6.1.0` (D40). |
 | - | Docker | 2026-11-20 fanns Docker inte (koordinatorn). Användaren installerade Docker Desktop själv (A12). 2026-11-22 gav `docker --version` utdatan `Docker version 29.9.3, build 5457199` (byggarens körningar 17:02 och 17:20 +0100, blocket "K14-K17 efter D63"). |
 | - | `git remote -v` | Koordinatorn 2026-11-20: remote `origin` finns och pekar på ett tomt GitHub-repo (adressen står bara i `docs/decisions.md` F4). `gh` saknas. |
@@ -13487,6 +13931,85 @@ Kvar är förutsättningar som inte är öppna frågor:
     PASSED 592 FAILED 0 FILER 45 … ok`, `FEL: 0` och EXIT=0. Orsaken
     till felet i den underkända loggen hittades inte, och raderna
     `SAKNADE FILER` och `STDERR` prövades inte.
+  - **Delvis ersatt av D117 (2026-12-01):** påståendet ovan att orsaken
+    blir synlig i stderr stämde inte. Med bara `--reporter=json` skrev
+    Vitest 5.1.1 inga ohanterade fel till stderr (granskarens prov: stderr
+    0 byte, `success: true`, EXIT=1; LARDOMAR 2026-12-01). Från 1.18c
+    gäller D117.
+- D117: Från 1.18c startar `instabil.mjs` Vitest med
+  `--reporter=json --outputFile=<json> --reporter=dot`, bygger sökvägarna
+  till `last.mjs` och `instabil/` från `import.meta.url` och tar antalet
+  passerade test som argument, och felvägen prövas en gång medvetet
+  trasig (`instabil-prov`) innan `instabil` räknas som bevis (5.1, "Bara
+  i 1.18c").
+  - **Utfallet som utlöste beslutet:** granskarens prov 2026-12-01 med en
+    `setupFiles` som kastar gav med bara `--reporter=json` EXIT=1,
+    stderr 0 byte och `success: true`; med `--reporter=dot` också skrevs
+    `Unhandled Errors` och felets text till stderr. Pooltidsgränsen
+    `[vitest-pool]: Timeout starting … runner.` går samma väg (LARDOMAR
+    2026-12-01).
+  - **Beslut:** `dot` läggs till, eftersom den skriver ohanterade fel och
+    lite annat; stdout ignoreras fortfarande. Provet kör skriptet från en
+    kopia, och därför byggs sökvägarna från skriptets plats. `<p>` blir
+    ett argument, eftersom 1.18c lägger till test och talet 592 i D116
+    gällde 1.18b.
+  - **Bortvalt:** `--reporter=default` (mycket utdata per test i
+    stderr-filen); att spara stdout också (dot skriver punkter dit, och
+    orsaken står i stderr enligt provet); att godta D116 utan prov (det
+    var just det felet).
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 om stderr-filen från
+    D116; "Ett test som startar en process … körs en gång medvetet
+    trasigt"; "Sökvägar byggs från programmets egen plats".)
+- D118: Från 1.18c är `d-id` undantagen från kravet på samma `HEAD` som
+  kodcommiten (D113), som `finns`. Den körs sist, mot den docs-commit som
+  lämnas till granskning, med `ÄNDRADE: 0`, och avsnitt 12 anger den
+  commitens hash för loggen. En `d-id`-logg med `ÄNDRADE` > 0 räknas inte
+  som bevis.
+  - **Utfallet som utlöste beslutet:** i 1.18b kom D116 efter kodcommiten,
+    och `d-id-20261130T224442.log` kördes mot okommitterade docs
+    (`ÄNDRADE: 2`); granskarens körning mot 1a5d52b med rent träd gav
+    samma utfall.
+  - **Skäl:** `d-id` prövar `docs/plan.md` och `docs/ARKITEKTUR.md`, inte
+    koden, och de ändras efter kodcommiten varje gång arkitekten för in
+    utfallen.
+  - **Bortvalt:** att köra `d-id` mot kodcommiten (planen och avsnitt 11
+    kan få ett D-beslut efter den); att godta `ÄNDRADE` > 0 när bara
+    docs är ändrade (då är det inte den granskade texten som prövats).
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 om att `d-id` inte kan
+    uppfylla kravet på samma `HEAD`.)
+- D119: Pausknappen i heron blir en rund, halvgenomskinlig ikonknapp på
+  36 × 36 px i nedre högra hörnet (7.13, A20).
+  - **Mått och värden, ur repot:** `size-9` (36 px, samma höjd som
+    `h-9` förut), ikonerna 20 px (`width="20"` i `PauseIcon.tsx` och
+    `PlayIcon.tsx`), placeringen `right-4 bottom-4 md:right-8 md:bottom-8`
+    oförändrad, skivan `bg-overlay` (`--color-overlay: rgb(27 42 65 /
+    0.7)` i `tokens.css`), ikonen `text-white`.
+  - **Kontrast:** N6 (= N5, 5.484144 i 1.7) är undre gränsen för ikonen
+    mot skivan över en vit videobild; gradienten bakom gör bara
+    bakgrunden mörkare. `kontrast` mäter i Chrome mot fem bildrutor i
+    videon och mot postern, i två fönster, och `FOKUSRING` mäter
+    fokusringen.
+  - **Halvgenomskinlig betyder skivan, inte ikonen:** en ikon med lägre
+    opacitet skulle sänka kontrasten mot ljusa bildrutor, och A20 låter
+    arkitekten avgöra kontrasten. Vill användaren i stället ha en
+    genomskinlig ikon, är det ett nytt beslut.
+  - **Tabbordningen ändras inte** (pausknappen före heronas knappar,
+    som efter 1.12 andra varvet, D93); den är nu skriven i 7.13 och
+    prövas av två tabbtest i `Hero.test.tsx` och det befintliga i
+    `LandingPage.test.tsx`.
+  - **Egen `<button>` i stället för `Button`:** `cn` slår inte ihop
+    klasser (`web/src/lib/cn.ts` sätter bara ihop strängarna), så
+    `variant`/`size` från `buttonClassName` skulle krocka med skivans
+    klasser (`border-2`, `px-3`, `rounded-md`).
+  - **Bortvalt:** en mindre knapp än 36 px (sämre träffyta, och inget
+    krav på mindre); att flytta knappen sist i tabbordningen (den skulle
+    då nås efter heronas knappar, och A20 kräver ingen flytt); en ny
+    färgtoken (`overlay` räcker och är redan prövad).
+  - (påverkat av lärdom: ja, LARDOMAR 2026-11-24 om tabbordning före
+    och efter en flytt, om mätning vid 320 px och om att Tailwind läser
+    testfilerna (`css-klasser` mäter i bygget); "Varje element vars
+    klasser specen skriver ordagrant får ett test som jämför
+    klasslistan".)
   - **Bortvalt:** att godta den gamla loggen för att körning 2–10 var
     gröna (EXIT≠0 betyder ej klart); att lägga till omförsök eller
     längre tidsgräns (det skulle dölja en orsak som inte är känd); att
