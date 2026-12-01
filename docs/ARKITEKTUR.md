@@ -11051,7 +11051,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.22 | Avsnitt 9.1, K12, K19. | `playwright.config.ts`, `e2e/responsive.spec.ts` | Playwright (1.8), alla sidor (1.5b-1.19) |
 | 1.23 | Avsnitt 9.2, K13, K19. | `scripts/lighthouse.mjs`, paketet `lighthouse` | produktionsbygget (1.5) |
 | 1.24 | Bara kommandon med status "körd, exit 0" i avsnitt 12 får stå i README. | - | `README.md` (stommen från 1.1, skrivs om med Fas 1-innehåll) |
-| 2.1 | Avsnitt 14.1, 14.2, `StockholmTime` i 14.4 och `TestClock` i 14.10 (D121, D122, D133, D134, D139, D140, D146, D150). Körs först i Fas 2 (A23). Klar när: (1) Domain-filerna för 2.1 i 14.1 (också `Subscriptions/`, `Invitations/` och `Time/StockholmTime.cs`) finns med signaturerna i 14.2 och 14.4 ordagrant, och Domain har fortfarande ingen `PackageReference` och ingen `FrameworkReference`; (2) `Grannbo.UnitTests` finns i `Grannbo.slnx`, raden står i projekttabellen i 5.2, `tests/Shared/TestClock.cs` är inlänkad, och varje källfil har en egen testfil; (3) varje rad i feltabellen i 14.2 har ett test som asserterar hela meddelandet, längdgränserna prövas på gränsen och gränsen + 1 (också med emoji), `Booking.StatusAt`, `Subscription.StatusAt` och `Invitation.EnsureUsable` med gränsen − 1 tick, gränsen och + 1 tick, `AssociationAccess.CanBook` med fallen i 14.2 (inga fall för `Active`, `UsedAtUtc` eller `RevokedAtUtc`, D150), och varje enum mot en literal lista; (4) testfallen för `StockholmTime` i 14.4 och för `TestClock` i 14.10 finns; (5) "Beviset för Fas 2" (14.12) är uppfyllt: K3–K6 och K38 med EXIT=0, `otackt` med `FILER N AV N` och `OTÄCKTA 0`, `otackt-prov` med EXIT=1, `mutationer` med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, `kod-oforandrad` och `d-id`; (6) `ProjectReferenceTests` är grön; (7) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.1 (14.1), `tests/Grannbo.UnitTests/` med testfilerna, `tests/Shared/TestClock.cs` | `Grannbo.slnx` (1.3; ändras: `tests/Grannbo.UnitTests`), testpaketen i `Directory.Packages.props` (1.3; ändras inte, `Grannbo.UnitTests` använder de befintliga xUnit-paketen), `ProjectReferenceTests` (1.3) |
+| 2.1 | Avsnitt 14.1, 14.2, `StockholmTime` i 14.4, `TestClock` i 14.10, K49 och "Budget i 2.1" i 14.12 (D121, D122, D133, D134, D139, D140, D146, D150, D160, D161, D162). Körs först i Fas 2 (A23). Mutationer: minst 104 poster före rättningen (regel 1: 28, regel 2: 20, regel 4: 56), uppskattat högst cirka 150 efter, × 150 s, tak m ≤ 180 = 27 000 s < 28 800 s; annars två loggar (14.12, "Budget i 2.1"). Klar när: (1) Domain-filerna för 2.1 i 14.1 (också `Subscriptions/`, `Invitations/` och `Time/StockholmTime.cs`) finns med signaturerna i 14.2 och 14.4 ordagrant, Domain har fortfarande ingen `PackageReference` och ingen `FrameworkReference`, och `Grannbo.Domain.csproj` har bara tillägget `<InternalsVisibleTo Include="Grannbo.UnitTests" />` (D161); (2) `Grannbo.UnitTests` finns i `Grannbo.slnx`, raden står i projekttabellen i 5.2, `tests/Shared/TestClock.cs` är inlänkad, och varje källfil har en egen testfil; (3) varje rad i feltabellen i 14.2 har ett test som asserterar hela meddelandet, med testen under feltabellen: längdgränserna med ASCII, `é`, Sveriges flagga och familjeemojin (D160), `StartTrial` vid spill, `AddImage` med `//`, `Booking.StatusAt`, `Subscription.StatusAt` och `Invitation.EnsureUsable` med gränsen − 1 tick, gränsen och + 1 tick, `User.IsGuestActiveOn` dagen före, första dagen, sista dagen och dagen efter, också vid lokal midnatt på vinter- och sommartid, `AssociationAccess.CanBook` med fallen i 14.2 (inga fall för `Active`, `UsedAtUtc` eller `RevokedAtUtc`, D150), och varje enum mot en literal lista; (4) testfallen för `StockholmTime` i 14.4 (också `LocalDate`, `ToLocal` och `FindZone`) och för `TestClock` i 14.10 finns; (5) K49 ger EXIT=1 utan rader för båda sökningarna, och förprovet `k49-prov` gav utfallen i 14.12 (inklistrade); (6) `mut-matt` gav högst 75 s, och loggen `mutationer` (eller `mutationer-1` och `mutationer-2`) börjar med raden `MUTATIONER: …` enligt 14.12; (7) "Beviset för Fas 2" (14.12) är uppfyllt: K3–K6 och K38 med EXIT=0, `otackt` med `FILER N AV N` och `OTÄCKTA 0`, `otackt-prov` med EXIT=1, `mutationer` med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, `kod-oforandrad` och `d-id`; (8) `ProjectReferenceTests` är grön; (9) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.1 (14.1), `tests/Grannbo.UnitTests/` med testfilerna, `tests/Shared/TestClock.cs` | `Grannbo.slnx` (1.3; ändras: `tests/Grannbo.UnitTests`), `Grannbo.Domain.csproj` (1.3; ändras: `InternalsVisibleTo`), testpaketen i `Directory.Packages.props` (1.3; ändras inte, `Grannbo.UnitTests` använder de befintliga xUnit-paketen), `ProjectReferenceTests` (1.3) |
 | 2.2 | Avsnitt 14.3, 14.9, 14.10 (fixturen, `TestTimeouts`, `TestData` med två föreningar, `GrannboApiFactory`), 5.2 (`.editorconfig` och tjänst 4 i 14.8), K32–K37 (D121, D124, D125, D128, D129, D133, D139, D146). Föreningsgränsen i databasen (de sammansatta främmande nycklarna och alternativnycklarna i 14.3) och tabellerna `Subscriptions` och `Invitations` ingår i `InitialCreate`. Klar när: (1) K14 med blocket i 14.9 ger EXIT=0 före allt annat; (2) K32, K33 och K34 ger EXIT=0, och `InitialCreate` innehåller utöver det genererade bara de två `Sql`-anropen i 14.3; (3) K35, K15, K16 (fem gånger enligt "Beviset för K16" i 5.1), K36 och K17 ger det förväntade i 5.1 och 14.12, alltså migrerar API:t en tom databas från Compose; (4) `MigrationTests` kräver varje tabell, kolumn, index och villkor i 14.3 med exakt namn (läst ur `information_schema` och `pg_indexes`/`pg_constraint`); (5) `BookingConstraintTests` visar att samma resurs och starttid ger `23505` med `IX_Bookings_ResourceId_StartUtc_Active`, att en överlappning med annan start ger `23P01` med `EX_Bookings_ResourceId_Period_Active`, att en `Cancelled` och en `Rejected` bokning inte spärrar, och att `CK_Bookings_Period` och `CK_Bookings_Status` stoppar fel värden; (6) `StartupTests` visar att saknad anslutningssträng och en databas som inte nås (port 1, `Timeout=3`) ger `DatabaseStartupException` med hela texten i 14.3 inom `TestTimeouts.Request`; (7) `PostgresFixtureTests` prövar varje rad i fixturens feltabell som går att framkalla, och K37 ger `Docker nås inte`, EXIT ≠ 0 och ≠ 124 och `SEKUNDER` ≤ 60; (8) Fas 1-testerna är oförändrat gröna med `GrannboApiFactory()` utan argument; (9) `BookingConstraintTests` visar också, för varje sammansatt främmande nyckel i 14.3, att en rad som blandar förening A och B ger `23503`, och att `CK_Associations_Demo`, `IX_Associations_OrganizationNumber`, `IX_Subscriptions_AssociationId`, `CK_Invitations_CodeHash`, `IX_Invitations_CodeHash`, `CK_Users_Guest` och `CK_Invitations_Guest` stoppar fel värden; (10) "Beviset för Fas 2" (14.12) är uppfyllt; (11) utfallen står i avsnitt 12, en rad per K-id. Commit gjord. | `api/.config/dotnet-tools.json`, Infrastructure-filerna för 2.2 (14.1) med `Migrations/`, `PostgresFixture.cs`, `PostgresCollection.cs`, `TestDatabase.cs`, `TestData.cs`, `TestTimeouts.cs` och testfilerna för 2.2 | domänmodellen (2.1); ändras: `Program.cs`, `appsettings.json`, `GrannboApiFactory.cs`, `Grannbo.Api.Tests.csproj`, `.editorconfig` och `Directory.Packages.props` (alla 1.3), `docker-compose.yml` (1.4); Docker (A12) |
 | 2.3 | `SwedishDates` i 14.4 och 14.5, med den inbyggda kontrollen `GuestPeriod`, och K46 (D123, D128, D134, D146, D149). Körs efter Fas 3 (A23). Klar när: (1) filerna för 2.3 i 14.1 finns med signaturerna i 14.4 och 14.5 ordagrant, och `IBookingRule` är specens gränssnitt tecken för tecken; (2) varje rad i feltabellerna i 14.4 och 14.5 har ett test med hela meddelandet; (3) testfallen i 14.4 och de krav på motorn som står sist i 14.5 är prövade, bland dem att alla överträdelser kommer i ett svar i listans ordning och att klockan läses exakt en gång; (4) K46 (14.12) ger inga träffar och EXIT=1, och förprovet `k46-prov` gav två träffar med EXIT=0 respektive ingen träff med EXIT=1 (båda inklistrade); (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.3 (14.1), testfilerna | domänmodellen, `StockholmTime`, `TestClock` och `Grannbo.UnitTests` (2.1) |
 | 2.4 | Avsnitt 14.6: `ResourceRuleSet`, `FixedTimeSlots`, `WeeklyBookingWindow` (D123, D128). Klar när: (1) filerna för 2.4 i 14.1 finns, `RuleFactory` skapar båda typerna, och parametrarna har exakt formen i 14.6; (2) varje fall i tabellen för `WeeklyBookingWindow` har ett eget test med hela texten, och testen för `FixedTimeSlots` och `ResourceRuleSet` i 14.6 finns; (3) varje fel i `RuleParameters` som de två reglerna kan ge har ett test med hela meddelandet; (4) "Beviset för Fas 2" (14.12) är uppfyllt; (5) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.4 (14.1) och testfilerna | regelmotorns ram, `StockholmTime`, `SwedishDates` och `TestClock` (2.3) |
@@ -11124,6 +11124,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | K46 | sökningen efter förbjudna sätt att läsa tid och kultur (14.12) | Okörd. Skriven 2026-12-01, förprov `k46-prov`; körs i 2.3. |
 | K47 | sökningen efter personnummer i seed-datan (14.12) | Okörd. Skriven 2026-12-01, förprov `k47-prov`; körs i 2.7. |
 | K48 | sökningen efter regelmotorn i seed-datan (14.12) | Okörd. Skriven 2026-12-01, förprov `k48-prov`; körs i 2.7. |
+| K49 | sökningarna efter datorns tidszon och klocka i Domain (14.12) | Okörd. Skriven 2026-12-01, förprov `k49-prov`; körs i 2.1. |
 | - | Typsnittspaketen | Kontrollerade av byggaren i en kopia i 1.7-förstudien 2026-11-20: `@fontsource-variable/fraunces` 5.3.0 och `@fontsource-variable/inter` 5.3.0, båda med licens `OFL-1.1` och `font-family` `'Fraunces Variable'` respektive `'Inter Variable'`. Alla `url()` i paketens CSS pekade på lokala `./files/*.woff2`; sökningen efter `http` gav 0 träffar. Kontrollerade av byggaren i 1.7 (2026-11-20, commit 1ac1aef): `npm view` gav version 5.3.0 och licens `OFL-1.1` för båda paketen; `./index.css` exporteras via mönstret `"./*.css"`; `prettier --check` på `tokens.css`, `index.css` och `main.tsx`, maskinellt utdragna ur 4.6, gav EXIT=0. `font-family` ingick inte i byggarens redovisning i 1.7; arkitekten läste 2026-11-20 de installerade `web/node_modules/@fontsource-variable/fraunces/index.css` och `.../inter/index.css`: första `@font-face` har `font-family: 'Fraunces Variable';` respektive `font-family: 'Inter Variable';`, och båda paketens `package.json` har `"version": "5.3.0"`, `"license": "OFL-1.1"` och exporten `"./*.css"`. |
 | - | Spärren mot externa typsnittsvärdar, M1–M3 (4.3) | Körda av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i kopian `.scratch/tc`, en i taget: M1, M2 och M3 gav alla EXIT=1 i K11, och varje gång var `fonts-local.test.ts` den enda fallerade testfilen. |
 | - | Låsta webbversioner | Låsta av byggaren 2026-11-20 i 1.5 (`--save-exact`): react och react-dom 19.3.1, vite 8.3.8, @vitejs/plugin-react 6.3.0, typescript 6.0.3, tailwindcss och @tailwindcss/vite 4.3.5, eslint och @eslint/js 9.39.5, typescript-eslint 8.73.0, eslint-plugin-react-hooks 7.1.1, eslint-plugin-react-refresh 0.5.8, eslint-plugin-jsx-a11y 6.10.2, globals 17.14.0, eslint-config-prettier 10.1.8, prettier 3.10.1, vitest 5.1.1, jsdom 31.0.1, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/user-event 14.6.13, @testing-library/jest-dom 8.0.0, @types/react och @types/react-dom 19.3.0, @types/node 24.19.2. Låsta av byggaren 2026-11-20 i 1.8 (commit e5237ad, `web/package.json`): @playwright/test 1.65.1 (D56) och @vitest/coverage-v8 5.1.1 (D54). |
@@ -11359,6 +11360,12 @@ av arkitekten innan respektive uppgift lämnas till byggaren:
   med budget (punkt 7), och planens "Klar när" på rad 2.14 skrivs med
   `UserRole`-namnen så att `Board` också får bjuda in gäster (punkt 6,
   projektledaren).
+- Inget kvar, men avgjort (LARDOMAR P9, 2.0, omgranskning, och P9, 2.1):
+  14.15 står före 14.14 i filen och flyttas inte. Skäl: 14.14 hänvisas
+  till från rad 2.14, 14.1, 14.3, D158 och 13, och 14.15 från rad 3.1, D147
+  och D159; en omnumrering ändrar fler rader än den rättar, och numren är
+  ankare, inte ordning. Båda rubrikerna ger exakt en träff med
+  `grep -nE "^### 14\.1[45] "`.
 - Kvar före varje uppgift efter 2.7 (3.1–3.8, 2.3–2.6, 2.8–2.11, 2.14):
   "Använder" på uppgiftens rad i avsnitt 11 får varje fil som 14.15 anger
   under "Ändras i" för uppgiften (punkt 3, rättad nu för 2.1, 2.2 och 2.7).
@@ -11409,7 +11416,7 @@ api/
 ├─ Directory.Packages.props           + paketen i avsnitt 2, raderna för Fas 2 och Fas 3 (ändras i 2.2, 3.4, 3.5, 2.8; 14.15)
 ├─ Grannbo.slnx                       + tests/Grannbo.UnitTests (ändras i 2.1)
 ├─ src/
-│  ├─ Grannbo.Domain/                 Inga paket, ingen FrameworkReference (5.2)
+│  ├─ Grannbo.Domain/                 Inga paket, ingen FrameworkReference (5.2); csproj får `InternalsVisibleTo Grannbo.UnitTests` i 2.1 (D161)
 │  │  ├─ DomainException.cs                                  (2.1)
 │  │  ├─ Associations/Association.cs                         (2.1)
 │  │  ├─ Apartments/Apartment.cs                             (2.1)
@@ -11727,65 +11734,112 @@ Beteende (D122):
 
 Feltabell, `DomainException` (alla publika konstruktorer och metoder i
 Domain/Associations, Apartments, Users, Resources, Bookings, Subscriptions
-och Invitations). Villkoren
-prövas i tabellens ordning per anrop, och första träffen kastas. Textlängd
-mäts i textelement (`StringInfo.LengthInTextElements`), och tom betyder
-`string.IsNullOrWhiteSpace`.
+och Invitations). Raderna för en metod står intill varandra, och villkoren
+prövas i tabellens ordning per anrop; första träffen kastas. En rad som
+läser en parameters egenskap står efter raden som avvisar `null` för den.
+Tom betyder `string.IsNullOrWhiteSpace` (också `null`).
+
+**Längd (D160).** En text med gränsen `n` ("högst n tecken") är för lång
+när antalet textelement (`StringInfo.LengthInTextElements`, det
+användaren ser) är större än `n`, **eller** när `string.Length`
+(UTF-16-enheter) är större än `10 × n`. Båda ger samma meddelande, "… får
+vara högst n tecken.". Databasen lagrar texten som `text` med
+`CHECK (char_length(...) <= 10 × n)` (14.3). Eftersom antalet kodpunkter
+aldrig är större än antalet UTF-16-enheter, går varje text som domänen
+godtar också in i databasen. Gränsen `10 × n` stoppar också orimligt lång
+indata (många kombinerande tecken i ett textelement) billigt.
 
 | Villkor | Meddelande (hela) |
 |---|---|
 | `Association`: `id == Guid.Empty` | `Föreningens id får inte vara tomt.` |
-| `Association`: namn tomt / > 200 | `Föreningens namn får inte vara tomt.` / `Föreningens namn får vara högst 200 tecken.` |
+| `Association`: namn tomt / för långt (200) | `Föreningens namn får inte vara tomt.` / `Föreningens namn får vara högst 200 tecken.` |
 | `Association`: `isDemo` och `organizationNumber` inte null | `En demoförening har inget organisationsnummer.` |
 | `Association`: `organizationNumber` matchar inte `^\d{6}-\d{4}$`, eller kontrollsiffran (Luhn över de tio siffrorna) stämmer inte | `Organisationsnumret måste ha formen NNNNNN-NNNN och en giltig kontrollsiffra.` |
+| `Association`: `createdAtUtc` har `Offset != TimeSpan.Zero` | `Tiden måste anges i UTC.` |
 | `SetRegisteredBy`: `userId` tomt / redan satt | `Användarens id får inte vara tomt.` / `Föreningen har redan en registrerande användare.` |
-| `MarkVerified`: redan verifierad | `Föreningen är redan verifierad.` |
-| `Subscription.StartTrial`: `id` / `associationId` tomt | `Abonnemangets id får inte vara tomt.` / `Föreningens id får inte vara tomt.` |
-| `AssociationAccess.CanBook`: `subscription` hör till en annan förening än `association` | `Abonnemanget hör inte till föreningen.` |
-| `Invitation.Create`: `id` / `associationId` / `apartmentId` / `createdByUserId` tomt | `Inbjudans id får inte vara tomt.` / `Föreningens id får inte vara tomt.` / `Lägenhetens id får inte vara tomt.` / `Användarens id får inte vara tomt.` |
-| `Invitation.Create`: `!Enum.IsDefined(role)` eller `!Enum.IsDefined(createdByRole)` | `Okänd roll.` |
-| `Invitation.Create`: `createdByRole` är `Guest` | `En gäst kan inte bjuda in någon.` |
-| `Invitation.Create`: `role` är `Guest` och `guestPeriod` är `null`, eller `role` är inte `Guest` och `guestPeriod` är satt | `En gästinbjudan måste ha en tid, och bara en gästinbjudan får ha en.` |
-| `Invitation.Create`, `User`, `SetGuestPeriod`: `GuestPeriod.To < GuestPeriod.From` | `Gästens tid måste sluta samma dag eller efter att den börjar.` |
-| `Invitation.EnsureUsable`: `nowUtc >= ExpiresAtUtc` (utgången inbjudan) | `Inbjudan har gått ut.` |
-| `AssociationAccess.CanBook`: `association` är `null` | `Föreningen saknas.` |
-| `AssociationAccess.CanBook`: `nowUtc` har `Offset != TimeSpan.Zero` | `Tiden måste anges i UTC.` |
+| `MarkVerified`: `nowUtc` inte UTC / redan verifierad | `Tiden måste anges i UTC.` / `Föreningen är redan verifierad.` |
+| `Apartment`: `id` / `associationId` tomt | `Lägenhetens id får inte vara tomt.` / `Föreningens id får inte vara tomt.` |
+| `Apartment`: nummer tomt / för långt (20) | `Lägenhetsnumret får inte vara tomt.` / `Lägenhetsnumret får vara högst 20 tecken.` |
+| `User`: `id` / `associationId` / `apartmentId` tomt | `Användarens id får inte vara tomt.` / `Föreningens id får inte vara tomt.` / `Användaren måste höra till en lägenhet.` |
+| `User`: namn tomt / för långt (100) | `Användarens namn får inte vara tomt.` / `Användarens namn får vara högst 100 tecken.` |
+| `User`: `!Enum.IsDefined(role)` | `Okänd roll.` |
 | `User`: `role` är `Guest` utan `guestPeriod` eller utan `invitedByUserId`, eller en annan roll med något av dem | `En gäst måste ha en tid och en värd, och bara en gäst får ha dem.` |
 | `User`: `invitedByUserId` är `Guid.Empty` | `Värdens id får inte vara tomt.` |
+| `User`: `guestPeriod.To < guestPeriod.From` | `Gästens tid måste sluta samma dag eller efter att den börjar.` |
+| `SetGuestPeriod`: `period` är `null` | `Gästens tid saknas.` |
 | `SetGuestPeriod`: användaren är inte gäst | `Bara en gäst har en tid.` |
-| `Invitation.Create`: `codeHash` inte 32 byte | `Inbjudans kod måste vara en hash på 32 byte.` |
-| `Invitation.Create`: `expiresAtUtc <= createdAtUtc` | `Inbjudan måste gälla efter att den skapats.` |
-| `Association`, `Subscription`, `Invitation`: någon tid med `Offset != TimeSpan.Zero` | `Tiden måste anges i UTC.` |
-| `Apartment`: `id` / `associationId` tomt | `Lägenhetens id får inte vara tomt.` / `Föreningens id får inte vara tomt.` |
-| `Apartment`: nummer tomt / > 20 | `Lägenhetsnumret får inte vara tomt.` / `Lägenhetsnumret får vara högst 20 tecken.` |
-| `User`: `id` / `associationId` / `apartmentId` tomt | `Användarens id får inte vara tomt.` / `Föreningens id får inte vara tomt.` / `Användaren måste höra till en lägenhet.` |
-| `User`: namn tomt / > 100 | `Användarens namn får inte vara tomt.` / `Användarens namn får vara högst 100 tecken.` |
-| `User`: `!Enum.IsDefined(role)` | `Okänd roll.` |
+| `SetGuestPeriod`: `period.To < period.From` | `Gästens tid måste sluta samma dag eller efter att den börjar.` |
 | `Resource`: `id` / `associationId` tomt | `Lokalens id får inte vara tomt.` / `Föreningens id får inte vara tomt.` |
 | `Resource`: `!Enum.IsDefined(type)` | `Okänd lokaltyp.` |
-| `Resource`: namn tomt / > 100 | `Lokalens namn får inte vara tomt.` / `Lokalens namn får vara högst 100 tecken.` |
-| `Resource`: beskrivning tom / > 2000 | `Lokalens beskrivning får inte vara tom.` / `Lokalens beskrivning får vara högst 2000 tecken.` |
+| `Resource`: namn tomt / för långt (100) | `Lokalens namn får inte vara tomt.` / `Lokalens namn får vara högst 100 tecken.` |
+| `Resource`: beskrivning tom / för lång (2000) | `Lokalens beskrivning får inte vara tom.` / `Lokalens beskrivning får vara högst 2000 tecken.` |
 | `Resource`: `capacity < 1` | `Kapaciteten måste vara minst 1.` |
-| `Resource`: öppettider tomma / > 200 | `Öppettiderna får inte vara tomma.` / `Öppettiderna får vara högst 200 tecken.` |
+| `Resource`: öppettider tomma / för långa (200) | `Öppettiderna får inte vara tomma.` / `Öppettiderna får vara högst 200 tecken.` |
 | `AddImage`: `id` tomt | `Bildens id får inte vara tomt.` |
-| `AddImage`: url tom / > 2048 / fel början | `Bildens adress får inte vara tom.` / `Bildens adress får vara högst 2048 tecken.` / `Bildens adress måste börja med https://, http:// eller /.` |
-| `AddImage`: alt-text tom / > 300 | `Bilden måste ha en alt-text.` / `Bildens alt-text får vara högst 300 tecken.` |
+| `AddImage`: url tom / för lång (2048) | `Bildens adress får inte vara tom.` / `Bildens adress får vara högst 2048 tecken.` |
+| `AddImage`: url börjar med `//` (en annan värd) | `Bildens adress får inte börja med //.` |
+| `AddImage`: url börjar inte med `https://`, `http://` eller `/` (skiftlägeskänsligt) | `Bildens adress måste börja med https://, http:// eller /.` |
+| `AddImage`: alt-text tom / för lång (300) | `Bilden måste ha en alt-text.` / `Bildens alt-text får vara högst 300 tecken.` |
 | `AddImage`: `width < 1` / `height < 1` | `Bildens bredd måste vara minst 1 px.` / `Bildens höjd måste vara minst 1 px.` |
-| `AddImage`: contentType utanför listan (skiftlägeskänsligt) | `Bildformatet stöds inte.` |
+| `AddImage`: contentType `null` eller utanför listan (skiftlägeskänsligt) | `Bildformatet stöds inte.` |
 | `AddRule`: `id` tomt | `Regelns id får inte vara tomt.` |
-| `AddRule`: typ tom / > 50 | `Regeltypen får inte vara tom.` / `Regeltypen får vara högst 50 tecken.` |
-| `AddRule`: parametrarna går inte att tolka som JSON, eller är inte ett objekt | `Regelns parametrar måste vara ett JSON-objekt.` |
+| `AddRule`: typ tom / för lång (50) | `Regeltypen får inte vara tom.` / `Regeltypen får vara högst 50 tecken.` |
+| `AddRule`: parametrarna `null`, går inte att tolka som JSON, eller är inte ett objekt | `Regelns parametrar måste vara ett JSON-objekt.` |
 | `Booking.Create`: `id` / `associationId` / `resourceId` / `apartmentId` / `createdByUserId` tomt | `Bokningens id får inte vara tomt.` / `Föreningens id får inte vara tomt.` / `Lokalens id får inte vara tomt.` / `Lägenhetens id får inte vara tomt.` / `Användarens id får inte vara tomt.` |
 | `Booking.Create`, `StatusAt`, `Cancel`: någon tid med `Offset != TimeSpan.Zero` | `Tiden måste anges i UTC.` |
 | `Booking.Create`: `endUtc <= startUtc` | `Passets slut måste vara efter starten.` |
 | `Cancel`: `StatusAt(now)` är inte `Pending` eller `Confirmed` | `Bara en väntande eller bekräftad bokning kan avbokas.` |
+| `Subscription.StartTrial`: `id` / `associationId` tomt | `Abonnemangets id får inte vara tomt.` / `Föreningens id får inte vara tomt.` |
+| `Subscription.StartTrial`, `StatusAt`: tid inte UTC | `Tiden måste anges i UTC.` |
+| `Subscription.StartTrial`: `startUtc > DateTimeOffset.MaxValue − TrialLength` (spill) | `Provperioden kan inte börja så sent.` |
+| `AssociationAccess.CanBook`: `association` är `null` | `Föreningen saknas.` |
+| `AssociationAccess.CanBook`: `nowUtc` har `Offset != TimeSpan.Zero` | `Tiden måste anges i UTC.` |
+| `AssociationAccess.CanBook`: `subscription` inte `null` och `subscription.AssociationId != association.Id` | `Abonnemanget hör inte till föreningen.` |
+| `Invitation.Create`: `id` / `associationId` / `apartmentId` / `createdByUserId` tomt | `Inbjudans id får inte vara tomt.` / `Föreningens id får inte vara tomt.` / `Lägenhetens id får inte vara tomt.` / `Användarens id får inte vara tomt.` |
+| `Invitation.Create`: `!Enum.IsDefined(role)` eller `!Enum.IsDefined(createdByRole)` | `Okänd roll.` |
+| `Invitation.Create`: `createdByRole` är `Guest` | `En gäst kan inte bjuda in någon.` |
+| `Invitation.Create`: `codeHash` är `null` eller inte 32 byte | `Inbjudans kod måste vara en hash på 32 byte.` |
+| `Invitation.Create`: `createdAtUtc` eller `expiresAtUtc` inte UTC | `Tiden måste anges i UTC.` |
+| `Invitation.Create`: `expiresAtUtc <= createdAtUtc` | `Inbjudan måste gälla efter att den skapats.` |
+| `Invitation.Create`: `role` är `Guest` och `guestPeriod` är `null`, eller `role` är inte `Guest` och `guestPeriod` är satt | `En gästinbjudan måste ha en tid, och bara en gästinbjudan får ha en.` |
+| `Invitation.Create`: `guestPeriod.To < guestPeriod.From` | `Gästens tid måste sluta samma dag eller efter att den börjar.` |
+| `Invitation.EnsureUsable`: `nowUtc` inte UTC | `Tiden måste anges i UTC.` |
+| `Invitation.EnsureUsable`: `nowUtc >= ExpiresAtUtc` (utgången inbjudan) | `Inbjudan har gått ut.` |
 
-Testerna (2.1) asserterar hela meddelandet för varje rad, på båda sidor av
-varje längdgräns (gränsen och gränsen + 1, också med emoji, där en emoji
-räknas som ett tecken), med testdata där fälten skiljer sig åt (start ≠ slut,
-namn ≠ id). `StatusAt` prövas med `now` = `EndUtc` − 1 tick, `EndUtc` och
-`EndUtc` + 1 tick. Varje enum har ett test som jämför `Enum.GetNames` med en
-literal lista (samma värden som villkoren i 14.3).
+Testerna (2.1) asserterar hela meddelandet för varje rad, med testdata där
+fälten skiljer sig åt (start ≠ slut, namn ≠ id). Varje längdgräns prövas
+med `n` och `n + 1` textelement av ASCII, och med de tre sorterna nedan
+(D160); exemplen gäller namnet på en `Association` (`n` = 200, `10 × n` =
+2000) och upprepas för varje fält med längdgräns:
+- `n` gånger `é` (e med kombinerande akut accent: 1 textelement, 2
+  UTF-16-enheter, 2 kodpunkter) godtas; `n + 1` fälls.
+- `n` gånger `\U0001F1F8\U0001F1EA` (Sveriges flagga: 1 textelement, 4
+  UTF-16-enheter, 2 kodpunkter) godtas; `n + 1` fälls.
+- Familjeemojin `\U0001F468‍\U0001F469‍\U0001F467‍\U0001F466`
+  (1 textelement, 11 UTF-16-enheter, 7 kodpunkter): 181 gånger (1991
+  enheter) godtas; 182 gånger (2002 enheter, men bara 182 textelement)
+  fälls med `Föreningens namn får vara högst 200 tecken.`. Det är den
+  enda sortens text där användaren kan få meddelandet med färre synliga
+  tecken än gränsen, och priset för att databasen aldrig ska avvisa en
+  godkänd text (D160).
+
+I 2.2 sparas varje godkänd gränstext ovan också i databasen
+(`MigrationTests`), och en text som domänen fäller men som byggs förbi
+domänen med SQL ger `23514` från `CHECK`-villkoret. `StatusAt` prövas med
+`now` = `EndUtc` − 1 tick, `EndUtc` och `EndUtc` + 1 tick. `StartTrial`
+prövas med `startUtc` = `DateTimeOffset.MaxValue − TrialLength` (godtas)
+och en tick senare (fälls). `AddImage` prövas med `/media/a.jpg` (godtas),
+`//annan.example/bild.jpg` och `ftp://x/y.jpg` (fälls med var sin text).
+`IsGuestActiveOn` prövas med gästens tid 2026-12-10–2026-12-12:
+2026-12-09 `false`, 2026-12-10 `true`, 2026-12-12 `true`, 2026-12-13
+`false`, och för en `Resident` `true` för alla fyra; tillsammans med
+`StockholmTime.LocalDate` vid lokal midnatt: `LocalDate(2026-12-12T22:59:59Z)`
+ger 2026-12-12 (`true`) och `LocalDate(2026-12-12T23:00:00Z)` ger
+2026-12-13 (`false`), och på sommartid med tiden 2026-07-10–2026-07-12:
+`LocalDate(2026-07-12T21:59:59Z)` ger `true` och
+`LocalDate(2026-07-12T22:00:00Z)` ger `false`. Varje enum har ett test som
+jämför `Enum.GetNames` med en literal lista (samma värden som villkoren i
+14.3).
 
 ### 14.3 Databas och migrationer (2.2)
 
@@ -11800,17 +11854,31 @@ Tider är `timestamp with time zone`. `ResourceRules.Parameters` är `jsonb`.
 
 | Tabell | Kolumner (typ, null?) | Nycklar, index och villkor (exakta namn) |
 |---|---|---|
-| `Associations` | `Id uuid`, `Name varchar(200)`, `IsDemo boolean`, `OrganizationNumber varchar(11) NULL`, `CreatedAtUtc timestamptz`, `RegisteredByUserId uuid NULL`, `VerifiedAtUtc timestamptz NULL` | `PK_Associations`; unikt delindex `IX_Associations_OrganizationNumber` med filtret `"OrganizationNumber" IS NOT NULL`; sammansatt FK `FK_Associations_Users_RegisteredByUserId_Id` (`"RegisteredByUserId", "Id"`) → `Users ("Id", "AssociationId")` (Restrict), så att den registrerande användaren hör till föreningen; `CK_Associations_Demo`: `NOT "IsDemo" OR "OrganizationNumber" IS NULL` |
-| `Apartments` | `Id uuid`, `AssociationId uuid`, `Number varchar(20)` | `PK_Apartments`; FK → `Associations` (Restrict); unikt `IX_Apartments_AssociationId_Number`; alternativnyckel `AK_Apartments_Id_AssociationId` på `("Id", "AssociationId")` |
-| `Users` | `Id uuid`, `AssociationId uuid`, `ApartmentId uuid`, `DisplayName varchar(100)`, `Role text`, `GuestFrom date NULL`, `GuestTo date NULL`, `InvitedByUserId uuid NULL` | `CK_Users_Guest`: `("Role" = 'Guest') = ("GuestFrom" IS NOT NULL AND "GuestTo" IS NOT NULL AND "InvitedByUserId" IS NOT NULL)` och `("GuestFrom" IS NULL OR "GuestFrom" <= "GuestTo")`; sammansatt FK `FK_Users_Users_InvitedByUserId_AssociationId` (`"InvitedByUserId", "AssociationId"`) → `Users ("Id", "AssociationId")` (Restrict); `PK_Users`; FK `FK_Users_Associations_AssociationId` → `Associations` (Restrict); sammansatt FK `FK_Users_Apartments_ApartmentId_AssociationId` (`"ApartmentId", "AssociationId"`) → `Apartments ("Id", "AssociationId")` (Restrict); alternativnyckel `AK_Users_Id_AssociationId`; `CK_Users_Role`: `"Role" IN ('Resident', 'Board', 'Guest')`; 3.1 lägger till personnumret (15.4) |
-| `Resources` | `Id uuid`, `AssociationId uuid`, `Type text`, `Name varchar(100)`, `Description varchar(2000)`, `Capacity integer`, `OpeningHours varchar(200)` | `PK_Resources`; FK → `Associations` (Restrict); alternativnyckel `AK_Resources_Id_AssociationId`; `CK_Resources_Type`: `"Type" IN ('Laundry', 'Sauna', 'PartyRoom')`; `CK_Resources_Capacity`: `"Capacity" >= 1` |
+| `Associations` | `Id uuid`, `Name text`, `IsDemo boolean`, `OrganizationNumber varchar(11) NULL`, `CreatedAtUtc timestamptz`, `RegisteredByUserId uuid NULL`, `VerifiedAtUtc timestamptz NULL` | `PK_Associations`; unikt delindex `IX_Associations_OrganizationNumber` med filtret `"OrganizationNumber" IS NOT NULL`; sammansatt FK `FK_Associations_Users_RegisteredByUserId_Id` (`"RegisteredByUserId", "Id"`) → `Users ("Id", "AssociationId")` (Restrict), så att den registrerande användaren hör till föreningen; `CK_Associations_Demo`: `NOT "IsDemo" OR "OrganizationNumber" IS NULL` |
+| `Apartments` | `Id uuid`, `AssociationId uuid`, `Number text` | `PK_Apartments`; FK → `Associations` (Restrict); unikt `IX_Apartments_AssociationId_Number`; alternativnyckel `AK_Apartments_Id_AssociationId` på `("Id", "AssociationId")` |
+| `Users` | `Id uuid`, `AssociationId uuid`, `ApartmentId uuid`, `DisplayName text`, `Role text`, `GuestFrom date NULL`, `GuestTo date NULL`, `InvitedByUserId uuid NULL` | `CK_Users_Guest`: `("Role" = 'Guest') = ("GuestFrom" IS NOT NULL AND "GuestTo" IS NOT NULL AND "InvitedByUserId" IS NOT NULL)` och `("GuestFrom" IS NULL OR "GuestFrom" <= "GuestTo")`; sammansatt FK `FK_Users_Users_InvitedByUserId_AssociationId` (`"InvitedByUserId", "AssociationId"`) → `Users ("Id", "AssociationId")` (Restrict); `PK_Users`; FK `FK_Users_Associations_AssociationId` → `Associations` (Restrict); sammansatt FK `FK_Users_Apartments_ApartmentId_AssociationId` (`"ApartmentId", "AssociationId"`) → `Apartments ("Id", "AssociationId")` (Restrict); alternativnyckel `AK_Users_Id_AssociationId`; `CK_Users_Role`: `"Role" IN ('Resident', 'Board', 'Guest')`; 3.1 lägger till personnumret (15.4) |
+| `Resources` | `Id uuid`, `AssociationId uuid`, `Type text`, `Name text`, `Description text`, `Capacity integer`, `OpeningHours text` | `PK_Resources`; FK → `Associations` (Restrict); alternativnyckel `AK_Resources_Id_AssociationId`; `CK_Resources_Type`: `"Type" IN ('Laundry', 'Sauna', 'PartyRoom')`; `CK_Resources_Capacity`: `"Capacity" >= 1` |
 | `Subscriptions` | `Id uuid`, `AssociationId uuid`, `Status text`, `PlanCode varchar(50) NULL`, `StartedAtUtc timestamptz`, `TrialEndsAtUtc timestamptz NULL`, `CurrentPeriodEndsAtUtc timestamptz NULL`, `CancelledAtUtc timestamptz NULL` | `PK_Subscriptions`; FK → `Associations` (Restrict); unikt `IX_Subscriptions_AssociationId`; `CK_Subscriptions_Status`: `"Status" IN ('Trial', 'Active', 'PastDue', 'Cancelled', 'Expired')` |
 | `Invitations` | `Id uuid`, `AssociationId uuid`, `ApartmentId uuid`, `Role text`, `CodeHash bytea`, `CreatedByUserId uuid`, `CreatedAtUtc timestamptz`, `ExpiresAtUtc timestamptz`, `UsedAtUtc timestamptz NULL`, `UsedByUserId uuid NULL`, `RevokedAtUtc timestamptz NULL` | `PK_Invitations`; FK → `Associations` (Restrict); sammansatta FK (`"ApartmentId", "AssociationId"`), (`"CreatedByUserId", "AssociationId"`) och (`"UsedByUserId", "AssociationId"`) → `Apartments`/`Users` `("Id", "AssociationId")` (Restrict); unikt `IX_Invitations_CodeHash`; `CK_Invitations_Role`: `"Role" IN ('Resident', 'Board', 'Guest')`; `CK_Invitations_CodeHash`: `octet_length("CodeHash") = 32`; kolumnerna `GuestFrom date NULL` och `GuestTo date NULL` med `CK_Invitations_Guest`: `("Role" = 'Guest') = ("GuestFrom" IS NOT NULL AND "GuestTo" IS NOT NULL)` och `("GuestFrom" IS NULL OR "GuestFrom" <= "GuestTo")` |
-| `ResourceImages` | `Id uuid`, `ResourceId uuid`, `Url varchar(2048)`, `AltText varchar(300)`, `Width integer`, `Height integer`, `ContentType varchar(100)`, `Position integer` | `PK_ResourceImages`; FK → `Resources` (Cascade); unikt `IX_ResourceImages_ResourceId_Position`; `CK_ResourceImages_Size`: `"Width" >= 1 AND "Height" >= 1` |
-| `ResourceRules` | `Id uuid`, `ResourceId uuid`, `RuleType varchar(50)`, `Parameters jsonb`, `Position integer` | `PK_ResourceRules`; FK → `Resources` (Cascade); unikt `IX_ResourceRules_ResourceId_Position`; `CK_ResourceRules_Parameters`: `jsonb_typeof("Parameters") = 'object'` |
+| `ResourceImages` | `Id uuid`, `ResourceId uuid`, `Url text`, `AltText text`, `Width integer`, `Height integer`, `ContentType varchar(100)`, `Position integer` | `PK_ResourceImages`; FK → `Resources` (Cascade); unikt `IX_ResourceImages_ResourceId_Position`; `CK_ResourceImages_Size`: `"Width" >= 1 AND "Height" >= 1` |
+| `ResourceRules` | `Id uuid`, `ResourceId uuid`, `RuleType text`, `Parameters jsonb`, `Position integer` | `PK_ResourceRules`; FK → `Resources` (Cascade); unikt `IX_ResourceRules_ResourceId_Position`; `CK_ResourceRules_Parameters`: `jsonb_typeof("Parameters") = 'object'` |
 | `Bookings` | `Id uuid`, `AssociationId uuid`, `ResourceId uuid`, `ApartmentId uuid`, `CreatedByUserId uuid`, `StartUtc timestamptz`, `EndUtc timestamptz`, `Status text`, `CreatedAtUtc timestamptz`, `CancelledAtUtc timestamptz NULL` | `PK_Bookings`; FK → `Associations` (Restrict); sammansatta FK `FK_Bookings_Resources_ResourceId_AssociationId`, `FK_Bookings_Apartments_ApartmentId_AssociationId` och `FK_Bookings_Users_CreatedByUserId_AssociationId`, var och en (`"<kolumn>", "AssociationId"`) → målets `("Id", "AssociationId")` (alla Restrict); index `IX_Bookings_AssociationId_ApartmentId_StartUtc` i stället för `IX_Bookings_ApartmentId_StartUtc`; `CK_Bookings_Status`: `"Status" IN ('Pending', 'Confirmed', 'Completed', 'Cancelled', 'Rejected')`; `CK_Bookings_Period`: `"EndUtc" > "StartUtc"`; **unikt delindex `IX_Bookings_ResourceId_StartUtc_Active`** på `("ResourceId", "StartUtc")` med filtret `"Status" IN ('Pending', 'Confirmed', 'Completed')`; **uteslutningsvillkoret `EX_Bookings_ResourceId_Period_Active`** (nedan) |
 
-Alla kolumner som inte är märkta `NULL` är `NOT NULL`. `IsDemo` har inget
+Alla kolumner som inte är märkta `NULL` är `NOT NULL`.
+
+**Textkolumner med längdgräns (D160).** Kolumnerna i listan är `text`
+med villkoret `CK_<Tabell>_<Kolumn>_Length`:
+`char_length("<Kolumn>") <= <10 × n>`, där `n` är domänens gräns (14.2):
+`Associations.Name` (2000), `Apartments.Number` (200),
+`Users.DisplayName` (1000), `Resources.Name` (1000),
+`Resources.Description` (20000), `Resources.OpeningHours` (2000),
+`ResourceImages.Url` (20480), `ResourceImages.AltText` (3000) och
+`ResourceRules.RuleType` (500). `char_length` räknar kodpunkter, som
+aldrig är fler än domänens UTF-16-enheter, så en text som domänen godtar
+avvisas aldrig av databasen; villkoret stoppar bara skrivningar förbi
+domänen. Övriga textkolumner har fasta värden (`Role`, `Type`, `Status`,
+`ContentType varchar(100)`, `OrganizationNumber varchar(11)`, `PlanCode
+varchar(50)`). `IsDemo` har inget
 standardvärde i databasen; varje rad sätter det. `GrannboDbContext` har också
 `DbSet`-egenskaperna `Subscriptions` och `Invitations` (D139).
 
@@ -11860,8 +11928,10 @@ använder anslutningssträngen
 (verktygen ansluter inte vid `migrations add` och `has-pending-model-changes`).
 Den första migrationen är `InitialCreate` i
 `src/Grannbo.Infrastructure/Persistence/Migrations/`, skapad med K33 och
-därefter utökad för hand bara med de två `Sql`-anropen ovan. Inloggningen
-lägger till migrationen `AddAuthentication` (3.1, 15.4). K34 ska ge
+därefter utökad för hand bara med de två `Sql`-anropen ovan. Senare
+migrationer, alla med K41: `AddPersonalNumber` (3.1, 15.4),
+`AddBankIdLoginsAndRefreshTokens` (3.4, 15.4) och
+`AddInvitationToBankIdLogins` (2.14, 14.14). K34 ska ge
 EXIT=0 efter varje ändring av modellen.
 
 **Hur migrationen körs.** `DatabaseInitializer : IHostedService` (registrerad
@@ -11910,7 +11980,8 @@ namespace Grannbo.Domain.Time;
 public static class StockholmTime
 {
     public const string ZoneId = "Europe/Stockholm";
-    public static TimeZoneInfo Zone { get; }                         // FindSystemTimeZoneById(ZoneId)
+    public static TimeZoneInfo Zone { get; }                         // = Lazy<TimeZoneInfo>(() => FindZone(ZoneId)).Value; slås upp vid första läsningen (D161)
+    internal static TimeZoneInfo FindZone(string id);                // FindSystemTimeZoneById(id); InternalsVisibleTo Grannbo.UnitTests
     public static DateTime ToLocal(DateTimeOffset utc);              // Kind = Unspecified
     public static DateOnly LocalDate(DateTimeOffset utc);
     public static DateTimeOffset ToStockholmOffset(DateTimeOffset utc); // samma ögonblick, lokal offset (+01:00/+02:00)
@@ -11931,7 +12002,7 @@ public static class SwedishDates
 
 | Modul, villkor | Undantag och meddelande (hela) |
 |---|---|
-| `StockholmTime.Zone`: zonen finns inte | `InvalidOperationException("Tidszonen Europe/Stockholm finns inte på den här datorn.", inner)` |
+| `StockholmTime.FindZone(id)`: `TimeZoneNotFoundException` eller `InvalidTimeZoneException` | `InvalidOperationException("Tidszonen <id> finns inte på den här datorn.", inner)`; `Zone` ger samma undantag (via `Lazy`, inte `TypeInitializationException`, eftersom klassen saknar statisk initierare med uppslag) |
 | `StockholmTime`: en `DateTimeOffset`-parameter har `Offset != 0` | `ArgumentException("Tiden måste anges i UTC.")` |
 | `SwedishDates.WeekdayName`: `!Enum.IsDefined(day)` | `ArgumentOutOfRangeException` med meddelandet `Okänd veckodag.` |
 | `SwedishDates.MonthName`: `month` utanför 1–12 | `ArgumentOutOfRangeException` med meddelandet `Månaden måste vara mellan 1 och 12.` |
@@ -11952,8 +12023,31 @@ Testfall, alla som literaler i testfilen; `MonthName` och `WeekdayName` i
   2027-01-04 → 1. `StartOfIsoWeek(2027-01-03)` = 2026-12-28.
 - `MonthName` med 0, 1, 12 och 13; `WeekdayName` med `(DayOfWeek)7`.
 - Testet för `Zone` kräver offset +01:00 för 2026-01-15 och +02:00 för
-  2026-07-15, och `TestClock` (14.10) har `LocalTimeZone = TimeZoneInfo.Utc`,
-  så att kod som läser lokal tid ger fel värde även på en svensk dator.
+  2026-07-15; `FindZone("Grannbo/Finns-Inte")` ger hela texten
+  `Tidszonen Grannbo/Finns-Inte finns inte på den här datorn.` och ett
+  inre `TimeZoneNotFoundException`.
+- `LocalDate` vid lokal midnatt: `2026-03-28T22:59:59Z` → 2026-03-28,
+  `2026-03-28T23:00:00Z` → 2026-03-29 (vintertid, +01:00);
+  `2026-07-14T21:59:59Z` → 2026-07-14, `2026-07-14T22:00:00Z` → 2026-07-15
+  (sommartid, +02:00).
+- `ToLocal`: `2026-12-07T06:00:00Z` → `2026-12-07 07:00:00` med
+  `Kind = Unspecified`; `2026-06-08T05:00:00Z` → `2026-06-08 07:00:00`;
+  `2026-10-25T00:30:00Z` och `2026-10-25T01:30:00Z` → båda
+  `2026-10-25 02:30:00` (den tvetydiga timmen).
+- `ToStockholmOffset`, `LocalDate`, `ToLocal`: en tid med offset +01:00 ger
+  `Tiden måste anges i UTC.`.
+
+**Skyddet mot datorns tidszon (D161, 2.1).** På en dator i Sverige ger
+`utc.ToLocalTime()` och `TimeZoneInfo.Local` samma svar som
+`StockholmTime`, så testerna ovan fäller inte en implementation som läser
+datorns zon (granskarens körning, LARDOMAR P9, 2.1). `TestClock` med
+`LocalTimeZone = Utc` hjälper bara mot kod som läser `TimeProvider`. Därför
+gäller en textspärr redan i 2.1, K49 (14.12): ingen fil i
+`api/src/Grannbo.Domain` använder `ToLocalTime(`, `TimeZoneInfo.Local`,
+`DateTime.Now`, `DateTime.UtcNow`, `DateTimeOffset.Now`,
+`DateTimeOffset.UtcNow`, `ToUniversalTime(` eller `TimeZoneInfo.Convert…`,
+utom `TimeZoneInfo.Convert…` i `Time/StockholmTime.cs`, som alltid får
+`Zone` som argument.
 
 ### 14.5 Regelmotorn (2.3)
 
@@ -12739,7 +12833,13 @@ variabler i `.env.example` (3.3).
   `GetUtcNow()` ger värdet, `LocalTimeZone` = `TimeZoneInfo.Utc`,
   `void Set(DateTimeOffset utcNow)` och `int Reads` (antal anrop till
   `GetUtcNow`). Konstruktorn och `Set` kastar `ArgumentException("Tiden måste anges i UTC.")`
-  vid offset ≠ 0. Inget test läser den riktiga klockan.
+  vid offset ≠ 0. Inget test läser den riktiga klockan. Testfallen i
+  `TestClockTests` (2.1): `new TestClock(2026-12-01T11:00:00Z).GetUtcNow()`
+  ger samma värde; `Reads` är 0 före första anropet, 1 efter ett och 2
+  efter två; `Set(2026-12-02T00:00:00Z)` ändrar värdet och nollställer
+  inte `Reads`; `LocalTimeZone` är `TimeZoneInfo.Utc`; konstruktorn och
+  `Set` med `2026-12-01T12:00:00+01:00` kastar med hela texten, och efter
+  ett kastande `Set` är det gamla värdet kvar.
 - **`PostgresFixture : IAsyncLifetime`** (2.2), en per testsamling
   `[Collection("Postgres")]` (`PostgresCollection : ICollectionFixture<PostgresFixture>`),
   så att test utan databas (hälsa, ProblemDetails, projektreferenser) inte
@@ -12985,6 +13085,27 @@ sökvägarna som `Seed` anropar och som i sin tur använder regelmotorn, och
 reflektion. I 2.7 finns regelmotorn inte än (2.3 kommer senare, A23), så
 bygget (K4) fångar i praktiken varje användning.
 
+K49 (2.1, Domain läser inte datorns tidszon eller klocka, D161), två
+sökningar som båda ska ge EXIT=1 och inga rader:
+
+```bash
+grep -rnE 'ToLocalTime\(|ToUniversalTime\(|TimeZoneInfo\.Local|DateTime(Offset)?\.(Now|UtcNow)' api/src/Grannbo.Domain
+grep -rn --exclude=StockholmTime.cs 'TimeZoneInfo\.Convert' api/src/Grannbo.Domain
+```
+
+Förprov (loggen `k49-prov`), med sökvägen bytt mot
+`.scratch/2.1/k49-prov/`: filen `Traff.cs` har en förbjuden form per rad,
+`var a = utc.ToLocalTime();`, `var b = TimeZoneInfo.Local;`,
+`var c = DateTime.Now;`, `var d = DateTimeOffset.UtcNow;` och
+`var e = TimeZoneInfo.ConvertTimeFromUtc(x, z);`; filen `Ren.cs` har
+`var a = StockholmTime.ToLocal(utc);`. Väntat (okört; byggaren klistrar in
+utdatan och lämnar tillbaka vid avvikelse): den första sökningen ger 4
+rader från `Traff.cs` och EXIT=0, den andra 1 rad från `Traff.cs` och
+EXIT=0; mot bara `Ren.cs` ger båda 0 rader och EXIT=1. Det spärren inte
+fångar: reflektion, och `using static System.DateTime;` följt av `Now`
+(den formen förbjuds inte, men K46 i 2.3 och granskningen läser
+`using static`).
+
 K39 och K40 körs efter K15 (seed-data och demo-inloggning på; 3.6 finns
 då, A23). `\|` i tabellen är `|` i kommandot. Ger K40 fel
 tidszon, eller startar API:t inte för att zonen saknas, lämnas det
@@ -13036,6 +13157,23 @@ avsnitt 11). `<U>` är uppgiftens nummer. Allt körs i Git Bash från roten.
   (`X.cs` → `XTests.cs`) bland de fallerade. Mutationer av regel 6 i
   2.10 körs tio gånger var och ska falla varje gång (LARDOMAR: "En
   mutation som bara fälls ibland är inget skydd").
+- **Budget i 2.1 (D162).** Granskaren räknade minst 104 poster ur
+  specens egna villkor före rättningen 2026-12-01 (regel 1: 28, regel 2:
+  20, regel 4: 56), och rättningen (D160, D161, raderna för `null`, spill
+  och `//`) lägger till ungefär 30 (regel 1 och 2 för längden i nio fält,
+  fyra nya texter, och regel 3 för talen i Domain). Uppskattat: högst
+  cirka 150 poster. 2.1 rör bara Domain och `TestClock`, så varje post
+  körs mot `Grannbo.UnitTests` med `timeout 150` (inte 300).
+  Budget: m × 150 s < 28 800 s, alltså m ≤ 191; specen sätter taket
+  m ≤ 180 (27 000 s) för marginal. Före loggen mäts en post på oförändrad
+  kod (loggen `mut-matt`: en kopia, en mutation, `dotnet test
+  tests/Grannbo.UnitTests -c Release`), och den ska ta högst 75 s (halva
+  postgränsen); annars lämnas det tillbaka till arkitekten med mätningen.
+  Ger detektorn m > 180 delas listan i två loggar, `mutationer-1` (filerna
+  under `Associations/`, `Apartments/`, `Users/` och `Resources/`) och
+  `mutationer-2` (övriga), var och en med m ≤ 180 och `timeout 28800`.
+  Raden `MUTATIONER: <m> (regel 1: <a>, regel 2: <b>, regel 3: <c>,
+  regel 4: <d>, regel 5: <e>) × 150 s = <summa> s` står först i loggen.
 - **Budget i 2.10 (D152).** Regel 6 i 2.10 ger fem poster (delindexet,
   uteslutningsvillkoret, `FOR UPDATE`, fångsten av 23505, fångsten av
   23P01), som körs i en egen logg `mutationer-samtidighet` med
@@ -13083,8 +13221,11 @@ Körordning (A23, `docs/plan.md`): 2.1, 2.2, 2.7, 3.1, 3.2, 3.3, 3.4, 3.5,
 senare). Kontrollen från LARDOMAR (P9, 2.0): varje fil har exakt en
 skapande uppgift, och ingen uppgift använder en fil före den som skapar
 den. Sökvägar under `api/src/Grannbo.<Projekt>/` förkortas med projektets
-namn. "Används först i" är den första uppgift i körordningen som behöver
-filen och som inte skapar den.
+namn. "Används först i" fylls i genom att gå igenom körordningen från
+vänster, efter den skapande uppgiften, och stanna vid första uppgift vars
+avsnitt läser filen eller lägger till något i den (LARDOMAR P9, 2.1). Den
+skapande uppgiften räknas inte, eftersom den alltid använder sin egen fil
+(samma regel ger 2.7 för `TestClock.cs`).
 
 | Fil eller grupp | Skapas i | Ändras i | Används först i |
 |---|---|---|---|
@@ -13127,7 +13268,7 @@ filen och som inte skapar den.
 | `api/tests/Shared/TestClock.cs` | 2.1 | - | 2.7 (länkas in i `Grannbo.Api.Tests`) |
 | `api/tests/Grannbo.Api.Tests/Grannbo.Api.Tests.csproj` | 1.3 | 2.2 (`Testcontainers.PostgreSql`), 2.7 (länken till `TestClock.cs`), 3.5 (länken till `TestTokens.cs`) | - |
 | `api/tests/Shared/TestTokens.cs` | 3.5 | - | 2.8 |
-| `api/tests/Grannbo.UnitTests/Grannbo.UnitTests.csproj` (med länken till `TestClock.cs`) | 2.1 | - (varje uppgift lägger till testfiler i projektet) | 2.3 |
+| `api/tests/Grannbo.UnitTests/Grannbo.UnitTests.csproj` (med länken till `TestClock.cs`) | 2.1 | - (projektfilen ändras inte; varje uppgift som skapar en källfil i Domain eller Application lägger till testfiler i projektet, först 3.1 med `PersonalNumberTests`) | 3.1 |
 | `Grannbo.Api.Tests/GrannboApiFactory.cs` | 1.3 | 2.2, 2.7, 3.1, 3.2, 3.4 | - |
 | `Grannbo.Api.Tests/Database/PostgresFixture`, `PostgresCollection`, `TestDatabase`, `TestData`, `TestTimeouts` | 2.2 | `TestData` 2.7, 3.4, 2.8, 2.9, 2.14 | 2.7 |
 | `Grannbo.Api.Tests/Seed/DemoDataSeederTests` | 2.7 | - | - |
@@ -13142,6 +13283,7 @@ filen och som inte skapar den.
 | `api/.editorconfig` | 1.3 | 2.2 | - |
 | `api/Directory.Packages.props` | 1.3 | 2.2, 3.4, 3.5, 2.8 | - |
 | `api/Grannbo.slnx` | 1.3 | 2.1 | - |
+| `api/src/Grannbo.Domain/Grannbo.Domain.csproj` | 1.3 | 2.1 (`InternalsVisibleTo Grannbo.UnitTests`, D161) | - |
 | `.github/workflows/ci.yml` | 1.6 | 2.11 | - |
 | `web/src/lib/api.ts`, `web/src/features/auth/*` | 3.7 | - | - |
 | `web/src/App.tsx`, `LoginButton.tsx`, `web/vite.config.ts`, `web/package.json` (`qrcode`) | 1.5, 1.12, 1.5, 1.5 | 3.7 | - |
@@ -17396,3 +17538,34 @@ filen. Varje kommando i filen ska ha körts (K-id i avsnitt 12).
   kommer först i 3.5.
   - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.0) om filer utan
     exakt en skapande uppgift: "skriv en tabell `fil | skapas i | ändras i`".)
+- D160: Längd mäts lika i domänen och databasen: domänen fäller en text när
+  antalet textelement är större än `n` eller antalet UTF-16-enheter större
+  än `10 × n`, och databasen lagrar texten som `text` med
+  `CHECK (char_length(...) <= 10 × n)`. En text som domänen godtar avvisas
+  därför aldrig av databasen. Testen använder `é`, Sveriges flagga
+  och en familjeemoji.
+  - **Skäl:** `varchar(n)` räknar kodpunkter och avvisade 200 synliga
+    tecken som domänen godtog (granskarens körning); gränsen på
+    UTF-16-enheter stoppar också orimligt lång indata billigt.
+  - **Bortvalt:** att räkna kodpunkter i domänen (en flagga skulle räknas
+    som två tecken för användaren); `text` utan villkor (skrivningar förbi
+    domänen vore obegränsade).
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.1) om längd i
+    textelement och tecken, och de generella reglerna "Textlängd mäts i
+    tecken som användaren ser" och "Kontrollera gränser igen på den form
+    som lagras".)
+- D161: `StockholmTime.Zone` slås upp lat (`Lazy`) via den interna
+  `FindZone(id)`, som testerna når med `InternalsVisibleTo`, så att felraden
+  går att pröva och inget blir `TypeInitializationException`. Mot datorns
+  tidszon skyddar en textspärr i 2.1 (K49), eftersom beteendetest inte
+  fäller en implementation som läser datorns zon på en svensk dator.
+  - **Bortvalt:** att undanta felraden från täcknings- och mutationskravet
+    (raden kan prövas); att vänta till K46 i 2.3 (för sent, och K46
+    träffar inte `ToLocalTime`).
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.1) om testerna för
+    `StockholmTime` och om grenen "tidszonen finns inte".)
+- D162: Mutationerna i 2.1 körs mot `Grannbo.UnitTests` med `timeout 150`
+  per post och taket m ≤ 180 (27 000 s < 28 800 s), efter en mätning
+  `mut-matt` på högst 75 s; fler poster delas i två loggar.
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.1) om
+    mutationsbudgeten för 2.1.)
