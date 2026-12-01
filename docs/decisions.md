@@ -260,6 +260,7 @@ byggd kod, git-historik eller något som redan är publicerat.
   git-historiken och kan tas tillbaka.
 
 ### A19 – Ingen prisplan
+- **Ersatt av A25 (2026-12-01).**
 - **Datum:** 2026-11-29
 - **Beslut (användarens beslut):** "ta bort prisplan."
   - Sektionen Prisplan på startsidan (1.17) tas bort, med innehållet från
@@ -319,6 +320,8 @@ byggd kod, git-historik eller något som redan är publicerat.
 - **Datum:** 2026-12-01
 - **Beslut (användarens beslut):** "Vi ska göra grannbo till en saas
   tjänst." Användaren valde:
+  - Ändrat av A24–A26 samma dag: självregistrering och prisplan med
+    provperiod ingår.
   - **Flera föreningar (multi-tenant):** Grannbo hanterar många föreningar
     i samma system. Varje förening har egna lägenheter, lokaler, regler och
     styrelse. Självregistrering av föreningar och betalning/prisplan valdes
@@ -362,6 +365,54 @@ byggd kod, git-historik eller något som redan är publicerat.
   boende logga in med test-BankID. Tills användaren tecknar avtal är
   inloggningen med BankID bara för test och demo; skarp drift kräver bara
   certifikat och adress i konfigurationen (`docs/bankid.md`).
+- **Svårt att ändra i efterhand:** Nej.
+
+### A24 – Upplägget efter boka.se, för bostadsrättsföreningar
+- **Datum:** 2026-12-01
+- **Beslut (användarens beslut):** "bygg den som https://boka.se/", "samma
+  upplägg", "design oså". Koordinatorn sammanfattade boka.se:s publika
+  upplägg (allmän bokningsplattform för alla branscher, intern och publik
+  bokning, betalning vid bokning, abonnemang per kalender med provperiod,
+  egen bokningssida per kund). Användaren valde av det:
+  - **Bara bostadsrättsföreningar.** Grannbo blir ingen allmän plattform
+    för alla branscher.
+  - **Prisplan med provperiod** (A25).
+  - **Föreningar registrerar sig själva** (A26).
+  - Valdes inte: egen profil (logotyp och färger) per förening, publik
+    bokning, betalning vid bokning, marknadsplats.
+- **Inget kopieras:** boka.se:s utseende, texter, bilder, namn och grafiska
+  profil används inte. Se A27.
+- **Svårt att ändra i efterhand:** Nej.
+
+### A25 – Prisplan med gratis provperiod
+- **Datum:** 2026-12-01
+- **Beslut (användarens beslut):** Föreningar betalar ett abonnemang, med en
+  gratis provperiod och utan bindningstid. Ersätter A19. Prisplanen kommer
+  tillbaka på landningssidan som en riktig prisplan, inte som ett exempel
+  (A10 och F6 gäller inte). Svaret på `kostnad` (F13) skrivs om.
+- **Öppet:** priser, nivåer och provperiodens längd (F20), och hur
+  föreningarna betalar (F19).
+- **Svårt att ändra i efterhand:** Nej för texterna; betalningen avgörs i
+  F19.
+
+### A26 – Föreningar registrerar sig själva
+- **Datum:** 2026-12-01
+- **Beslut (användarens beslut):** En styrelse kan själv skapa sin förening,
+  lägga in lägenheter, lokaler och regler och bjuda in de boende. Ändrar
+  A22, där självregistrering inte ingick.
+- **Öppet:** hur den som registrerar en förening visar att hen får företräda
+  den, och hur boende bjuds in utan e-post (F11 (b) säger att inga
+  meddelanden skickas ut), se F21.
+- **Svårt att ändra i efterhand:** Delvis: rollerna och flödet ska in i
+  domänmodellen innan databasen byggs (2.1, 2.2).
+
+### A27 – Designen: egen profil, samma principer
+- **Datum:** 2026-12-01
+- **Beslut (användarens beslut):** Grannbo behåller sin egen logotyp, sina
+  färger och typsnitt (A1, A2, A11, A15). Appen och sidorna får samma
+  principer som en modern bokningstjänst: ljus och luftig layout, kalendern
+  i centrum och få steg till en bokning. Inget utseende, ingen text och
+  ingen bild tas från boka.se eller någon annan tjänst.
 - **Svårt att ändra i efterhand:** Nej.
 
 ## Frågor
@@ -640,3 +691,25 @@ byggd kod, git-historik eller något som redan är publicerat.
 - **Standard tills frågan är besvarad:** domänmodellen har specens fem
   statusar.
 - **Blockerar:** inget i Fas 2.
+
+### F19 – Hur betalar föreningarna abonnemanget
+- **Datum:** 2026-12-01
+- **Fråga till användaren:** (a) Faktura som du skickar själv utanför
+  Grannbo; (b) kortbetalning i Grannbo via en betaltjänst (t.ex. Stripe),
+  som kräver ett avtal och ett företag; (c) bestäms senare, och
+  provperioden byggs först.
+- **Blockerar:** paketen för abonnemang och betalning.
+
+### F20 – Priser, nivåer och provperiod
+- **Datum:** 2026-12-01
+- **Fråga till användaren:** Vilka prisnivåer, vilka priser och hur lång
+  provperiod? Ska ideella föreningar ha rabatt?
+- **Blockerar:** prisplanen på landningssidan och abonnemangen.
+
+### F21 – Registrering av förening och inbjudan av boende
+- **Datum:** 2026-12-01
+- **Fråga till användaren:** Hur visar den som registrerar en förening att
+  hen får företräda den (till exempel organisationsnummer och BankID), och
+  hur bjuds de boende in när inga e-postmeddelanden skickas (F11 (b)): en
+  kod eller länk som styrelsen delar ut, eller e-post bara för inbjudan?
+- **Blockerar:** paketet för självregistrering.
