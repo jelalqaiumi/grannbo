@@ -11051,8 +11051,8 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.22 | Avsnitt 9.1, K12, K19. | `playwright.config.ts`, `e2e/responsive.spec.ts` | Playwright (1.8), alla sidor (1.5b-1.19) |
 | 1.23 | Avsnitt 9.2, K13, K19. | `scripts/lighthouse.mjs`, paketet `lighthouse` | produktionsbygget (1.5) |
 | 1.24 | Bara kommandon med status "körd, exit 0" i avsnitt 12 får stå i README. | - | `README.md` (stommen från 1.1, skrivs om med Fas 1-innehåll) |
-| 2.1 | Avsnitt 14.1, 14.2, `StockholmTime` i 14.4, `TestClock` i 14.10, K49 och "Budget i 2.1" i 14.12 (D121, D122, D133, D134, D139, D140, D146, D150, D160, D161, D162). Körs först i Fas 2 (A23). Mutationer: minst 104 poster före rättningen (regel 1: 28, regel 2: 20, regel 4: 56), uppskattat högst cirka 150 efter, × 150 s, tak m ≤ 180 = 27 000 s < 28 800 s; annars två loggar (14.12, "Budget i 2.1"). Klar när: (1) Domain-filerna för 2.1 i 14.1 (också `Subscriptions/`, `Invitations/` och `Time/StockholmTime.cs`) finns med signaturerna i 14.2 och 14.4 ordagrant, Domain har fortfarande ingen `PackageReference` och ingen `FrameworkReference`, och `Grannbo.Domain.csproj` har bara tillägget `<InternalsVisibleTo Include="Grannbo.UnitTests" />` (D161); (2) `Grannbo.UnitTests` finns i `Grannbo.slnx`, raden står i projekttabellen i 5.2, `tests/Shared/TestClock.cs` är inlänkad, och varje källfil har en egen testfil; (3) varje rad i feltabellen i 14.2 har ett test som asserterar hela meddelandet, med testen under feltabellen: längdgränserna med ASCII, `é`, Sveriges flagga och familjeemojin (D160), `StartTrial` vid spill, `AddImage` med `//`, `Booking.StatusAt`, `Subscription.StatusAt` och `Invitation.EnsureUsable` med gränsen − 1 tick, gränsen och + 1 tick, `User.IsGuestActiveOn` dagen före, första dagen, sista dagen och dagen efter, också vid lokal midnatt på vinter- och sommartid, `AssociationAccess.CanBook` med fallen i 14.2 (inga fall för `Active`, `UsedAtUtc` eller `RevokedAtUtc`, D150), och varje enum mot en literal lista; (4) testfallen för `StockholmTime` i 14.4 (också `LocalDate`, `ToLocal` och `FindZone`) och för `TestClock` i 14.10 finns; (5) K49 ger EXIT=1 utan rader för båda sökningarna, och förprovet `k49-prov` gav utfallen i 14.12 (inklistrade); (6) `mut-matt` gav högst 75 s, och loggen `mutationer` (eller `mutationer-1` och `mutationer-2`) börjar med raden `MUTATIONER: …` enligt 14.12; (7) "Beviset för Fas 2" (14.12) är uppfyllt: K3–K6 och K38 med EXIT=0, `otackt` med `FILER N AV N` och `OTÄCKTA 0`, `otackt-prov` med EXIT=1, `mutationer` med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, `kod-oforandrad` och `d-id`; (8) `ProjectReferenceTests` är grön; (9) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.1 (14.1), `tests/Grannbo.UnitTests/` med testfilerna, `tests/Shared/TestClock.cs` | `Grannbo.slnx` (1.3; ändras: `tests/Grannbo.UnitTests`), `Grannbo.Domain.csproj` (1.3; ändras: `InternalsVisibleTo`), testpaketen i `Directory.Packages.props` (1.3; ändras inte, `Grannbo.UnitTests` använder de befintliga xUnit-paketen), `ProjectReferenceTests` (1.3) |
-| 2.2 | Avsnitt 14.3, 14.9, 14.10 (fixturen, `TestTimeouts`, `TestData` med två föreningar, `GrannboApiFactory`), 5.2 (`.editorconfig` och tjänst 4 i 14.8), K32–K37 (D121, D124, D125, D128, D129, D133, D139, D146). Föreningsgränsen i databasen (de sammansatta främmande nycklarna och alternativnycklarna i 14.3) och tabellerna `Subscriptions` och `Invitations` ingår i `InitialCreate`. Klar när: (1) K14 med blocket i 14.9 ger EXIT=0 före allt annat; (2) K32, K33 och K34 ger EXIT=0, och `InitialCreate` innehåller utöver det genererade bara de två `Sql`-anropen i 14.3; (3) K35, K15, K16 (fem gånger enligt "Beviset för K16" i 5.1), K36 och K17 ger det förväntade i 5.1 och 14.12, alltså migrerar API:t en tom databas från Compose; (4) `MigrationTests` kräver varje tabell, kolumn, index och villkor i 14.3 med exakt namn (läst ur `information_schema` och `pg_indexes`/`pg_constraint`); (5) `BookingConstraintTests` visar att samma resurs och starttid ger `23505` med `IX_Bookings_ResourceId_StartUtc_Active`, att en överlappning med annan start ger `23P01` med `EX_Bookings_ResourceId_Period_Active`, att en `Cancelled` och en `Rejected` bokning inte spärrar, och att `CK_Bookings_Period` och `CK_Bookings_Status` stoppar fel värden; (6) `StartupTests` visar att saknad anslutningssträng och en databas som inte nås (port 1, `Timeout=3`) ger `DatabaseStartupException` med hela texten i 14.3 inom `TestTimeouts.Request`; (7) `PostgresFixtureTests` prövar varje rad i fixturens feltabell som går att framkalla, och K37 ger `Docker nås inte`, EXIT ≠ 0 och ≠ 124 och `SEKUNDER` ≤ 60; (8) Fas 1-testerna är oförändrat gröna med `GrannboApiFactory()` utan argument; (9) `BookingConstraintTests` visar också, för varje sammansatt främmande nyckel i 14.3, att en rad som blandar förening A och B ger `23503`, och att `CK_Associations_Demo`, `IX_Associations_OrganizationNumber`, `IX_Subscriptions_AssociationId`, `CK_Invitations_CodeHash`, `IX_Invitations_CodeHash`, `CK_Users_Guest` och `CK_Invitations_Guest` stoppar fel värden; (10) "Beviset för Fas 2" (14.12) är uppfyllt; (11) utfallen står i avsnitt 12, en rad per K-id. Commit gjord. | `api/.config/dotnet-tools.json`, Infrastructure-filerna för 2.2 (14.1) med `Migrations/`, `PostgresFixture.cs`, `PostgresCollection.cs`, `TestDatabase.cs`, `TestData.cs`, `TestTimeouts.cs` och testfilerna för 2.2 | domänmodellen (2.1); ändras: `Program.cs`, `appsettings.json`, `GrannboApiFactory.cs`, `Grannbo.Api.Tests.csproj`, `.editorconfig` och `Directory.Packages.props` (alla 1.3), `docker-compose.yml` (1.4); Docker (A12) |
+| 2.1 | Avsnitt 14.1, 14.2, `StockholmTime` i 14.4, `TestClock` i 14.10, K49 och "Budget i 2.1" i 14.12 (D121, D122, D133, D134, D139, D140, D146, D150, D160, D161, D162). Körs först i Fas 2 (A23). Mutationer: minst 104 poster före rättningen (regel 1: 28, regel 2: 20, regel 4: 56), uppskattat högst cirka 150 efter, × 150 s, tak m ≤ 180 = 27 000 s < 28 800 s; annars två loggar (14.12, "Budget i 2.1"). Klar när: (1) Domain-filerna för 2.1 i 14.1 (också `Subscriptions/`, `Invitations/` och `Time/StockholmTime.cs`) finns med signaturerna i 14.2 och 14.4 ordagrant, Domain har fortfarande ingen `PackageReference` och ingen `FrameworkReference`, och `Grannbo.Domain.csproj` har bara tillägget `<InternalsVisibleTo Include="Grannbo.UnitTests" />` (D161); (2) `Grannbo.UnitTests` finns i `Grannbo.slnx`, raden står i projekttabellen i 5.2, `tests/Shared/TestClock.cs` är inlänkad, och varje källfil har en egen testfil; (3) varje rad i feltabellen i 14.2 har ett test som asserterar hela meddelandet, med testen under feltabellen: längdgränserna med ASCII, e följt av U+0301, Sveriges flagga och familjeemojin (D160), `StartTrial` vid spill, `AddImage` med `//`, `Booking.StatusAt`, `Subscription.StatusAt` och `Invitation.EnsureUsable` med gränsen − 1 tick, gränsen och + 1 tick, `User.IsGuestActiveOn` dagen före, första dagen, sista dagen och dagen efter, också vid lokal midnatt på vinter- och sommartid, `AssociationAccess.CanBook` med fallen i 14.2 (inga fall för `Active`, `UsedAtUtc` eller `RevokedAtUtc`, D150), och varje enum mot en literal lista; (4) testfallen för `StockholmTime` i 14.4 (också `LocalDate`, `ToLocal` och `FindZone`) och för `TestClock` i 14.10 finns; (5) K49 ger EXIT=1 utan rader för båda sökningarna, och förprovet `k49-prov` gav utfallen i 14.12 (inklistrade); (6) `mut-matt` gav högst 75 s, och loggen `mutationer` (eller `mutationer-1` och `mutationer-2`) börjar med raden `MUTATIONER: …` enligt 14.12; (7) "Beviset för Fas 2" (14.12) är uppfyllt: K3–K6 och K38 med EXIT=0, `otackt` med `FILER N AV N` och `OTÄCKTA 0`, `otackt-prov` med EXIT=1, `mutationer` med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, `kod-oforandrad` och `d-id`; (8) `ProjectReferenceTests` är grön; (9) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.1 (14.1), `tests/Grannbo.UnitTests/` med testfilerna, `tests/Shared/TestClock.cs` | `Grannbo.slnx` (1.3; ändras: `tests/Grannbo.UnitTests`), `Grannbo.Domain.csproj` (1.3; ändras: `InternalsVisibleTo`), testpaketen i `Directory.Packages.props` (1.3; ändras inte, `Grannbo.UnitTests` använder de befintliga xUnit-paketen), `ProjectReferenceTests` (1.3) |
+| 2.2 | Avsnitt 14.3, 14.9, 14.10 (fixturen, `TestTimeouts`, `TestData` med två föreningar, `GrannboApiFactory`), 5.2 (`.editorconfig` och tjänst 4 i 14.8), K32–K37 och textkolumnerna med längdvillkor i 14.3 (D121, D124, D125, D128, D129, D133, D139, D146, D160). Föreningsgränsen i databasen (de sammansatta främmande nycklarna och alternativnycklarna i 14.3) och tabellerna `Subscriptions` och `Invitations` ingår i `InitialCreate`. Klar när: (1) K14 med blocket i 14.9 ger EXIT=0 före allt annat; (2) K32, K33 och K34 ger EXIT=0, och `InitialCreate` innehåller utöver det genererade bara de två `Sql`-anropen i 14.3; (3) K35, K15, K16 (fem gånger enligt "Beviset för K16" i 5.1), K36 och K17 ger det förväntade i 5.1 och 14.12, alltså migrerar API:t en tom databas från Compose; (4) `MigrationTests` kräver varje tabell, kolumn, index och villkor i 14.3 med exakt namn (läst ur `information_schema` och `pg_indexes`/`pg_constraint`); (5) `BookingConstraintTests` visar att samma resurs och starttid ger `23505` med `IX_Bookings_ResourceId_StartUtc_Active`, att en överlappning med annan start ger `23P01` med `EX_Bookings_ResourceId_Period_Active`, att en `Cancelled` och en `Rejected` bokning inte spärrar, och att `CK_Bookings_Period` och `CK_Bookings_Status` stoppar fel värden; (6) `StartupTests` visar att saknad anslutningssträng och en databas som inte nås (port 1, `Timeout=3`) ger `DatabaseStartupException` med hela texten i 14.3 inom `TestTimeouts.Request`; (7) `PostgresFixtureTests` prövar varje rad i fixturens feltabell som går att framkalla, och K37 ger `Docker nås inte`, EXIT ≠ 0 och ≠ 124 och `SEKUNDER` ≤ 60; (8) Fas 1-testerna är oförändrat gröna med `GrannboApiFactory()` utan argument; (9) `BookingConstraintTests` visar också, för varje sammansatt främmande nyckel i 14.3, att en rad som blandar förening A och B ger `23503`, och att `CK_Associations_Demo`, `IX_Associations_OrganizationNumber`, `IX_Subscriptions_AssociationId`, `CK_Invitations_CodeHash`, `IX_Invitations_CodeHash`, `CK_Users_Guest` och `CK_Invitations_Guest` stoppar fel värden; (10) "Beviset för Fas 2" (14.12) är uppfyllt; (11) utfallen står i avsnitt 12, en rad per K-id; (12) textkolumnerna i listan "Textkolumner med längdgräns" i 14.3 är `text` med `CK_<Tabell>_<Kolumn>_Length` (`MigrationTests` läser typ och villkor för varje kolumn); (13) `MigrationTests` sparar varje gränstext som domänen godtar enligt testen under feltabellen i 14.2 (n gånger e följt av U+0301, n gånger Sveriges flagga, 181 familjeemojier) i en kolumn per sort utan fel; (14) en text med `10 × n + 1` kodpunkter, skriven förbi domänen med SQL, ger `23514` med rätt `CK_…_Length` för varje kolumn i listan (D160). Commit gjord. | `api/.config/dotnet-tools.json`, Infrastructure-filerna för 2.2 (14.1) med `Migrations/`, `PostgresFixture.cs`, `PostgresCollection.cs`, `TestDatabase.cs`, `TestData.cs`, `TestTimeouts.cs` och testfilerna för 2.2 | domänmodellen (2.1); ändras: `Program.cs`, `appsettings.json`, `GrannboApiFactory.cs`, `Grannbo.Api.Tests.csproj`, `.editorconfig` och `Directory.Packages.props` (alla 1.3), `docker-compose.yml` (1.4); Docker (A12) |
 | 2.3 | `SwedishDates` i 14.4 och 14.5, med den inbyggda kontrollen `GuestPeriod`, och K46 (D123, D128, D134, D146, D149). Körs efter Fas 3 (A23). Klar när: (1) filerna för 2.3 i 14.1 finns med signaturerna i 14.4 och 14.5 ordagrant, och `IBookingRule` är specens gränssnitt tecken för tecken; (2) varje rad i feltabellerna i 14.4 och 14.5 har ett test med hela meddelandet; (3) testfallen i 14.4 och de krav på motorn som står sist i 14.5 är prövade, bland dem att alla överträdelser kommer i ett svar i listans ordning och att klockan läses exakt en gång; (4) K46 (14.12) ger inga träffar och EXIT=1, och förprovet `k46-prov` gav två träffar med EXIT=0 respektive ingen träff med EXIT=1 (båda inklistrade); (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.3 (14.1), testfilerna | domänmodellen, `StockholmTime`, `TestClock` och `Grannbo.UnitTests` (2.1) |
 | 2.4 | Avsnitt 14.6: `ResourceRuleSet`, `FixedTimeSlots`, `WeeklyBookingWindow` (D123, D128). Klar när: (1) filerna för 2.4 i 14.1 finns, `RuleFactory` skapar båda typerna, och parametrarna har exakt formen i 14.6; (2) varje fall i tabellen för `WeeklyBookingWindow` har ett eget test med hela texten, och testen för `FixedTimeSlots` och `ResourceRuleSet` i 14.6 finns; (3) varje fel i `RuleParameters` som de två reglerna kan ge har ett test med hela meddelandet; (4) "Beviset för Fas 2" (14.12) är uppfyllt; (5) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.4 (14.1) och testfilerna | regelmotorns ram, `StockholmTime`, `SwedishDates` och `TestClock` (2.3) |
 | 2.5 | Avsnitt 14.6: `BookingWindow`, `SlotCategory`, festlokalens pass (D123, D128, D130, D135). Klar när: (1) filerna för 2.5 i 14.1 finns, `ResourceRuleSet` har `Window` och `Category`, och `RuleFactory` skapar båda typerna med parametrarna i 14.6; (2) varje fall i tabellen för `BookingWindow` har ett eget test med hela texten; (3) testfallen för `SlotCategory` och festlokalens pass i 14.6 finns, och en bokning på ett Dam-pass ger ingen överträdelse; (4) varje parameterfel för de två reglerna har ett test med hela meddelandet; (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.5 (14.1) och testfilerna | 2.3, `ResourceRuleSet` och `FixedTimeSlots` (2.4) |
@@ -11061,7 +11061,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 2.8 | Avsnitt 14.7 (`QueryValidation`, `ResourceNotFoundTitle`, `GET /api/resources`, `GET …/slots`, `GET /openapi/v1.json`, `ResourceService`), 14.8 (`AddOpenApi`, tjänst 8 för 2.8 och pipelinen för 2.8) och K39–K40 (D127, D128, D133). Körs efter Fas 3 (A23). Klar när: (1) varje rad i statustabellerna för de tre endpoints, också 401, har ett integrationstest som asserterar kod, `Content-Type` och hela titeln, och varje fältfel i 14.7 som gäller frågan har ett test; (2) varje `SlotStatus` och `OpensAt`/`Category` prövas med `TestClock`, också gränsen `now` = start och `now` = `OpensAt` ± 1 tick; (3) tiderna i svaren har Stockholms offset, prövat för december och juni; (4) `TenantIsolationTests` har fallen för `GET /api/resources` och `…/slots` (14.10); (5) K39 och K40 ger det förväntade; (6) "Beviset för Fas 2" (14.12) är uppfyllt; (7) utfallen står i avsnitt 12. Commit gjord. | `QueryValidation.cs`, Application-filerna under `Resources/`, `ResourceEndpoints.cs`, `Stores/EfResourceStore.cs`, testfilerna | databasen (2.2), `ResourceRuleSet` och reglerna (2.4, 2.5), seed-datan (2.7), `TimeProvider` (2.7), `ApiProblems`, `JsonBody` och `CurrentUser` (3.4), `ICurrentUserAccessor` och JWT-valideringen (3.5), demo-inloggningen (3.6) |
 | 2.9 | Avsnitt 14.7 (`POST /api/bookings`, `GET /api/bookings/mine`, `POST …/cancel` utom 409 `SlotTakenTitle`, spärren 403, `BookingService`, texterna för 2.9) och 14.8 (tjänst 8 för 2.9) (D122, D125, D127, D128, D133, D137, D140, D146). Klar när: (1) varje rad i statustabellerna för de tre endpoints, utom 409 `SlotTakenTitle`, har ett integrationstest mot databasen med kod, `Content-Type`, hela titeln och för 422 alla `violations` i ordning; (2) varje fältfel i 14.7 för kroppen har ett test, flera fel i samma förfrågan ger alla fel i ett svar, och okända och dubblerade fält avvisas; (3) integrationstest visar en lyckad bokning (`Confirmed`, och `Pending` för en lokal med `RequiresApproval`), en bokning med minst två överträdelser i samma svar, en avbokning före och efter `CancellationDeadline` (± 1 tick), att ett avbokat pass kan bokas igen, och att en misslyckad bokning (400, 403, 404, 422) lämnar tabellen `Bookings` oförändrad (alla rader jämförda före och efter); (4) spärren: en förening vars provperiod slutade (`TrialEndsAtUtc` = now och now − 1 tick) ger 403 med hela texten vid bokning och avbokning, en förening en tick före slutet kan boka, och demoföreningen utan abonnemang kan boka; (4b) en gäst (D146) får 403 `GuestOutsidePeriodTitle` dagen före `From` och dagen efter `To` (lokal tid, också vid lokal midnatt), kan boka och avboka sina egna bokningar från och med `From` till och med `To`, får 403 `GuestNotOwnBookingTitle` när gästen inom sin tid försöker avboka en bokning som en boende i samma lägenhet har gjort (och bokningen står kvar), får 422 med `GuestPeriod`-texten för ett pass utanför sin tid, och gästens bokningar räknas i lägenhetens kvot (F23); (5) `TenantIsolationTests` (14.10) får fallen för de tre endpoints; (6) "Beviset för Fas 2" (14.12) är uppfyllt; (7) utfallen står i avsnitt 12. Commit gjord. | Application- och Api-filerna för 2.9 (14.1), `EfBookingStore.cs`, `EfApartmentSession.cs`, testfilerna | databasen och `Subscriptions` (2.2), `AssociationAccess` (2.1), regelmotorn och reglerna (2.3–2.6), API-grunden (3.4, 2.8), JWT och `TestTokens` (3.5) |
 | 2.10 | Avsnitt 14.7 ("Samtidighet", `TryAddAsync` från 2.10, 409 `SlotTakenTitle`, "Dödläge och serialiseringsfel" med 503 `BusyTitle`, `InfrastructureTexts.SaveFailed`) och 14.12, "Budget i 2.10" (D125, D127, D128, D152). Skyddet gäller i databasen, inte i processen, och därmed också med flera instanser. Klar när: (1) `ConcurrencyTests` kör 20 omgångar, var och en i en ny testdatabas, med 8 samtidiga `POST /api/bookings` av samma pass från 8 olika lägenheter (start samtidigt via en gemensam `TaskCompletionSource`), och kräver i varje omgång exakt ett 201, sju 409 med titeln `Passet är redan bokat.` och exakt en aktiv rad för passet; (2) samma upplägg med testlokalens överlappande pass (`10:00–12:00` och `11:00–13:00`, 14.10) ger exakt ett 201 och sju 409 med titeln `Passet är redan bokat.` per omgång, och inget 500; ett dödläge (`40P01`) under omgången görs om enligt 14.7, "Dödläge och serialiseringsfel", och testen för omförsöken där (3 försök och 503, 2 försök och 201) finns; (3) 20 omgångar med 8 samtidiga bokningar av olika tvättpass samma vecka från samma lägenhet (kvot 2) ger exakt två 201 och sex 422 med kvottexten, och lika många aktiva rader som 201; (4) ett annat databasfel i `TryAddAsync` ger 500 utan undantagets text; (5) mutationerna av regel 6 i 14.12 (delindexet, uteslutningsvillkoret, `FOR UPDATE`, fångsten av 23505 respektive 23P01) körs tio gånger var och faller varje gång, i loggen `mutationer-samtidighet` med budgeten i 14.12, "Budget i 2.10" (D152), och `mut-matt` gav högst 210 s; (6) "Beviset för Fas 2" (14.12) är uppfyllt; (7) utfallen står i avsnitt 12. Commit gjord. | `Bookings/ConcurrencyTests.cs` | spärrarna (2.2), bokningen och `EfApartmentSession` (2.9) |
-| 3.1 | Avsnitt 15.3, 15.4 (`Users.PersonalNumberHash`), `DemoIdentityLinker`, inställningarna för personnummer och demo i 15.10, K41 (`AddPersonalNumber`), och ändringarna som 3.1 äger enligt 14.15: `docker-compose.yml` ("Compose från 3.1" i 15.10), `.env.example`, `.gitignore` (`secrets/`), `Program.cs` (`catch (AuthConfigurationException …)`) och `GrannboApiFactory.cs` (`HashKey`) (D136, D141, D142, D147, D148). Körs efter 2.7 (A23). Utöver villkoren nedan: (9) förprovet för Compose i 15.10 (a) och (b) gav EXIT=0 respektive EXIT≠0 med texten, K45 gav en nyckel som byggaren skrev in i `.env`, K14, K15, K16 (fem gånger enligt 5.1) och K17 gav EXIT=0 utan certifikat, och `git check-ignore -v secrets/bankid/x.p12` gav EXIT=0 (alla inklistrade). Klar när: (1) `PersonalNumber`, `IPersonalNumberHasher`, `PersonalNumberHasher`, `DemoIdentityLinker`, `AuthConfigurationException` och `AuthConfigurationCheck` (med raderna för personnummer och demo i 15.10, var och en med ett test med hela texten och ett test att API:t avslutas med 1) finns med signaturerna i 15.3; (2) `TryParse` prövas med de två testpersonnumren (godtas), 11 och 13 siffror, bindestreck, fel kontrollsiffra, ogiltigt datum, samordningsnummer (dag 61 och 92) och `null`; `ToString()` ger det maskerade; (3) hashen är 32 byte, lika för samma nummer och nyckel och olika för olika nycklar; (4) `DemoIdentityLinker` kopplar, byter och tar bort kopplingen enligt 15.3, och ett ogiltigt värde ger hela texten i 15.10; (5) migrationen ger delindexet och villkoret i 15.4 (`MigrationTests`), K41 och K34 EXIT=0; (6) `.env.example` har variablerna utan giltiga värden; (7) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.1; (8) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.1 i 15.1 | `User` och databasen (2.1, 2.2), seed-datan och `DemoData` (2.7), `DatabaseInitializer` (2.2) |
+| 3.1 | Avsnitt 15.3, 15.4 (`Users.PersonalNumberHash`), `DemoIdentityLinker`, inställningarna för personnummer och demo i 15.10, K41 (`AddPersonalNumber`), och ändringarna som 3.1 äger enligt 14.15: `docker-compose.yml` ("Compose från 3.1" i 15.10), `.env.example`, `.gitignore` (`secrets/`), `Program.cs` (`catch (AuthConfigurationException …)`) och `GrannboApiFactory.cs` (`HashKey`) (D136, D141, D142, D147, D148). Körs efter 2.7 (A23). Utöver villkoren nedan: (9) förprovet för Compose i 15.10 (a) och (b) gav EXIT=0 respektive EXIT≠0 med texten, K45 gav en nyckel som byggaren skrev in i `.env`, K14, K15, K16 (fem gånger enligt 5.1) och K17 gav EXIT=0 utan certifikat, och `git check-ignore -v secrets/bankid/x.p12` gav EXIT=0 (alla inklistrade). Klar när: (1) `PersonalNumber`, `IPersonalNumberHasher`, `PersonalNumberHasher`, `DemoIdentityLinker`, `AuthConfigurationException` och `AuthConfigurationCheck` (med raderna för personnummer och demo i 15.10, var och en med ett test med hela texten och ett test att API:t avslutas med 1) finns med signaturerna i 15.3; (2) `TryParse` prövas med de två testpersonnumren (godtas), 11 och 13 siffror, bindestreck, fel kontrollsiffra, ogiltigt datum, samordningsnummer (dag 61 och 92) och `null`; `ToString()` ger det maskerade; (3) hashen är 32 byte, lika för samma nummer och nyckel och olika för olika nycklar; (4) `DemoIdentityLinker` kopplar, byter och tar bort kopplingen enligt 15.3, och ett ogiltigt värde ger hela texten i 15.10; (5) migrationen ger delindexet och villkoret i 15.4 (`MigrationTests`), K41 och K34 EXIT=0; (6) `.env.example` har variablerna utan giltiga värden; (7) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.1; (8) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.1 i 15.1 | `User` och databasen (2.1, 2.2), seed-datan och `DemoData` (2.7), `DatabaseInitializer` (2.2), `Grannbo.UnitTests` (2.1; 3.1 lägger till `PersonalNumberTests` och övriga testfiler för Domain och Application) |
 | 3.2 | Avsnitt 15.2 (efter `AVVIKELSER:`, avsnitt 15, "Okontrollerade fakta om BankID"), 15.5, BankID-raderna i 15.10, `FakeBankIdClient` och mTLS-testet i 15.11 (D142, D145, D148). K42 görs i 3.8. Klar när: (1) listan `AVVIKELSER:` mot BankID:s dokumentation för v6.0 är lämnad till arkitekten och avgjord innan koden skrevs; (2) `IBankIdClient`, `BankIdHttpClient`, `BankIdHandlerFactory` och `BankIdOptions` finns enligt 15.5, och `AuthConfigurationCheck` prövar BankID-raderna i 15.10; (3) varje rad i feltabellen i 15.5 och varje inställning i 15.10 för BankID har ett test med hela meddelandet; (4) mTLS-testet avvisar en server med ett annat CA; (5) med `GRANNBO_BANKID_ENABLED` osatt startar API:t i Compose utan certifikat (K15, K16), och med `true` utan certifikat avslutas det med 1 och texten i 15.10; (6) flyttat till rad 3.8 (K42); (7) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.2; (8) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.2 i 15.1 | `PersonalNumber` (3.1), `appsettings.json` (2.2) |
 | 3.3 | Avsnitt 15.6, `BankIdQrCode` (D145). Klar när: (1) `BankIdQrCode.Create` finns; (2) testet i 15.6 med HMAC uträknad i testet för tiderna 0, 1 och 10, och `qrTimeSeconds` −1 ger hela meddelandet; (3) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.3; (4) utfallen står i avsnitt 12. Commit gjord. | `BankIdQrCode.cs` och testfilen | `Grannbo.UnitTests` (2.1) |
 | 3.4 | Avsnitt 15.6 (flödet och meddelandena), 15.7 (det 3.4 bygger), 15.8 (`CurrentUser`, `IUserDirectory`), endpoints `bankid/start`, `status`, `choose` och `cancel` i 15.9, `BankIdLogins` och `RefreshTokens` i 15.4, JWT-raderna i 15.10, `ApiProblems` och `JsonBody` med texterna märkta 3.4 i 14.7, 405 i 5.2, och K41 (`AddBankIdLoginsAndRefreshTokens`), `endUserIp` i 15.6 och `GRANNBO_JWT_SIGNING_KEY` i `.env` skapad med K45 av byggaren (D133, D137, D138, D141, D143, D145, D147, D155, D159). Utöver villkoren nedan: (9) testen för `endUserIp` i 15.6 (`null`, IPv4-mappad och IPv6) finns. Klar när: (1) varje rad i statustabellerna för de fyra endpoints har ett test med kod, `Content-Type` och hela titeln; (2) `BankIdLoginFlowTests` uppfyller listan i 15.11, och en lyckad inloggning ger en JWT med claims enligt 15.7 och kakan `grannbo_refresh` med attributen i 15.7; (3) varje rad i meddelandetabellen i 15.6 har ett test med hela texten; (4) `PersonalNumberLoggingTests` är grön; (5) `JsonBody` har egen testfil som prövar varje utfall (också `charset=utf-8`, `application/jsonx`, 4096 och 4097 byte, djup 4 och 5); (6) K41 och K34 EXIT=0; (7) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.4; (8) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.4 i 15.1, `ApiProblems.cs`, `JsonBody.cs` | BankID-klienten (3.2), QR (3.3), personnummer (3.1), databasen (2.2) |
@@ -11658,7 +11658,7 @@ public sealed class Resource
 public sealed class ResourceImage
 {
     public Guid Id { get; }  public Guid ResourceId { get; }
-    public string Url { get; }          // 1–2048 tecken; börjar med https://, http:// eller /
+    public string Url { get; }          // 1–2048 tecken; giltig https/http-adress, eller /-adress enligt vitlistan i feltabellen
     public string AltText { get; }      // 1–300 tecken
     public int Width { get; }  public int Height { get; }   // ≥ 1
     public string ContentType { get; }  // image/avif, image/webp, image/jpeg eller image/png
@@ -11777,8 +11777,9 @@ indata (många kombinerande tecken i ett textelement) billigt.
 | `Resource`: öppettider tomma / för långa (200) | `Öppettiderna får inte vara tomma.` / `Öppettiderna får vara högst 200 tecken.` |
 | `AddImage`: `id` tomt | `Bildens id får inte vara tomt.` |
 | `AddImage`: url tom / för lång (2048) | `Bildens adress får inte vara tom.` / `Bildens adress får vara högst 2048 tecken.` |
-| `AddImage`: url börjar med `//` (en annan värd) | `Bildens adress får inte börja med //.` |
 | `AddImage`: url börjar inte med `https://`, `http://` eller `/` (skiftlägeskänsligt) | `Bildens adress måste börja med https://, http:// eller /.` |
+| `AddImage`: url börjar med `https://` eller `http://`, men `Uri.TryCreate(url, UriKind.Absolute, …)` misslyckas, schemat är inte `https`/`http`, värden är tom, eller texten innehåller blanktecken, kontrolltecken eller `\` | `Bildens adress är inte en giltig webbadress.` |
+| `AddImage`: url börjar med `/` men matchar inte vitlistan `^/[A-Za-z0-9._~/-]+$`, eller innehåller `//`, eller har ett segment `..` (`/../` eller slutar med `/..`) | `En adress på den egna webbplatsen får bara innehålla a–z, A–Z, 0–9 och . _ ~ / -, utan // och ..` |
 | `AddImage`: alt-text tom / för lång (300) | `Bilden måste ha en alt-text.` / `Bildens alt-text får vara högst 300 tecken.` |
 | `AddImage`: `width < 1` / `height < 1` | `Bildens bredd måste vara minst 1 px.` / `Bildens höjd måste vara minst 1 px.` |
 | `AddImage`: contentType `null` eller utanför listan (skiftlägeskänsligt) | `Bildformatet stöds inte.` |
@@ -11791,7 +11792,7 @@ indata (många kombinerande tecken i ett textelement) billigt.
 | `Cancel`: `StatusAt(now)` är inte `Pending` eller `Confirmed` | `Bara en väntande eller bekräftad bokning kan avbokas.` |
 | `Subscription.StartTrial`: `id` / `associationId` tomt | `Abonnemangets id får inte vara tomt.` / `Föreningens id får inte vara tomt.` |
 | `Subscription.StartTrial`, `StatusAt`: tid inte UTC | `Tiden måste anges i UTC.` |
-| `Subscription.StartTrial`: `startUtc > DateTimeOffset.MaxValue − TrialLength` (spill) | `Provperioden kan inte börja så sent.` |
+| `Subscription.StartTrial`: `startUtc > DateTimeOffset.MaxValue - TrialLength` (spill) | `Provperioden kan inte börja så sent.` |
 | `AssociationAccess.CanBook`: `association` är `null` | `Föreningen saknas.` |
 | `AssociationAccess.CanBook`: `nowUtc` har `Offset != TimeSpan.Zero` | `Tiden måste anges i UTC.` |
 | `AssociationAccess.CanBook`: `subscription` inte `null` och `subscription.AssociationId != association.Id` | `Abonnemanget hör inte till föreningen.` |
@@ -11811,11 +11812,14 @@ fälten skiljer sig åt (start ≠ slut, namn ≠ id). Varje längdgräns pröva
 med `n` och `n + 1` textelement av ASCII, och med de tre sorterna nedan
 (D160); exemplen gäller namnet på en `Association` (`n` = 200, `10 × n` =
 2000) och upprepas för varje fält med längdgräns:
-- `n` gånger `é` (e med kombinerande akut accent: 1 textelement, 2
-  UTF-16-enheter, 2 kodpunkter) godtas; `n + 1` fälls.
+- `n` gånger e följt av U+0301 (kombinerande akut accent; i testkoden
+  skrivet med escape, D160): 1 textelement, 2 UTF-16-enheter, 2
+  kodpunkter. `n` godtas; `n + 1` fälls.
 - `n` gånger `\U0001F1F8\U0001F1EA` (Sveriges flagga: 1 textelement, 4
   UTF-16-enheter, 2 kodpunkter) godtas; `n + 1` fälls.
-- Familjeemojin `\U0001F468‍\U0001F469‍\U0001F467‍\U0001F466`
+- Familjeemojin U+1F468, U+200D, U+1F469, U+200D, U+1F467, U+200D,
+  U+1F466 (man, ZWJ, kvinna, ZWJ, flicka, ZWJ, pojke; i testkoden skriven
+  med escape för varje kodpunkt, också ZWJ)
   (1 textelement, 11 UTF-16-enheter, 7 kodpunkter): 181 gånger (1991
   enheter) godtas; 182 gånger (2002 enheter, men bara 182 textelement)
   fälls med `Föreningens namn får vara högst 200 tecken.`. Det är den
@@ -11827,9 +11831,16 @@ I 2.2 sparas varje godkänd gränstext ovan också i databasen
 (`MigrationTests`), och en text som domänen fäller men som byggs förbi
 domänen med SQL ger `23514` från `CHECK`-villkoret. `StatusAt` prövas med
 `now` = `EndUtc` − 1 tick, `EndUtc` och `EndUtc` + 1 tick. `StartTrial`
-prövas med `startUtc` = `DateTimeOffset.MaxValue − TrialLength` (godtas)
-och en tick senare (fälls). `AddImage` prövas med `/media/a.jpg` (godtas),
-`//annan.example/bild.jpg` och `ftp://x/y.jpg` (fälls med var sin text).
+prövas med `startUtc` = `DateTimeOffset.MaxValue - TrialLength` (godtas)
+och en tick senare (fälls). `AddImage` prövas med `/media/premises/a-800.jpg`
+och `https://cdn.example/a.jpg` (godtas); med `ftp://x/y.jpg` (texten om
+början); med `https://` utan värd och `https://a b/x.jpg` (texten om
+webbadress); och med `//annan.example/b.jpg`, `/` följt av `\` och
+`annan.example/b.jpg`, `/` följt av en tabb och `/annan.example/b.jpg`,
+`/` följt av en radbrytning och `/annan.example/b.jpg`,
+`/media/../x.jpg`, `/media/..`, `/media/a b.jpg` och `/media/å.jpg`
+(texten om egna webbplatsen). Tabb och radbrytning skrivs med escape i
+testkoden (D160, LARDOMAR P9, 2.1, omgranskning).
 `IsGuestActiveOn` prövas med gästens tid 2026-12-10–2026-12-12:
 2026-12-09 `false`, 2026-12-10 `true`, 2026-12-12 `true`, 2026-12-13
 `false`, och för en `Resident` `true` för alla fyra; tillsammans med
@@ -12036,18 +12047,27 @@ Testfall, alla som literaler i testfilen; `MonthName` och `WeekdayName` i
   `2026-10-25 02:30:00` (den tvetydiga timmen).
 - `ToStockholmOffset`, `LocalDate`, `ToLocal`: en tid med offset +01:00 ger
   `Tiden måste anges i UTC.`.
+- Intervallets ändar: `LocalDate(DateTimeOffset.MaxValue)` ger 9999-12-31
+  (`TimeZoneInfo.ConvertTime` klipper då tyst till `DateTime.MaxValue`, och
+  testet låser det beteendet i stället för att lämna det oprövat), och
+  `LocalDate(DateTimeOffset.MinValue)` ger 0001-01-01. Utfallen är
+  okontrollerade; ger en körning något annat, eller ett undantag, lämnas
+  det tillbaka till arkitekten innan testet skrivs (D161).
 
 **Skyddet mot datorns tidszon (D161, 2.1).** På en dator i Sverige ger
 `utc.ToLocalTime()` och `TimeZoneInfo.Local` samma svar som
 `StockholmTime`, så testerna ovan fäller inte en implementation som läser
 datorns zon (granskarens körning, LARDOMAR P9, 2.1). `TestClock` med
 `LocalTimeZone = Utc` hjälper bara mot kod som läser `TimeProvider`. Därför
-gäller en textspärr redan i 2.1, K49 (14.12): ingen fil i
-`api/src/Grannbo.Domain` använder `ToLocalTime(`, `TimeZoneInfo.Local`,
-`DateTime.Now`, `DateTime.UtcNow`, `DateTimeOffset.Now`,
-`DateTimeOffset.UtcNow`, `ToUniversalTime(` eller `TimeZoneInfo.Convert…`,
-utom `TimeZoneInfo.Convert…` i `Time/StockholmTime.cs`, som alltid får
-`Zone` som argument.
+gäller en textspärr redan i 2.1, K49 (14.12). Den bygger på den här
+uppräkningen av alla API:er i .NET som läser datorns zon eller klocka
+(D161), och ingen fil i `api/src/Grannbo.Domain` får använda någon av dem:
+`ToLocalTime`, `ToUniversalTime`, `LocalDateTime` (på `DateTimeOffset`),
+`DateTime.Now`, `DateTime.UtcNow`, `DateTime.Today`, `DateTimeOffset.Now`,
+`DateTimeOffset.UtcNow`, `TimeZoneInfo.Local` och `TimeProvider.System`.
+Dessutom får bara `Time/StockholmTime.cs` anropa `TimeZoneInfo.Convert…`
+och `TimeZoneInfo.FindSystemTimeZoneById`: `Convert…` alltid med `Zone`,
+och `FindSystemTimeZoneById` bara i `FindZone`.
 
 ### 14.5 Regelmotorn (2.3)
 
@@ -13088,23 +13108,48 @@ bygget (K4) fångar i praktiken varje användning.
 K49 (2.1, Domain läser inte datorns tidszon eller klocka, D161), två
 sökningar som båda ska ge EXIT=1 och inga rader:
 
+Mönstren bygger på uppräkningen i 14.4 ("Skyddet mot datorns tidszon"),
+med `\b` i stället för `\(` efter namnet och `\s*` runt punkten, så att
+blanktecken före parentesen eller runt punkten också fångas:
+
 ```bash
-grep -rnE 'ToLocalTime\(|ToUniversalTime\(|TimeZoneInfo\.Local|DateTime(Offset)?\.(Now|UtcNow)' api/src/Grannbo.Domain
-grep -rn --exclude=StockholmTime.cs 'TimeZoneInfo\.Convert' api/src/Grannbo.Domain
+grep -rnE '\b(ToLocalTime|ToUniversalTime|LocalDateTime)\b|\bDateTime\s*\.\s*(Now|UtcNow|Today)\b|\bDateTimeOffset\s*\.\s*(Now|UtcNow)\b|\bTimeZoneInfo\s*\.\s*Local\b|\bTimeProvider\s*\.\s*System\b' api/src/Grannbo.Domain
+grep -rnE --exclude=StockholmTime.cs '\bTimeZoneInfo\s*\.\s*(Convert[A-Za-z]*|FindSystemTimeZoneById)\b' api/src/Grannbo.Domain
 ```
 
 Förprov (loggen `k49-prov`), med sökvägen bytt mot
-`.scratch/2.1/k49-prov/`: filen `Traff.cs` har en förbjuden form per rad,
-`var a = utc.ToLocalTime();`, `var b = TimeZoneInfo.Local;`,
-`var c = DateTime.Now;`, `var d = DateTimeOffset.UtcNow;` och
-`var e = TimeZoneInfo.ConvertTimeFromUtc(x, z);`; filen `Ren.cs` har
-`var a = StockholmTime.ToLocal(utc);`. Väntat (okört; byggaren klistrar in
-utdatan och lämnar tillbaka vid avvikelse): den första sökningen ger 4
-rader från `Traff.cs` och EXIT=0, den andra 1 rad från `Traff.cs` och
-EXIT=0; mot bara `Ren.cs` ger båda 0 rader och EXIT=1. Det spärren inte
-fångar: reflektion, och `using static System.DateTime;` följt av `Now`
-(den formen förbjuds inte, men K46 i 2.3 och granskningen läser
-`using static`).
+`.scratch/2.1/k49-prov/Traff.cs` respektive `Ren.cs`. `Traff.cs` har en
+form per rad, i den här ordningen:
+
+```text
+var a = utc.ToLocalTime();
+var b = utc.ToUniversalTime();
+var c = utc.LocalDateTime;
+var d = DateTime.Now;
+var e = DateTime.UtcNow;
+var f = DateTime.Today;
+var g = DateTimeOffset.Now;
+var h = DateTimeOffset.UtcNow;
+var i = TimeZoneInfo.Local;
+var j = TimeProvider.System;
+var k = utc.ToLocalTime ();
+var l = DateOnly.FromDateTime(DateTime . Today);
+var m = TimeZoneInfo.ConvertTimeFromUtc(x, z);
+var n = TimeZoneInfo.FindSystemTimeZoneById("x");
+```
+
+`Ren.cs` har `var a = StockholmTime.ToLocal(utc);` och
+`var b = clock.GetUtcNow();`. Väntat (okört; byggaren klistrar in utdatan
+och lämnar tillbaka vid avvikelse): mot `Traff.cs` ger den första
+sökningen 12 rader (rad 1–12) och EXIT=0, och den andra 2 rader (rad 13
+och 14) och EXIT=0; mot `Ren.cs` ger båda 0 rader och EXIT=1.
+
+Det spärren medvetet inte fångar: reflektion; `using static System.DateTime;`
+följt av ett ensamt `Now` eller `Today`; ett alias som
+`using DT = System.DateTime;` följt av `DT.Now`; och en hjälpare utanför
+Domain som Domain anropar (Domain refererar inget projekt, 5.2). De tre
+första formerna används inte i specen, och granskningen läser varje
+`using` i Domain.
 
 K39 och K40 körs efter K15 (seed-data och demo-inloggning på; 3.6 finns
 då, A23). `\|` i tabellen är `|` i kommandot. Ger K40 fel
@@ -17542,7 +17587,7 @@ filen. Varje kommando i filen ska ha körts (K-id i avsnitt 12).
   antalet textelement är större än `n` eller antalet UTF-16-enheter större
   än `10 × n`, och databasen lagrar texten som `text` med
   `CHECK (char_length(...) <= 10 × n)`. En text som domänen godtar avvisas
-  därför aldrig av databasen. Testen använder `é`, Sveriges flagga
+  därför aldrig av databasen. Testen använder e följt av U+0301, Sveriges flagga
   och en familjeemoji.
   - **Skäl:** `varchar(n)` räknar kodpunkter och avvisade 200 synliga
     tecken som domänen godtog (granskarens körning); gränsen på
@@ -17559,6 +17604,10 @@ filen. Varje kommando i filen ska ha körts (K-id i avsnitt 12).
   går att pröva och inget blir `TypeInitializationException`. Mot datorns
   tidszon skyddar en textspärr i 2.1 (K49), eftersom beteendetest inte
   fäller en implementation som läser datorns zon på en svensk dator.
+  **Tillägg efter omgranskningen:** K49 bygger på en uppräkning av alla
+  API:er som läser datorns zon eller klocka (14.4), med `\b` och `\s*` i
+  stället för `\(`, och förprovet har en rad per API och en med blanktecken
+  före parentesen.
   - **Bortvalt:** att undanta felraden från täcknings- och mutationskravet
     (raden kan prövas); att vänta till K46 i 2.3 (för sent, och K46
     träffar inte `ToLocalTime`).
