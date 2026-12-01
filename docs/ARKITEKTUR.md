@@ -218,6 +218,9 @@ Regler för strukturen:
 | **Fas 2:** `Microsoft.AspNetCore.OpenApi` (samma version som ASP.NET Core 10) i Api (2.8) | Specen kräver OpenAPI; dokumentet `/openapi/v1.json` genereras av ramverket. | Swashbuckle och Swagger UI eller Scalar (UI är ett beroende till; dokumentet går att öppna i valfri visare). |
 | **Fas 2:** Täckning med insamlaren `Code Coverage` (Microsoft.CodeCoverage, följer med `Microsoft.NET.Test.Sdk`), format cobertura (K38) | LARDOMAR kräver täckning för nya filer. Inget nytt paket. | `coverlet.collector`; Stryker.NET för mutationer (verktyg till; mutationerna görs med byggarens skript som i webben, 14.12). |
 | **Fas 2, valt bort:** Hangfire, e-post, MediatR, FluentValidation, AutoMapper, `Microsoft.Extensions.TimeProvider.Testing` | Inga utskick i Fas 2 (F11 (b)) och inget schemalagt jobb (D129). Validering och mappning är några rader egen kod. `TestClock` är egen (14.10). | - |
+| **Fas 3:** `Microsoft.AspNetCore.Authentication.JwtBearer` (samma version som ASP.NET Core 10) i Api (3.5) | Specen: JWT med kort livslängd och refresh token. Ramverkets egen validering av JWT. | Egen validering av JWT (säkerhetskritisk kod att skriva själv); sessionskakor på servern (specen säger JWT); Duende/OpenIddict (en hel identitetsserver för en inloggningsväg). |
+| **Fas 3:** BankID-klienten med `HttpClient` och `SocketsHttpHandler` (3.2) | RP API v6.0 är fyra JSON-anrop med mTLS; inget paket behövs. | BankID-bibliotek från tredje part (ett beroende för fyra anrop, och okänd underhållsstatus). |
+| **Fas 3:** npm-paketet `qrcode` (exakt version, `--save-exact`) i `web/` (3.7) | QR-koden byts varje sekund och ska ritas i webbläsaren; en egen QR-kodare är för lätt att göra fel. Byggaren redovisar version och licens (MIT enligt arkitektens kunskap, okontrollerat) innan installationen. | QR ritad på servern (ett .NET-paket i stället och en bild per sekund); TanStack Query i Fas 3 (D145). |
 | `ffmpeg-static` (devDependency) | ffmpeg finns inte i systemet (K18), och ingen programvara installeras i systemet (F7). Paketet levererar en ffmpeg-binär via npm, låst i lockfilen. Konverterar användarens hero-video och dess poster (A16, D81) och skapar platshållarnas bildformat (AVIF/WebP/JPEG). Ett verktyg för all media. | ffmpeg installerat i systemet (F7). sharp (täcker inte video). |
 
 **Versioner.** Det enda arkitekten kan stå för är det som verifierats lokalt:
@@ -343,7 +346,12 @@ innehåller `--color-`; reglerna och felen står i feltabellen i 4.2.
 
 Webben läser inga miljövariabler i Fas 1. API:t läser ingen anslutningssträng i
 Fas 1. Från 2.2 läser API:t `ConnectionStrings:Grannbo`, som Compose bygger av
-variablerna ovan (14.9); Fas 2 lägger inte till någon variabel i `.env.example`. Varje variabel som någon kod eller Compose-filen läser ska stå i tabellen
+variablerna ovan (14.9); Fas 2 lägger inte till någon variabel i `.env.example`.
+Fas 3 lägger till variablerna i 15.10 (`GRANNBO_PERSONAL_NUMBER_HASH_KEY`,
+`GRANNBO_DEMO_RESIDENT_PERSONAL_NUMBER`, `GRANNBO_DEMO_BOARD_PERSONAL_NUMBER`,
+`BANKID_CLIENT_CERT_PATH`, `BANKID_CLIENT_CERT_PASSWORD`, `BANKID_CA_CERT_PATH`
+och `GRANNBO_JWT_SIGNING_KEY`), var och en med en rad i tabellen ovan i den
+uppgift som läser den (3.1, 3.2, 3.4), med tomt värde i `.env.example`. Varje variabel som någon kod eller Compose-filen läser ska stå i tabellen
 och i `.env.example`; en ny variabel läggs till här först.
 
 ## 4. Design tokens
@@ -11029,16 +11037,23 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.22 | Avsnitt 9.1, K12, K19. | `playwright.config.ts`, `e2e/responsive.spec.ts` | Playwright (1.8), alla sidor (1.5b-1.19) |
 | 1.23 | Avsnitt 9.2, K13, K19. | `scripts/lighthouse.mjs`, paketet `lighthouse` | produktionsbygget (1.5) |
 | 1.24 | Bara kommandon med status "körd, exit 0" i avsnitt 12 får stå i README. | - | `README.md` (stommen från 1.1, skrivs om med Fas 1-innehåll) |
-| 2.1 | Avsnitt 14.1 och 14.2 (D121, D122). Klar när: (1) Domain-filerna för 2.1 i 14.1 finns med signaturerna i 14.2 ordagrant, och Domain har fortfarande ingen `PackageReference` och ingen `FrameworkReference`; (2) `Grannbo.UnitTests` finns i `Grannbo.slnx`, raden står i projekttabellen i 5.2, och varje källfil har en egen testfil; (3) varje rad i feltabellen i 14.2 har ett test som asserterar hela meddelandet, längdgränserna prövas på gränsen och gränsen + 1 (också med emoji), `StatusAt` med end − 1 tick, end och end + 1 tick, och varje enum mot en literal lista; (4) "Beviset för Fas 2" (14.12) är uppfyllt: K3–K6 och K38 med EXIT=0, `otackt` med `FILER N AV N` och `OTÄCKTA 0`, `otackt-prov` med EXIT=1, `mutationer` med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, `kod-oforandrad` och `d-id`; (5) `ProjectReferenceTests` är grön; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.1 (14.1), `tests/Grannbo.UnitTests/` med testfilerna | lösningen och `Directory.Packages.props` (1.3), `ProjectReferenceTests` (1.3) |
-| 2.2 | Avsnitt 14.3, 14.9, 14.10 (fixturen, `TestTimeouts`, `TestData`, `GrannboApiFactory`), 5.2 (`.editorconfig` och tjänst 4 i 14.8), K32–K37 (D121, D124, D125, D128, D129). Klar när: (1) K14 med blocket i 14.9 ger EXIT=0 före allt annat; (2) K32, K33 och K34 ger EXIT=0, och `InitialCreate` innehåller utöver det genererade bara de två `Sql`-anropen i 14.3; (3) K35, K15, K16 (fem gånger enligt "Beviset för K16" i 5.1), K36 och K17 ger det förväntade i 5.1 och 14.12, alltså migrerar API:t en tom databas från Compose; (4) `MigrationTests` kräver varje tabell, kolumn, index och villkor i 14.3 med exakt namn (läst ur `information_schema` och `pg_indexes`/`pg_constraint`); (5) `BookingConstraintTests` visar att samma resurs och starttid ger `23505` med `IX_Bookings_ResourceId_StartUtc_Active`, att en överlappning med annan start ger `23P01` med `EX_Bookings_ResourceId_Period_Active`, att en `Cancelled` och en `Rejected` bokning inte spärrar, och att `CK_Bookings_Period` och `CK_Bookings_Status` stoppar fel värden; (6) `StartupTests` visar att saknad anslutningssträng och en databas som inte nås (port 1, `Timeout=3`) ger `DatabaseStartupException` med hela texten i 14.3 inom `TestTimeouts.Request`; (7) `PostgresFixtureTests` prövar varje rad i fixturens feltabell som går att framkalla, och K37 ger `Docker nås inte`, EXIT ≠ 0 och ≠ 124 och `SEKUNDER` ≤ 60; (8) Fas 1-testerna är oförändrat gröna med `GrannboApiFactory()` utan argument; (9) "Beviset för Fas 2" (14.12) är uppfyllt; (10) utfallen står i avsnitt 12, en rad per K-id. Commit gjord. | `api/.config/dotnet-tools.json`, Infrastructure-filerna för 2.2 (14.1) med `Migrations/`, `PostgresFixture.cs`, `PostgresCollection.cs`, `TestDatabase.cs`, `TestData.cs`, `TestTimeouts.cs` och testfilerna för 2.2 | domänmodellen (2.1), `Program.cs`, `appsettings.json`, `GrannboApiFactory.cs`, `.editorconfig` och `Directory.Packages.props` (1.3), `docker-compose.yml` (1.4), Docker (A12) |
-| 2.3 | Avsnitt 14.4, 14.5 och `TestClock` i 14.10 (D123, D128). Klar när: (1) filerna för 2.3 i 14.1 finns med signaturerna i 14.4 och 14.5 ordagrant, och `IBookingRule` är specens gränssnitt tecken för tecken; (2) varje rad i feltabellerna i 14.4 och 14.5 har ett test med hela meddelandet; (3) testfallen i 14.4 och de krav på motorn som står sist i 14.5 är prövade, bland dem att alla överträdelser kommer i ett svar i listans ordning och att klockan läses exakt en gång; (4) `TestClock` har egen testfil, och ingen fil under `api/src/` innehåller något av namnen i första stycket i 14.4 (sökningen `grep -rnE "DateTime(Offset)?\.(Now\|UtcNow)\|TimeZoneInfo\.Local\|GetLocalNow\|CurrentCulture" api/src` klistras in med 0 träffar, med avsnittet "Det sökningen inte fångar": alias via `using static`); (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.3 (14.1), `tests/Shared/TestClock.cs`, testfilerna | domänmodellen (2.1), `Grannbo.UnitTests` (2.1) |
+| 2.1 | Avsnitt 14.1, 14.2, `StockholmTime` i 14.4 och `TestClock` i 14.10 (D121, D122, D133, D134, D139, D140, D146). Körs först i Fas 2 (A23). Klar när: (1) Domain-filerna för 2.1 i 14.1 (också `Subscriptions/`, `Invitations/` och `Time/StockholmTime.cs`) finns med signaturerna i 14.2 och 14.4 ordagrant, och Domain har fortfarande ingen `PackageReference` och ingen `FrameworkReference`; (2) `Grannbo.UnitTests` finns i `Grannbo.slnx`, raden står i projekttabellen i 5.2, `tests/Shared/TestClock.cs` är inlänkad, och varje källfil har en egen testfil; (3) varje rad i feltabellen i 14.2 har ett test som asserterar hela meddelandet, längdgränserna prövas på gränsen och gränsen + 1 (också med emoji), `Booking.StatusAt` och `Subscription.StatusAt` med gränsen − 1 tick, gränsen och + 1 tick, `AssociationAccess.CanBook` med fallen i 14.2, och varje enum mot en literal lista; (4) testfallen för `StockholmTime` i 14.4 och för `TestClock` i 14.10 finns; (5) "Beviset för Fas 2" (14.12) är uppfyllt: K3–K6 och K38 med EXIT=0, `otackt` med `FILER N AV N` och `OTÄCKTA 0`, `otackt-prov` med EXIT=1, `mutationer` med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, `kod-oforandrad` och `d-id`; (6) `ProjectReferenceTests` är grön; (7) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.1 (14.1), `tests/Grannbo.UnitTests/` med testfilerna, `tests/Shared/TestClock.cs` | lösningen och `Directory.Packages.props` (1.3), `ProjectReferenceTests` (1.3) |
+| 2.2 | Avsnitt 14.3, 14.9, 14.10 (fixturen, `TestTimeouts`, `TestData` med två föreningar, `GrannboApiFactory`), 5.2 (`.editorconfig` och tjänst 4 i 14.8), K32–K37 (D121, D124, D125, D128, D129, D133, D139, D146). Föreningsgränsen i databasen (de sammansatta främmande nycklarna och alternativnycklarna i 14.3) och tabellerna `Subscriptions` och `Invitations` ingår i `InitialCreate`. Klar när: (1) K14 med blocket i 14.9 ger EXIT=0 före allt annat; (2) K32, K33 och K34 ger EXIT=0, och `InitialCreate` innehåller utöver det genererade bara de två `Sql`-anropen i 14.3; (3) K35, K15, K16 (fem gånger enligt "Beviset för K16" i 5.1), K36 och K17 ger det förväntade i 5.1 och 14.12, alltså migrerar API:t en tom databas från Compose; (4) `MigrationTests` kräver varje tabell, kolumn, index och villkor i 14.3 med exakt namn (läst ur `information_schema` och `pg_indexes`/`pg_constraint`); (5) `BookingConstraintTests` visar att samma resurs och starttid ger `23505` med `IX_Bookings_ResourceId_StartUtc_Active`, att en överlappning med annan start ger `23P01` med `EX_Bookings_ResourceId_Period_Active`, att en `Cancelled` och en `Rejected` bokning inte spärrar, och att `CK_Bookings_Period` och `CK_Bookings_Status` stoppar fel värden; (6) `StartupTests` visar att saknad anslutningssträng och en databas som inte nås (port 1, `Timeout=3`) ger `DatabaseStartupException` med hela texten i 14.3 inom `TestTimeouts.Request`; (7) `PostgresFixtureTests` prövar varje rad i fixturens feltabell som går att framkalla, och K37 ger `Docker nås inte`, EXIT ≠ 0 och ≠ 124 och `SEKUNDER` ≤ 60; (8) Fas 1-testerna är oförändrat gröna med `GrannboApiFactory()` utan argument; (9) `BookingConstraintTests` visar också, för varje sammansatt främmande nyckel i 14.3, att en rad som blandar förening A och B ger `23503`, och att `CK_Associations_Demo`, `IX_Associations_OrganizationNumber`, `IX_Subscriptions_AssociationId`, `CK_Invitations_CodeHash`, `IX_Invitations_CodeHash`, `CK_Users_Guest` och `CK_Invitations_Guest` stoppar fel värden; (10) "Beviset för Fas 2" (14.12) är uppfyllt; (11) utfallen står i avsnitt 12, en rad per K-id. Commit gjord. | `api/.config/dotnet-tools.json`, Infrastructure-filerna för 2.2 (14.1) med `Migrations/`, `PostgresFixture.cs`, `PostgresCollection.cs`, `TestDatabase.cs`, `TestData.cs`, `TestTimeouts.cs` och testfilerna för 2.2 | domänmodellen (2.1), `Program.cs`, `appsettings.json`, `GrannboApiFactory.cs`, `.editorconfig` och `Directory.Packages.props` (1.3), `docker-compose.yml` (1.4), Docker (A12) |
+| 2.3 | `SwedishDates` i 14.4 och 14.5, med den inbyggda kontrollen `GuestPeriod` (D123, D128, D134, D146). Körs efter Fas 3 (A23). Klar när: (1) filerna för 2.3 i 14.1 finns med signaturerna i 14.4 och 14.5 ordagrant, och `IBookingRule` är specens gränssnitt tecken för tecken; (2) varje rad i feltabellerna i 14.4 och 14.5 har ett test med hela meddelandet; (3) testfallen i 14.4 och de krav på motorn som står sist i 14.5 är prövade, bland dem att alla överträdelser kommer i ett svar i listans ordning och att klockan läses exakt en gång; (4) ingen fil under `api/src/` innehåller något av namnen i första stycket i 14.4 (sökningen `grep -rnE "DateTime(Offset)?\.(Now\|UtcNow)\|TimeZoneInfo\.Local\|GetLocalNow\|CurrentCulture" api/src` klistras in med 0 träffar, med avsnittet "Det sökningen inte fångar": alias via `using static`); (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.3 (14.1), testfilerna | domänmodellen, `StockholmTime`, `TestClock` och `Grannbo.UnitTests` (2.1) |
 | 2.4 | Avsnitt 14.6: `ResourceRuleSet`, `FixedTimeSlots`, `WeeklyBookingWindow` (D123, D128). Klar när: (1) filerna för 2.4 i 14.1 finns, `RuleFactory` skapar båda typerna, och parametrarna har exakt formen i 14.6; (2) varje fall i tabellen för `WeeklyBookingWindow` har ett eget test med hela texten, och testen för `FixedTimeSlots` och `ResourceRuleSet` i 14.6 finns; (3) varje fel i `RuleParameters` som de två reglerna kan ge har ett test med hela meddelandet; (4) "Beviset för Fas 2" (14.12) är uppfyllt; (5) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.4 (14.1) och testfilerna | regelmotorns ram, `StockholmTime`, `SwedishDates` och `TestClock` (2.3) |
-| 2.5 | Avsnitt 14.6: `BookingWindow`, `SlotCategory`, festlokalens pass (D123, D128, D130). **Väntar på F16 och F17.** Startar först när arkitekten har skrivit in svaren i 14.6 och 14.13 med ett D-beslut. Klar när: (1) filerna för 2.5 i 14.1 finns, `ResourceRuleSet` har `Window` och `Category`, och `RuleFactory` skapar båda typerna; (2) varje gräns i `BookingWindow` prövas på dagen före, gränsdagen och dagen efter, för båda parametrarna; (3) `SlotCategory` prövas enligt svaret på F16, och festlokalens pass enligt svaret på F17, också passet över midnatt; (4) "Beviset för Fas 2" (14.12) är uppfyllt; (5) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.5 (14.1) och testfilerna | 2.3, `ResourceRuleSet` och `FixedTimeSlots` (2.4); svaren på F16 och F17 |
-| 2.6 | Avsnitt 14.6: `MaxBookingsPerPeriod`, `CancellationDeadline`, `RequiresApproval` (D122, D123, D128, D130). **`Month` väntar på F17 (punkt b);** `Day`, `Week`, `CancellationDeadline` och `RequiresApproval` kan byggas, men uppgiften startar först när F17 är besvarad (planen). Klar när: (1) filerna för 2.6 i 14.1 finns och `RuleFactory` skapar de tre typerna; (2) testen i 14.6 för varje regel finns, med varje gräns på båda sidor och precis på gränsen, och kvoten räknas per lägenhet (två användare i samma lägenhet) och per lokaltyp; (3) varje text har ett test med hela meddelandet; (4) "Beviset för Fas 2" (14.12) är uppfyllt; (5) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.6 (14.1) och testfilerna | regelmotorns ram (2.3), `SwedishDates` (2.3); svaret på F17 |
-| 2.7 | Avsnitt 14.11, standardreglerna i 14.6, tjänst 5 i 14.8 och raden i 14.9 (D128, D130, D132). **Väntar på F14.** Klar när: (1) `DemoData` och `DemoDataSeeder` finns enligt 14.11 med värdena från svaret på F14; (2) `DemoDataSeederTests` uppfyller testet i 14.11; (3) med seed på ger K35, K15, K16 och K17 EXIT=0, och en andra start (K15 utan K35) lägger inte till några rader (`SELECT count(*)` per tabell före och efter, loggen `seed-igen`); (4) "Beviset för Fas 2" (14.12) är uppfyllt; (5) utfallen står i avsnitt 12. Commit gjord. | `Seed/DemoData.cs`, `Seed/DemoDataSeeder.cs`, `Seed/DemoDataSeederTests.cs` | databasen och `DatabaseInitializer` (2.2), reglerna (2.4–2.6), `docker-compose.yml` (2.2), resurserna i 7.3 (1.14); svaret på F14 |
-| 2.8 | Avsnitt 14.7 (`ApiProblems`, `JsonBody`, `QueryValidation`, texterna för 2.8, `GET /api/resources`, `GET …/slots`, `GET /openapi/v1.json`, `ResourceService`), 14.8 (tjänst 6–7 och pipelinen för 2.8), 5.2 (405) och K39–K40 (D127, D128). Klar när: (1) varje rad i statustabellerna för de tre endpoints har ett integrationstest som asserterar kod, `Content-Type` och hela titeln, och varje fältfel i 14.7 som gäller frågan har ett test; (2) varje `SlotStatus` och `OpensAt`/`Category` prövas med `TestClock`, också gränsen `now` = start och `now` = `OpensAt` ± 1 tick; (3) tiderna i svaren har Stockholms offset, prövat för december och juni; (4) 405 och 404 ger de svenska titlarna, och Fas 1-testerna är gröna; (5) `JsonBody` har egen testfil som prövar varje utfall (också med `charset=utf-8`, `application/jsonx`, 4096 och 4097 byte, djup 4 och 5) även om 2.8 inte har någon endpoint med kropp; (6) K39 och K40 ger det förväntade; (7) "Beviset för Fas 2" (14.12) är uppfyllt; (8) utfallen står i avsnitt 12. Commit gjord. | Application- och Api-filerna för 2.8 (14.1), `Stores/EfResourceStore.cs`, testfilerna | databasen (2.2), `ResourceRuleSet` och reglerna (2.4, 2.5), seed-datan (2.7), `TimeProvider` (2.7), `ProblemTexts.cs` och felhanteringen (1.3) |
-| 2.9 | Avsnitt 14.7 (`POST /api/bookings`, `GET /api/bookings/mine`, `POST …/cancel` utom 409 `SlotTakenTitle`, `BookingService`, texterna för 2.9) och 14.8 (identiteten och tjänst 7) (D122, D125, D126, D127, D128). Klar när: (1) varje rad i statustabellerna för de tre endpoints, utom 409 `SlotTakenTitle`, har ett integrationstest mot databasen med kod, `Content-Type`, hela titeln och för 422 alla `violations` i ordning; (2) varje fältfel i 14.7 för kroppen har ett test, flera fel i samma förfrågan ger alla fel i ett svar, och okända och dubblerade fält avvisas; (3) integrationstest visar en lyckad bokning (`Confirmed`, och `Pending` för en lokal med `RequiresApproval`), en bokning med minst två överträdelser i samma svar, en avbokning före och efter `CancellationDeadline` (± 1 tick), att ett avbokat pass kan bokas igen, och att en misslyckad bokning (400, 404, 422) lämnar tabellen `Bookings` oförändrad (alla rader jämförda före och efter); (4) `HeaderCurrentUserAccessor` prövas med inställningen av och på, huvudet saknat, dubblerat, inte ett GUID och okänd användare; (5) en annan lägenhets bokning ger 404 vid avbokning och syns inte i `mine`; (6) "Beviset för Fas 2" (14.12) är uppfyllt; (7) utfallen står i avsnitt 12. Commit gjord. | Application- och Api-filerna för 2.9 (14.1), `Stores/EfUserDirectory.cs`, `EfBookingStore.cs`, `EfApartmentSession.cs`, testfilerna | databasen (2.2), regelmotorn och reglerna (2.3–2.6), API-grunden (2.8), `appsettings*.json` (2.2) |
+| 2.5 | Avsnitt 14.6: `BookingWindow`, `SlotCategory`, festlokalens pass (D123, D128, D130, D135). Klar när: (1) filerna för 2.5 i 14.1 finns, `ResourceRuleSet` har `Window` och `Category`, och `RuleFactory` skapar båda typerna med parametrarna i 14.6; (2) varje fall i tabellen för `BookingWindow` har ett eget test med hela texten; (3) testfallen för `SlotCategory` och festlokalens pass i 14.6 finns, och en bokning på ett Dam-pass ger ingen överträdelse; (4) varje parameterfel för de två reglerna har ett test med hela meddelandet; (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.5 (14.1) och testfilerna | 2.3, `ResourceRuleSet` och `FixedTimeSlots` (2.4) |
+| 2.6 | Avsnitt 14.6: `MaxBookingsPerPeriod`, `CancellationDeadline`, `RequiresApproval` och "Seed-datan följer reglerna" (D122, D123, D128, D130, D134). Klar när: (1) filerna för 2.6 i 14.1 finns och `RuleFactory` skapar de tre typerna; (2) testen i 14.6 för varje regel finns, med varje gräns på båda sidor och precis på gränsen, och kvoten räknas per lägenhet (två användare i samma lägenhet) och per lokaltyp; (3) varje text har ett test med hela meddelandet; (4) `DemoDataRulesTests` (14.6) är grön vid alla tre seed-tiderna, utan ändring av seed-datan; (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.6 (14.1), `Seed/DemoDataRulesTests.cs` och testfilerna | regelmotorns ram och `SwedishDates` (2.3), reglerna (2.4, 2.5), seed-datan (2.7) |
+| 2.7 | Avsnitt 14.11, standardreglerna i 14.6 (som JSON-text), tjänst 5 i 14.8 och raden i 14.9 (D128, D132, D134, D136, D140). Körs direkt efter 2.2 (A23) och använder inget från 2.3–2.6. Klar när: (1) `DemoData` och `DemoDataSeeder` finns enligt 14.11 (id, förening med `IsDemo`, lägenheter, användare, lokaler, regler som JSON-text, bilder och bokningsmönstret); (2) `DemoDataSeederTests` uppfyller testet i 14.11 vid alla tre tiderna, och `grep -rn "Grannbo.Domain.Rules" api/src/Grannbo.Infrastructure/Seed api/tests/Grannbo.Api.Tests/Seed/DemoDataSeederTests.cs` ger 0 träffar (inklistrad); (3) med seed på ger K35, K15, K16 och K17 EXIT=0, och en andra start (K15 utan K35) lägger inte till några rader (`SELECT count(*)` per tabell före och efter, loggen `seed-igen`); (4) `grep -rnE "[0-9]{12}" api/src/Grannbo.Infrastructure/Seed` ger 0 träffar (inga personnummer, D136); (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | `Seed/DemoData.cs`, `Seed/DemoDataSeeder.cs`, `Seed/DemoDataSeederTests.cs` | databasen och `DatabaseInitializer` (2.2), `StockholmTime` och `TestClock` (2.1), `docker-compose.yml` (2.2), resurserna i 7.3 (1.14), filnamnen i avsnitt 8 (1.14) |
+| 2.8 | Avsnitt 14.7 (`QueryValidation`, `ResourceNotFoundTitle`, `GET /api/resources`, `GET …/slots`, `GET /openapi/v1.json`, `ResourceService`), 14.8 (`AddOpenApi`, tjänst 8 för 2.8 och pipelinen för 2.8) och K39–K40 (D127, D128, D133). Körs efter Fas 3 (A23). Klar när: (1) varje rad i statustabellerna för de tre endpoints, också 401, har ett integrationstest som asserterar kod, `Content-Type` och hela titeln, och varje fältfel i 14.7 som gäller frågan har ett test; (2) varje `SlotStatus` och `OpensAt`/`Category` prövas med `TestClock`, också gränsen `now` = start och `now` = `OpensAt` ± 1 tick; (3) tiderna i svaren har Stockholms offset, prövat för december och juni; (4) `TenantIsolationTests` har fallen för `GET /api/resources` och `…/slots` (14.10); (5) K39 och K40 ger det förväntade; (6) "Beviset för Fas 2" (14.12) är uppfyllt; (7) utfallen står i avsnitt 12. Commit gjord. | `QueryValidation.cs`, Application-filerna under `Resources/`, `ResourceEndpoints.cs`, `Stores/EfResourceStore.cs`, testfilerna | databasen (2.2), `ResourceRuleSet` och reglerna (2.4, 2.5), seed-datan (2.7), `TimeProvider` (2.7), `ApiProblems`, `JsonBody`, `CurrentUser` och `ICurrentUserAccessor` (3.4), JWT (3.5), demo-inloggningen (3.6) |
+| 2.9 | Avsnitt 14.7 (`POST /api/bookings`, `GET /api/bookings/mine`, `POST …/cancel` utom 409 `SlotTakenTitle`, spärren 403, `BookingService`, texterna för 2.9) och 14.8 (tjänst 8 för 2.9) (D122, D125, D127, D128, D133, D137, D140, D146). Klar när: (1) varje rad i statustabellerna för de tre endpoints, utom 409 `SlotTakenTitle`, har ett integrationstest mot databasen med kod, `Content-Type`, hela titeln och för 422 alla `violations` i ordning; (2) varje fältfel i 14.7 för kroppen har ett test, flera fel i samma förfrågan ger alla fel i ett svar, och okända och dubblerade fält avvisas; (3) integrationstest visar en lyckad bokning (`Confirmed`, och `Pending` för en lokal med `RequiresApproval`), en bokning med minst två överträdelser i samma svar, en avbokning före och efter `CancellationDeadline` (± 1 tick), att ett avbokat pass kan bokas igen, och att en misslyckad bokning (400, 403, 404, 422) lämnar tabellen `Bookings` oförändrad (alla rader jämförda före och efter); (4) spärren: en förening vars provperiod slutade (`TrialEndsAtUtc` = now och now − 1 tick) ger 403 med hela texten vid bokning och avbokning, en förening en tick före slutet kan boka, och demoföreningen utan abonnemang kan boka; (4b) en gäst (D146) får 403 `GuestOutsidePeriodTitle` dagen före `From` och dagen efter `To` (lokal tid, också vid lokal midnatt), kan boka och avboka sina egna bokningar från och med `From` till och med `To`, får 403 `GuestNotOwnBookingTitle` när gästen inom sin tid försöker avboka en bokning som en boende i samma lägenhet har gjort (och bokningen står kvar), får 422 med `GuestPeriod`-texten för ett pass utanför sin tid, och gästens bokningar räknas i lägenhetens kvot (F23); (5) `TenantIsolationTests` (14.10) får fallen för de tre endpoints; (6) "Beviset för Fas 2" (14.12) är uppfyllt; (7) utfallen står i avsnitt 12. Commit gjord. | Application- och Api-filerna för 2.9 (14.1), `EfBookingStore.cs`, `EfApartmentSession.cs`, testfilerna | databasen och `Subscriptions` (2.2), `AssociationAccess` (2.1), regelmotorn och reglerna (2.3–2.6), API-grunden (3.4, 2.8), JWT och `TestTokens` (3.5) |
 | 2.10 | Avsnitt 14.7 ("Samtidighet", `TryAddAsync` från 2.10, 409 `SlotTakenTitle`, `InfrastructureTexts.SaveFailed`) (D125, D127, D128). Skyddet gäller i databasen, inte i processen, och därmed också med flera instanser. Klar när: (1) `ConcurrencyTests` kör 20 omgångar, var och en i en ny testdatabas, med 8 samtidiga `POST /api/bookings` av samma pass från 8 olika lägenheter (start samtidigt via en gemensam `TaskCompletionSource`), och kräver i varje omgång exakt ett 201, sju 409 med titeln `Passet är redan bokat.` och exakt en aktiv rad för passet; (2) samma upplägg med testlokalens överlappande pass (`10:00–12:00` och `11:00–13:00`, 14.10) ger exakt ett 201 per omgång; (3) 20 omgångar med 8 samtidiga bokningar av olika tvättpass samma vecka från samma lägenhet (kvot 2) ger exakt två 201 och sex 422 med kvottexten, och lika många aktiva rader som 201; (4) ett annat databasfel i `TryAddAsync` ger 500 utan undantagets text; (5) mutationerna av regel 6 i 14.12 (delindexet, uteslutningsvillkoret, `FOR UPDATE`, fångsten av 23505 respektive 23P01) körs tio gånger var och faller varje gång; (6) "Beviset för Fas 2" (14.12) är uppfyllt; (7) utfallen står i avsnitt 12. Commit gjord. | `Bookings/ConcurrencyTests.cs` | spärrarna (2.2), bokningen och `EfApartmentSession` (2.9) |
+| 3.1 | Avsnitt 15.3, 15.4 (`Users.PersonalNumberHash`), `DemoIdentityLinker`, inställningarna för personnummer och demo i 15.10, K41 (`AddPersonalNumber`) (D136, D141, D142). Körs efter 2.7 (A23). Klar när: (1) `PersonalNumber`, `IPersonalNumberHasher`, `PersonalNumberHasher`, `DemoIdentityLinker`, `AuthConfigurationException` och `AuthConfigurationCheck` (med raderna för personnummer och demo i 15.10, var och en med ett test med hela texten och ett test att API:t avslutas med 1) finns med signaturerna i 15.3; (2) `TryParse` prövas med de två testpersonnumren (godtas), 11 och 13 siffror, bindestreck, fel kontrollsiffra, ogiltigt datum, samordningsnummer (dag 61 och 92) och `null`; `ToString()` ger det maskerade; (3) hashen är 32 byte, lika för samma nummer och nyckel och olika för olika nycklar; (4) `DemoIdentityLinker` kopplar, byter och tar bort kopplingen enligt 15.3, och ett ogiltigt värde ger hela texten i 15.10; (5) migrationen ger delindexet och villkoret i 15.4 (`MigrationTests`), K41 och K34 EXIT=0; (6) `.env.example` har variablerna utan giltiga värden; (7) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.1; (8) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.1 i 15.1 | `User` och databasen (2.1, 2.2), seed-datan och `DemoData` (2.7), `DatabaseInitializer` (2.2) |
+| 3.2 | Avsnitt 15.2 (efter `AVVIKELSER:`, 15.0), 15.5, BankID-raderna i 15.10, `FakeBankIdClient` och mTLS-testet i 15.11, K42 (D142, D145). Klar när: (1) listan `AVVIKELSER:` mot BankID:s dokumentation för v6.0 är lämnad till arkitekten och avgjord innan koden skrevs; (2) `IBankIdClient`, `BankIdHttpClient`, `BankIdHandlerFactory` och `BankIdOptions` finns enligt 15.5, och `AuthConfigurationCheck` prövar BankID-raderna i 15.10; (3) varje rad i feltabellen i 15.5 och varje inställning i 15.10 för BankID har ett test med hela meddelandet; (4) mTLS-testet avvisar en server med ett annat CA; (5) `secrets/` står i `.gitignore`, och `git check-ignore -v secrets/bankid/x.p12` ger EXIT=0 (inklistrad); (6) K42 med användarens testcertifikat gav `Passed: 1` (eller, tills användaren har lagt certifikatet på plats, står K42 som okörd och 3.2 är inte klar); (7) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.2; (8) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.2 i 15.1, `.gitignore` (ändras) | `PersonalNumber` (3.1), `appsettings.json` (2.2) |
+| 3.3 | Avsnitt 15.6, `BankIdQrCode` (D145). Klar när: (1) `BankIdQrCode.Create` och `AutoStartUrl` finns; (2) testet i 15.6 med HMAC uträknad i testet för tiderna 0, 1 och 10, och `qrTimeSeconds` −1 ger hela meddelandet; (3) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.3; (4) utfallen står i avsnitt 12. Commit gjord. | `BankIdQrCode.cs` och testfilen | `Grannbo.UnitTests` (2.1) |
+| 3.4 | Avsnitt 15.6 (flödet och meddelandena), 15.7 (det 3.4 bygger), 15.8 (`CurrentUser`, `IUserDirectory`), endpoints `bankid/start`, `status`, `choose` och `cancel` i 15.9, `BankIdLogins` och `RefreshTokens` i 15.4, JWT-raderna i 15.10, `ApiProblems` och `JsonBody` med texterna märkta 3.4 i 14.7, 405 i 5.2, och K41 (`AddBankIdLoginsAndRefreshTokens`) (D133, D137, D138, D141, D143, D145). Klar när: (1) varje rad i statustabellerna för de fyra endpoints har ett test med kod, `Content-Type` och hela titeln; (2) `BankIdLoginFlowTests` uppfyller listan i 15.11, och en lyckad inloggning ger en JWT med claims enligt 15.7 och kakan `grannbo_refresh` med attributen i 15.7; (3) varje rad i meddelandetabellen i 15.6 har ett test med hela texten; (4) `PersonalNumberLoggingTests` är grön; (5) `JsonBody` har egen testfil som prövar varje utfall (också `charset=utf-8`, `application/jsonx`, 4096 och 4097 byte, djup 4 och 5); (6) K41 och K34 EXIT=0; (7) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.4; (8) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.4 i 15.1, `ApiProblems.cs`, `JsonBody.cs` | BankID-klienten (3.2), QR (3.3), personnummer (3.1), databasen (2.2) |
+| 3.5 | Avsnitt 15.7 (det 3.5 bygger), 15.8 (`ICurrentUserAccessor`, `ClaimsCurrentUserAccessor`, `TestTokens`), `refresh`, `logout` och `GET /api/me` i 15.9, och autentiseringen i 14.8 (D133, D137, D138, D140). Klar när: (1) `RefreshAsync`, `LogoutAsync`, `AddJwtBearer` och `ClaimsCurrentUserAccessor` finns; (2) `SessionTests` uppfyller listan i 15.11, och varje 401-fall i 15.8 har ett test; (3) `GET /api/me` ger fälten i 15.9, också `canBook` `false` efter provperiodens slut och `true` för demo; (4) `TenantIsolationTests` skapas med fallet för `GET /api/me` (2.8 och 2.9 lägger till sina); (5) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.5; (6) utfallen står i avsnitt 12. Commit gjord. | filerna för 3.5 i 15.1, `tests/Shared/TestTokens.cs`, `Tenancy/TenantIsolationTests.cs` | `SessionService`, `CurrentUser` och `IUserDirectory` (3.4), `AssociationAccess` (2.1) |
+| 3.6 | Demo-inloggningen i 15.9 och raden `Demo:LoginEnabled` i 15.10, K43 (A28, D144). Klar när: (1) `DemoLoginService` och `POST /api/auth/demo` finns; (2) `DemoLoginTests` uppfyller testet i 15.9, också att endpointen aldrig loggar in en användare i en förening som inte är demo; (3) K43 ger EXIT=0 med `accessToken`; (4) "Beviset för Fas 2" (14.12) gäller med `<U>` = 3.6; (5) utfallen står i avsnitt 12. Commit gjord. | `DemoLoginService.cs`, testfilerna | `DemoData` (2.7), sessionen (3.5) |
+| 3.7 | Avsnitt 15.13 och 15.14, K44 (A17, A23, A28, D145). Klar när: (1) `/logga-in`, `/inloggad`, `BankIdQr`, `authSession`, `api.ts` och den ändrade `LoginButton` finns, med tester för varje komponent och modul (polling med `vi.setSystemTime`, avbrott vid unmount, `aria-live`, QR-kodens `aria-label`, demoknapparna, utloggning); (2) K8–K11 och K29 för de nya filerna med EXIT=0; (3) `docs/bankid.md` har rubrikerna i 15.14 och inga personnummer, lösenord eller certifikat; (4) användaren har bekräftat K44 för QR och autostart; (5) utfallen står i avsnitt 12; (6) villkoren för att Fas 3 är klar (F22, 15.15) är uppfyllda, med sammanfattningen och testresultaten lämnade till användaren. Commit gjord. | filerna under `web/` i 15.1, `docs/bankid.md` | API:t för inloggningen (3.4–3.6), `LoginButton` (1.12), routern (1.5b) |
 | 2.11 | Avsnitt 14.12, "CI från 2.11", och 5.4 (D128, D131). Klar när: (1) `ci.yml` har jobbet `api` exakt enligt 14.12, och jobbet `web` är oförändrat; (2) lokalt ger K32, K3, K4, K5, K34 och K6 EXIT=0, med antalet test och `Failed: 0` ordagrant; (3) en körning på GitHub (remote `origin`, F4) är grön i båda jobben, och jobbet `api` visar att testerna mot PostgreSQL och `ConcurrencyTests` kördes (testnamnen eller antalet i loggen), med körningens länk och tid redovisade; (4) `d-id` och `kod-oforandrad` (med sökvägen `.github`) enligt 14.12; (5) utfallen står i avsnitt 12. Commit gjord. | - | CI (1.6), testerna från 2.1–2.10 |
 
 ## 12. Verifieringsstatus (den enda platsen för "körd/okörd")
@@ -11083,8 +11098,12 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | K36 | migrationshistoriken med `psql` i `db` (14.12) | Okörd. Skriven i 2.0; körs i 2.2. |
 | K37 | databastesterna med `DOCKER_HOST=tcp://127.0.0.1:1` (14.12) | Okörd. Skriven i 2.0; körs i 2.2. |
 | K38 | `dotnet test … --collect "Code Coverage;Format=cobertura"` (14.12) | Okörd. Skriven i 2.0; körs i 2.1–2.10. Att insamlaren `Code Coverage` följer med `Microsoft.NET.Test.Sdk` är okontrollerat; ger K38 fel lämnas det tillbaka till arkitekten. |
-| K39 | `curl.exe … /api/resources` mot Compose (14.12) | Okörd. Skriven i 2.0; körs i 2.8. |
+| K39 | demo-inloggning och `curl.exe … /api/resources` mot Compose (14.12) | Okörd. Skriven i 2.0, ändrad 2026-12-01 (D137); körs i 2.8. |
 | K40 | `curl.exe … /slots` för december och juni mot Compose (14.12) | Okörd. Skriven i 2.0; körs i 2.8. |
+| K41 | `timeout 600 dotnet ef migrations add <Namn> …` för Fas 3 (15.12) | Okörd. Skriven 2026-12-01; körs i 3.1 och 3.4. |
+| K42 | `BankIdLive`-testet mot BankID:s testmiljö (15.12) | Okörd. Skriven 2026-12-01; körs i 3.2 när användaren har lagt testcertifikatet på plats. |
+| K43 | demo-inloggningen mot Compose med `curl.exe` (15.12) | Okörd. Skriven 2026-12-01; körs i 3.6. |
+| K44 | inloggning med test-BankID i webbläsaren, bekräftad av användaren (15.12) | Okörd. Skriven 2026-12-01; körs i 3.7. |
 | - | Typsnittspaketen | Kontrollerade av byggaren i en kopia i 1.7-förstudien 2026-11-20: `@fontsource-variable/fraunces` 5.3.0 och `@fontsource-variable/inter` 5.3.0, båda med licens `OFL-1.1` och `font-family` `'Fraunces Variable'` respektive `'Inter Variable'`. Alla `url()` i paketens CSS pekade på lokala `./files/*.woff2`; sökningen efter `http` gav 0 träffar. Kontrollerade av byggaren i 1.7 (2026-11-20, commit 1ac1aef): `npm view` gav version 5.3.0 och licens `OFL-1.1` för båda paketen; `./index.css` exporteras via mönstret `"./*.css"`; `prettier --check` på `tokens.css`, `index.css` och `main.tsx`, maskinellt utdragna ur 4.6, gav EXIT=0. `font-family` ingick inte i byggarens redovisning i 1.7; arkitekten läste 2026-11-20 de installerade `web/node_modules/@fontsource-variable/fraunces/index.css` och `.../inter/index.css`: första `@font-face` har `font-family: 'Fraunces Variable';` respektive `font-family: 'Inter Variable';`, och båda paketens `package.json` har `"version": "5.3.0"`, `"license": "OFL-1.1"` och exporten `"./*.css"`. |
 | - | Spärren mot externa typsnittsvärdar, M1–M3 (4.3) | Körda av byggaren i 1.7 (2026-11-20, commit 1ac1aef) i kopian `.scratch/tc`, en i taget: M1, M2 och M3 gav alla EXIT=1 i K11, och varje gång var `fonts-local.test.ts` den enda fallerade testfilen. |
 | - | Låsta webbversioner | Låsta av byggaren 2026-11-20 i 1.5 (`--save-exact`): react och react-dom 19.3.1, vite 8.3.8, @vitejs/plugin-react 6.3.0, typescript 6.0.3, tailwindcss och @tailwindcss/vite 4.3.5, eslint och @eslint/js 9.39.5, typescript-eslint 8.73.0, eslint-plugin-react-hooks 7.1.1, eslint-plugin-react-refresh 0.5.8, eslint-plugin-jsx-a11y 6.10.2, globals 17.14.0, eslint-config-prettier 10.1.8, prettier 3.10.1, vitest 5.1.1, jsdom 31.0.1, @testing-library/react 16.3.3, @testing-library/dom 10.4.2, @testing-library/user-event 14.6.13, @testing-library/jest-dom 8.0.0, @types/react och @types/react-dom 19.3.0, @types/node 24.19.2. Låsta av byggaren 2026-11-20 i 1.8 (commit e5237ad, `web/package.json`): @playwright/test 1.65.1 (D56) och @vitest/coverage-v8 5.1.1 (D54). |
@@ -11283,27 +11302,47 @@ Kvar är förutsättningar som inte är öppna frågor:
   det tillbaka till arkitekten. (Frågan om `dotnet format` och `.slnx` stängdes
   i 1.3, se K5.)
 
-**Öppna frågor för Fas 2 (2.0, D130).** Ställda till användaren av
-projektledaren; de förs in i `docs/decisions.md`. Vad svaret ska avgöra, och
-vad i den här filen som väntar på det, står i 14.13:
-- F14 (demoföreningens innehåll) blockerar 2.7.
-- F16 (Dam, Herr och Gemensamt i bastun) blockerar 2.5.
-- F17 (festlokalens pass, kvot och bokningsfönster) blockerar 2.5 och 2.6.
-- F15 och F18 blockerar inget i Fas 2. Tills F18 är besvarad har bokningen
-  specens fem statusar och ingen städkontroll (14.2).
+**Fas 2 och Fas 3: besvarade frågor (D130, D133–D136).** F14, F16 och F17
+besvarades 2026-12-01 och är inarbetade i 14.6, 14.11 och 14.13. F15 och F18
+blockerar inget i Fas 2 eller Fas 3; tills F18 är besvarad har bokningen
+specens fem statusar och ingen städkontroll (14.2). A22 (flera föreningar) är
+inarbetad i avsnitt 14 (D133) och A23 (BankID mot testmiljön, ordningen) i
+avsnitt 14 och 15 (D134, D137). Öppna frågor som avsnitt 15 väcker står i
+15.13.
 
-## 14. Fas 2: backend och databas (2.0, D121–D132)
+## 14. Fas 2: backend och databas (2.0, D121–D137, D139, D140, D146)
 
 Källa: specens avsnitt 1, 2, 3 och 7, `docs/plan.md` ("Fas 2 – uppgifter"),
-A21 och F11 (b) i `docs/decisions.md`. Allt i det här avsnittet är bindande
-på samma sätt som resten av filen (avsnitt 0). Kommandon har id i 5.1 eller
-här, och om de är körda står bara i avsnitt 12. **Inget kommando i det här
-avsnittet är kört**; arkitekten har inget skal (D2). Tal och datum i
-testfallen nedan är uträknade för hand av arkitekten i 2.0. Ger en körning
-ett annat värde lämnas det tillbaka till arkitekten innan testet ändras.
+A21, A22, A23, F11 (b), F14, F16 och F17 i `docs/decisions.md`. Allt i det
+här avsnittet är bindande på samma sätt som resten av filen (avsnitt 0).
+Kommandon har id i 5.1, 14.12 eller 15.12, och om de är körda står bara i
+avsnitt 12. **Inget kommando i det här avsnittet är kört**; arkitekten har
+inget skal (D2). Tal och datum i testfallen nedan är uträknade för hand av
+arkitekten. Ger en körning ett annat värde lämnas det tillbaka till
+arkitekten innan testet ändras.
 
-Markeringen **Väntar på F<n>** betyder att stycket inte får byggas förrän
-frågan är besvarad och arkitekten har skrivit in svaret här med ett D-beslut.
+**Ordningen (A23, D134):** 2.1, 2.2 och 2.7 först, sedan inloggningen i
+avsnitt 15 (3.1–3.7), sedan 2.3–2.6 och 2.8–2.11. Därför skapas
+`StockholmTime` och `TestClock` i 2.1 (2.7 behöver dem), och 2.7 använder
+inget från 2.3–2.6: seed-datan lagrar reglerna som JSON-text och lägger
+bokningarna efter ett fast mönster som följer standardreglerna av sig självt
+(14.11). Att den gör det prövas med regelmotorn först i 2.6.
+
+**Föreningen är gränsen för all data (A22, D133).** Varje rad som hör till en
+förening bär föreningens id, och databasen hindrar med sammansatta främmande
+nycklar att en rad pekar på en rad i en annan förening (14.3). Varje anrop
+bestäms till exakt en förening, den inloggade användarens (15.8). Ingen
+endpoint tar emot ett förenings-id från klienten. Varje läsning och
+skrivning i Application och Infrastructure får föreningens id som parameter
+och filtrerar på det.
+
+**Självregistrering och abonnemang (A24–A26, D139).** Grannbo är bara för
+bostadsrättsföreningar (A24). Modellen i 2.1 och 2.2 har redan det som
+självregistrering, inbjudan av boende och ett abonnemang med provperiod
+behöver (vem som registrerade föreningen, verifiering, inbjudningar,
+abonnemang med status), så att de kan byggas senare utan ny grundstruktur.
+Flödena själva, betalningen och priserna specas inte än: de väntar på F19,
+F20 och F21 (14.13).
 
 ### 14.1 Mappstruktur för `api/` i Fas 2
 
@@ -11324,7 +11363,11 @@ api/
 │  │  ├─ Users/User.cs, Users/UserRole.cs                    (2.1)
 │  │  ├─ Resources/Resource.cs, ResourceType.cs, ResourceImage.cs, ResourceRule.cs (2.1)
 │  │  ├─ Bookings/Booking.cs, Bookings/BookingStatus.cs      (2.1)
-│  │  ├─ Time/StockholmTime.cs, Time/SwedishDates.cs         (2.3)
+│  │  ├─ Subscriptions/Subscription.cs, SubscriptionStatus.cs (2.1, D139)
+│  │  ├─ Invitations/Invitation.cs                           (2.1, D139)
+│  │  ├─ Time/StockholmTime.cs                               (2.1, D134)
+│  │  ├─ Time/SwedishDates.cs                                (2.3)
+│  │  ├─ Users/PersonalNumber.cs                             (3.1, 15.3)
 │  │  └─ Rules/
 │  │     ├─ IBookingRule.cs, RuleResult.cs, RuleViolation.cs, BookingAction.cs,
 │  │     │  BookingRequest.cs, BookedSlot.cs, RuleContext.cs, RuleEvaluation.cs,
@@ -11338,7 +11381,8 @@ api/
 │  ├─ Grannbo.Application/            Refererar bara Domain, inga paket
 │  │  ├─ Resources/IResourceStore.cs, ResourceView.cs, ResourceImageView.cs,
 │  │  │  SlotView.cs, SlotStatus.cs, SlotListResult.cs, ResourceService.cs (2.8)
-│  │  ├─ Users/CurrentUser.cs, Users/IUserDirectory.cs       (2.9)
+│  │  ├─ Users/CurrentUser.cs, Users/IUserDirectory.cs       (3.4, 15.8)
+│  │  ├─ Auth/…                                              (3.1–3.6, filerna i 15.1)
 │  │  └─ Bookings/IBookingStore.cs, IApartmentSession.cs, BookingView.cs,
 │  │     CreateBookingCommand.cs, CreateBookingResult.cs, CancelBookingResult.cs,
 │  │     BookingService.cs                                   (2.9)
@@ -11350,29 +11394,35 @@ api/
 │  │  ├─ Persistence/Configurations/<Entitet>Configuration.cs, en per entitet (2.2)
 │  │  ├─ Persistence/Migrations/      InitialCreate + snapshot, genererade med K33 (2.2)
 │  │  ├─ Stores/EfResourceStore.cs                           (2.8)
-│  │  ├─ Stores/EfUserDirectory.cs, EfBookingStore.cs, EfApartmentSession.cs (2.9)
-│  │  └─ Seed/DemoData.cs, Seed/DemoDataSeeder.cs            (2.7)
+│  │  ├─ Stores/EfBookingStore.cs, EfApartmentSession.cs     (2.9)
+│  │  ├─ Stores/EfUserDirectory.cs                           (3.4)
+│  │  ├─ Auth/…, BankId/…                                    (3.1–3.6, filerna i 15.1)
+│  │  └─ Seed/DemoData.cs, Seed/DemoDataSeeder.cs            (2.7; DemoIdentityLinker.cs i 3.1)
 │  └─ Grannbo.Api/
-│     ├─ Program.cs                   (ändras i 2.2, 2.7, 2.8, 2.9; ordningen i 14.8)
-│     ├─ ProblemTexts.cs              (utökas i 2.8, 2.9, 2.10; texterna i 14.7)
-│     ├─ appsettings.json, appsettings.Development.json (ändras i 2.2, 2.9; 14.8)
-│     ├─ Http/ApiProblems.cs, Http/JsonBody.cs, Http/QueryValidation.cs (2.8)
+│     ├─ Program.cs                   (ändras i 2.2, 2.7, 3.4–3.6, 2.8, 2.9; ordningen i 14.8)
+│     ├─ ProblemTexts.cs              (utökas i 3.4, 2.8, 2.9, 2.10; texterna i 14.7 och 15.9)
+│     ├─ appsettings.json, appsettings.Development.json (ändras i 2.2, 3.1, 3.2, 3.5, 3.6; 14.8 och 15.10)
+│     ├─ Http/ApiProblems.cs, Http/JsonBody.cs                (3.4, D134)
+│     ├─ Http/QueryValidation.cs                             (2.8)
+│     ├─ Auth/…                       (3.4–3.6, filerna i 15.1)
 │     ├─ Resources/ResourceEndpoints.cs                      (2.8)
-│     ├─ Users/ICurrentUserAccessor.cs, Users/HeaderCurrentUserAccessor.cs (2.9)
 │     └─ Bookings/BookingEndpoints.cs, Bookings/CreateBookingInput.cs (2.9)
 └─ tests/
-   ├─ Shared/TestClock.cs             Länkas in i båda testprojekten (2.3; i Api.Tests från 2.8)
+   ├─ Shared/TestClock.cs             Länkas in i båda testprojekten (2.1; i Api.Tests från 2.7)
+   ├─ Shared/TestTokens.cs            Skapar JWT för testerna med testnyckeln (3.5, 15.8); länkas in i Api.Tests
    ├─ Grannbo.UnitTests/              xUnit utan Docker. Refererar Domain och Application (2.1)
    │  └─ <samma mappar som src>/<Klass>Tests.cs, en testfil per källfil (14.10)
    └─ Grannbo.Api.Tests/              Fanns från 1.3
-      ├─ GrannboApiFactory.cs         (ändras i 2.2, 2.8; 14.10)
+      ├─ GrannboApiFactory.cs         (ändras i 2.2, 2.7, 3.4; 14.10)
+      ├─ Tenancy/TenantIsolationTests.cs (3.5; utökas av 2.8 och 2.9 och varje senare uppgift med en endpoint, 14.10)
+      ├─ Auth/…                       (3.1–3.6, filerna i 15.1)
       ├─ Database/PostgresFixture.cs, PostgresCollection.cs, TestDatabase.cs,
       │  TestData.cs, TestTimeouts.cs (2.2), + PostgresFixtureTests.cs,
       │  MigrationTests.cs, BookingConstraintTests.cs, StartupTests.cs (2.2)
       ├─ Infrastructure/<Klass>Tests.cs, en per källfil i Infrastructure (uppgiften som skapar källfilen)
       ├─ Resources/ResourceEndpointsTests.cs, SlotEndpointTests.cs, OpenApiTests.cs (2.8)
       ├─ Bookings/CreateBookingEndpointTests.cs, CancelBookingEndpointTests.cs,
-      │  MyBookingsEndpointTests.cs, HeaderCurrentUserAccessorTests.cs (2.9)
+      │  MyBookingsEndpointTests.cs (2.9)
       ├─ Bookings/ConcurrencyTests.cs (2.10)
       └─ Seed/DemoDataSeederTests.cs (2.7)
 ```
@@ -11395,6 +11445,9 @@ Regler för strukturen:
 - `TestClock.cs` ligger en gång, i `api/tests/Shared/`, och länkas in med
   `<Compile Include="..\Shared\TestClock.cs" Link="Shared\TestClock.cs" />`.
   Dess testfil är `Grannbo.UnitTests/Shared/TestClockTests.cs`.
+  `TestTokens.cs` länkas in på samma sätt i `Grannbo.Api.Tests` och har
+  testfilen `Grannbo.Api.Tests/Auth/TestTokensTests.cs`.
+- Filerna för inloggningen (3.1–3.7) står i 15.1, inte här.
 
 ### 14.2 Domänmodell (2.1)
 
@@ -11402,13 +11455,23 @@ Regler för strukturen:
 erDiagram
   Associations ||--o{ Apartments : har
   Associations ||--o{ Resources : har
+  Associations ||--o{ Users : "har (samma förening som lägenheten)"
+  Associations ||--o{ Bookings : "har (samma förening som lokal, lägenhet och användare)"
   Apartments ||--o{ Users : bor
   Apartments ||--o{ Bookings : "äger (kvoter per lägenhet)"
   Users ||--o{ Bookings : "skapade"
   Resources ||--o{ ResourceImages : har
   Resources ||--o{ ResourceRules : "regler som data"
   Resources ||--o{ Bookings : bokas
+  Associations ||--o| Subscriptions : "abonnemang (inte demo)"
+  Associations ||--o{ Invitations : "inbjudningar till boende"
+  Apartments ||--o{ Invitations : "gäller"
 ```
+
+Föreningen är gränsen (A22, D133). `Apartments`, `Users`, `Resources` och
+`Bookings` har kolumnen `AssociationId`; `ResourceImages` och
+`ResourceRules` hör till föreningen genom sin lokal (de pekar inte på något
+annat). Inloggningens tabeller står i 15.4.
 
 Alla id är `Guid` och sätts av anroparen (seed och tjänster använder
 `Guid.CreateVersion7()`; seed använder fasta id, 14.11). Alla tider i
@@ -11423,9 +11486,57 @@ public sealed class DomainException(string message) : Exception(message);
 namespace Grannbo.Domain.Associations;
 public sealed class Association
 {
-    public Association(Guid id, string name);
+    public Association(Guid id, string name, bool isDemo, string? organizationNumber, DateTimeOffset createdAtUtc);
     public Guid Id { get; }
     public string Name { get; }               // 1–200 tecken
+    public bool IsDemo { get; }               // true bara för demoföreningen (A22); visas som demo i webben
+    public string? OrganizationNumber { get; } // "NNNNNN-NNNN" (10 siffror, Luhn), unikt; null för demo (A26, F21)
+    public DateTimeOffset CreatedAtUtc { get; }
+    public Guid? RegisteredByUserId { get; }  // styrelseledamoten som registrerade föreningen; null för demo
+    public DateTimeOffset? VerifiedAtUtc { get; } // när rätten att företräda föreningen visades (F21); null = inte verifierad
+    public void SetRegisteredBy(Guid userId);          // en gång, kastar om redan satt
+    public void MarkVerified(DateTimeOffset nowUtc);   // en gång, kastar om redan satt
+}
+
+namespace Grannbo.Domain.Subscriptions;
+public enum SubscriptionStatus { Trial, Active, PastDue, Cancelled, Expired }
+public sealed class Subscription               // ett per förening; demoföreningen har inget (A25)
+{
+    public static readonly TimeSpan TrialLength = TimeSpan.FromDays(7); // F20: 7 dagar (exakt 7 × 24 h, D140)
+    public static Subscription StartTrial(Guid id, Guid associationId, DateTimeOffset startUtc);
+    public Guid Id { get; }  public Guid AssociationId { get; }
+    public SubscriptionStatus Status { get; } // lagrad status
+    public string? PlanCode { get; }          // nivån (F20); null under provperioden
+    public DateTimeOffset StartedAtUtc { get; }
+    public DateTimeOffset? TrialEndsAtUtc { get; } // = StartedAtUtc + TrialLength
+    public DateTimeOffset? CurrentPeriodEndsAtUtc { get; }
+    public DateTimeOffset? CancelledAtUtc { get; }
+    public SubscriptionStatus StatusAt(DateTimeOffset nowUtc); // lagrad Trial och now >= TrialEndsAtUtc ger Expired
+    // Övergången till Active och PastDue/Cancelled specas med betalningen (F19 (c): senare)
+}
+
+namespace Grannbo.Domain.Subscriptions;
+public static class AssociationAccess          // spärren efter provperioden (F20, D140)
+{
+    public static bool CanBook(Association association, Subscription? subscription, DateTimeOffset nowUtc);
+}
+
+namespace Grannbo.Domain.Invitations;
+public sealed class Invitation                 // inbjudan av en boende eller gäst till en lägenhet (A26, A29, F21)
+{
+    public static Invitation Create(Guid id, Guid associationId, Guid apartmentId, UserRole role,
+        byte[] codeHash, Guid createdByUserId, UserRole createdByRole, DateTimeOffset createdAtUtc,
+        DateTimeOffset expiresAtUtc, GuestPeriod? guestPeriod);
+    public Guid Id { get; }  public Guid AssociationId { get; }  public Guid ApartmentId { get; }
+    public UserRole Role { get; }
+    public GuestPeriod? GuestPeriod { get; }  // satt om och bara om Role == Guest
+    public void EnsureUsable(DateTimeOffset nowUtc); // kastar om inbjudan är använd, återkallad eller utgången
+    public byte[] CodeHash { get; }           // 32 byte, HMAC-SHA256 av koden; koden själv lagras aldrig
+    public Guid CreatedByUserId { get; }
+    public DateTimeOffset CreatedAtUtc { get; }  public DateTimeOffset ExpiresAtUtc { get; }
+    public DateTimeOffset? UsedAtUtc { get; }  public Guid? UsedByUserId { get; }
+    public DateTimeOffset? RevokedAtUtc { get; }
+    // Hur koden skapas, delas ut och löses in specas med F21
 }
 
 namespace Grannbo.Domain.Apartments;
@@ -11438,14 +11549,22 @@ public sealed class Apartment
 }
 
 namespace Grannbo.Domain.Users;
-public enum UserRole { Resident, Board }
+public enum UserRole { Resident, Board, Guest }   // Guest från A29 (D146)
+public sealed record GuestPeriod(DateOnly From, DateOnly To);  // lokala datum i Stockholm, båda inklusive
 public sealed class User
 {
-    public User(Guid id, Guid apartmentId, string displayName, UserRole role);
+    public User(Guid id, Guid associationId, Guid apartmentId, string displayName, UserRole role,
+                GuestPeriod? guestPeriod = null, Guid? invitedByUserId = null);
     public Guid Id { get; }
-    public Guid ApartmentId { get; }          // varje användare hör till en lägenhet, också styrelsen
+    public Guid AssociationId { get; }        // samma förening som lägenheten (databasen, 14.3)
+    public Guid ApartmentId { get; }          // varje användare hör till en lägenhet, också styrelsen och gäster (värdens lägenhet)
     public string DisplayName { get; }        // 1–100 tecken
     public UserRole Role { get; }
+    public GuestPeriod? GuestPeriod { get; }  // satt om och bara om Role == Guest
+    public Guid? InvitedByUserId { get; }     // den boende som bjöd in gästen; satt om och bara om Role == Guest
+    public void SetGuestPeriod(GuestPeriod period); // bara för gäster; värden kan ändra tiden
+    public bool IsGuestActiveOn(DateOnly localDate); // true för andra roller; för gäst From <= datum <= To
+    // 3.1 lägger till PersonalNumberHash och LinkPersonalNumber/UnlinkPersonalNumber (15.3)
 }
 
 namespace Grannbo.Domain.Resources;
@@ -11487,9 +11606,9 @@ namespace Grannbo.Domain.Bookings;
 public enum BookingStatus { Pending, Confirmed, Completed, Cancelled, Rejected }
 public sealed class Booking
 {
-    public static Booking Create(Guid id, Guid resourceId, Guid apartmentId, Guid createdByUserId,
+    public static Booking Create(Guid id, Guid associationId, Guid resourceId, Guid apartmentId, Guid createdByUserId,
         DateTimeOffset startUtc, DateTimeOffset endUtc, bool requiresApproval, DateTimeOffset createdAtUtc);
-    public Guid Id { get; }  public Guid ResourceId { get; }
+    public Guid Id { get; }  public Guid AssociationId { get; }  public Guid ResourceId { get; }
     public Guid ApartmentId { get; }        // bokningen tillhör lägenheten
     public Guid CreatedByUserId { get; }
     public DateTimeOffset StartUtc { get; }  public DateTimeOffset EndUtc { get; }
@@ -11516,9 +11635,24 @@ Beteende (D122):
 - Kvoterna räknas per lägenhet och per `ResourceType` (D122): två
   tvättstugor i samma förening delar lägenhetens tvättkvot.
 - **F18 (städkontroll) ingår inte.** Statusarna är specens fem.
-- **F16:** om svaret kräver att en användare har en egenskap som avgör vem
-  som får boka Dam- eller Herr-pass, behöver `User` ett nytt fält och en ny
-  migration. Övriga svarsalternativ klarar modellen utan ändring (14.13).
+- **Provperioden och spärren (F20, D140).** `StartTrial` sätter
+  `Status = Trial` och `TrialEndsAtUtc = startUtc + TrialLength`. Inget
+  jobb skriver `Expired`: `StatusAt(now)` härleder det, på samma sätt som
+  `Completed` för bokningar. `AssociationAccess.CanBook` är `true` när
+  föreningen är demo (`IsDemo`, oavsett abonnemang); annars `false` om
+  `subscription` är `null`; annars `true` bara när `StatusAt(now)` är
+  `Trial`, eller `Active` med `CurrentPeriodEndsAtUtc` `null` eller senare
+  än `now`. Spärren stoppar boka och avboka (14.7), inte läsning; datan
+  sparas, och när den raderas avgörs senare (F20). Testen: `now` =
+  `TrialEndsAtUtc` − 1 tick (`true`), exakt (`false`) och + 1 tick
+  (`false`); demo utan abonnemang (`true`); ingen demo utan abonnemang
+  (`false`); `Active` med och utan periodslut.
+- **F16 besvarad: bara märkning.** Grannbo lagrar inget kön, och `User`
+  får inget fält för det (14.13).
+- **Föreningen (D133):** domänen kan inte själv se att lägenhet, lokal och
+  användare hör till samma förening (den har bara id:n); det garanterar
+  databasen med de sammansatta främmande nycklarna i 14.3, och tjänsterna
+  hämtar aldrig en rad utan att filtrera på föreningens id.
 
 Feltabell, `DomainException` (alla publika konstruktorer och metoder i
 Domain/Associations, Apartments, Users, Resources och Bookings). Villkoren
@@ -11530,9 +11664,28 @@ mäts i textelement (`StringInfo.LengthInTextElements`), och tom betyder
 |---|---|
 | `Association`: `id == Guid.Empty` | `Föreningens id får inte vara tomt.` |
 | `Association`: namn tomt / > 200 | `Föreningens namn får inte vara tomt.` / `Föreningens namn får vara högst 200 tecken.` |
+| `Association`: `isDemo` och `organizationNumber` inte null | `En demoförening har inget organisationsnummer.` |
+| `Association`: `organizationNumber` matchar inte `^\d{6}-\d{4}$`, eller kontrollsiffran (Luhn över de tio siffrorna) stämmer inte | `Organisationsnumret måste ha formen NNNNNN-NNNN och en giltig kontrollsiffra.` |
+| `SetRegisteredBy`: `userId` tomt / redan satt | `Användarens id får inte vara tomt.` / `Föreningen har redan en registrerande användare.` |
+| `MarkVerified`: redan verifierad | `Föreningen är redan verifierad.` |
+| `Subscription.StartTrial`: `id` / `associationId` tomt | `Abonnemangets id får inte vara tomt.` / `Föreningens id får inte vara tomt.` |
+| `AssociationAccess.CanBook`: `subscription` hör till en annan förening än `association` | `Abonnemanget hör inte till föreningen.` |
+| `Invitation.Create`: `id` / `associationId` / `apartmentId` / `createdByUserId` tomt | `Inbjudans id får inte vara tomt.` / `Föreningens id får inte vara tomt.` / `Lägenhetens id får inte vara tomt.` / `Användarens id får inte vara tomt.` |
+| `Invitation.Create`: `!Enum.IsDefined(role)` | `Okänd roll.` |
+| `Invitation.Create`: `createdByRole` är `Guest` | `En gäst kan inte bjuda in någon.` |
+| `Invitation.Create`: `role` är `Guest` och `guestPeriod` är `null`, eller `role` är inte `Guest` och `guestPeriod` är satt | `En gästinbjudan måste ha en tid, och bara en gästinbjudan får ha en.` |
+| `Invitation.Create`, `User`, `SetGuestPeriod`: `GuestPeriod.To < GuestPeriod.From` | `Gästens tid måste sluta samma dag eller efter att den börjar.` |
+| `Invitation.EnsureUsable`: `UsedAtUtc` satt | `Inbjudan har redan använts.` |
+| `Invitation.EnsureUsable`: `RevokedAtUtc` satt | `Inbjudan har återkallats.` |
+| `Invitation.EnsureUsable`: `nowUtc >= ExpiresAtUtc` (utgången inbjudan) | `Inbjudan har gått ut.` |
+| `User`: `role` är `Guest` utan `guestPeriod` eller utan `invitedByUserId`, eller en annan roll med något av dem | `En gäst måste ha en tid och en värd, och bara en gäst får ha dem.` |
+| `SetGuestPeriod`: användaren är inte gäst | `Bara en gäst har en tid.` |
+| `Invitation.Create`: `codeHash` inte 32 byte | `Inbjudans kod måste vara en hash på 32 byte.` |
+| `Invitation.Create`: `expiresAtUtc <= createdAtUtc` | `Inbjudan måste gälla efter att den skapats.` |
+| `Association`, `Subscription`, `Invitation`: någon tid med `Offset != TimeSpan.Zero` | `Tiden måste anges i UTC.` |
 | `Apartment`: `id` / `associationId` tomt | `Lägenhetens id får inte vara tomt.` / `Föreningens id får inte vara tomt.` |
 | `Apartment`: nummer tomt / > 20 | `Lägenhetsnumret får inte vara tomt.` / `Lägenhetsnumret får vara högst 20 tecken.` |
-| `User`: `id` / `apartmentId` tomt | `Användarens id får inte vara tomt.` / `Användaren måste höra till en lägenhet.` |
+| `User`: `id` / `associationId` / `apartmentId` tomt | `Användarens id får inte vara tomt.` / `Föreningens id får inte vara tomt.` / `Användaren måste höra till en lägenhet.` |
 | `User`: namn tomt / > 100 | `Användarens namn får inte vara tomt.` / `Användarens namn får vara högst 100 tecken.` |
 | `User`: `!Enum.IsDefined(role)` | `Okänd roll.` |
 | `Resource`: `id` / `associationId` tomt | `Lokalens id får inte vara tomt.` / `Föreningens id får inte vara tomt.` |
@@ -11549,7 +11702,7 @@ mäts i textelement (`StringInfo.LengthInTextElements`), och tom betyder
 | `AddRule`: `id` tomt | `Regelns id får inte vara tomt.` |
 | `AddRule`: typ tom / > 50 | `Regeltypen får inte vara tom.` / `Regeltypen får vara högst 50 tecken.` |
 | `AddRule`: parametrarna går inte att tolka som JSON, eller är inte ett objekt | `Regelns parametrar måste vara ett JSON-objekt.` |
-| `Booking.Create`: `id` / `resourceId` / `apartmentId` / `createdByUserId` tomt | `Bokningens id får inte vara tomt.` / `Lokalens id får inte vara tomt.` / `Lägenhetens id får inte vara tomt.` / `Användarens id får inte vara tomt.` |
+| `Booking.Create`: `id` / `associationId` / `resourceId` / `apartmentId` / `createdByUserId` tomt | `Bokningens id får inte vara tomt.` / `Föreningens id får inte vara tomt.` / `Lokalens id får inte vara tomt.` / `Lägenhetens id får inte vara tomt.` / `Användarens id får inte vara tomt.` |
 | `Booking.Create`, `StatusAt`, `Cancel`: någon tid med `Offset != TimeSpan.Zero` | `Tiden måste anges i UTC.` |
 | `Booking.Create`: `endUtc <= startUtc` | `Passets slut måste vara efter starten.` |
 | `Cancel`: `StatusAt(now)` är inte `Pending` eller `Confirmed` | `Bara en väntande eller bekräftad bokning kan avbokas.` |
@@ -11574,15 +11727,27 @@ Tider är `timestamp with time zone`. `ResourceRules.Parameters` är `jsonb`.
 
 | Tabell | Kolumner (typ, null?) | Nycklar, index och villkor (exakta namn) |
 |---|---|---|
-| `Associations` | `Id uuid`, `Name varchar(200)` | `PK_Associations` |
-| `Apartments` | `Id uuid`, `AssociationId uuid`, `Number varchar(20)` | `PK_Apartments`; FK → `Associations` (Restrict); unikt `IX_Apartments_AssociationId_Number` |
-| `Users` | `Id uuid`, `ApartmentId uuid`, `DisplayName varchar(100)`, `Role text` | `PK_Users`; FK → `Apartments` (Restrict); `CK_Users_Role`: `"Role" IN ('Resident', 'Board')` |
-| `Resources` | `Id uuid`, `AssociationId uuid`, `Type text`, `Name varchar(100)`, `Description varchar(2000)`, `Capacity integer`, `OpeningHours varchar(200)` | `PK_Resources`; FK → `Associations` (Restrict); `CK_Resources_Type`: `"Type" IN ('Laundry', 'Sauna', 'PartyRoom')`; `CK_Resources_Capacity`: `"Capacity" >= 1` |
+| `Associations` | `Id uuid`, `Name varchar(200)`, `IsDemo boolean`, `OrganizationNumber varchar(11) NULL`, `CreatedAtUtc timestamptz`, `RegisteredByUserId uuid NULL`, `VerifiedAtUtc timestamptz NULL` | `PK_Associations`; unikt delindex `IX_Associations_OrganizationNumber` med filtret `"OrganizationNumber" IS NOT NULL`; sammansatt FK `FK_Associations_Users_RegisteredByUserId_Id` (`"RegisteredByUserId", "Id"`) → `Users ("Id", "AssociationId")` (Restrict), så att den registrerande användaren hör till föreningen; `CK_Associations_Demo`: `NOT "IsDemo" OR "OrganizationNumber" IS NULL` |
+| `Apartments` | `Id uuid`, `AssociationId uuid`, `Number varchar(20)` | `PK_Apartments`; FK → `Associations` (Restrict); unikt `IX_Apartments_AssociationId_Number`; alternativnyckel `AK_Apartments_Id_AssociationId` på `("Id", "AssociationId")` |
+| `Users` | `Id uuid`, `AssociationId uuid`, `ApartmentId uuid`, `DisplayName varchar(100)`, `Role text`, `GuestFrom date NULL`, `GuestTo date NULL`, `InvitedByUserId uuid NULL` | `CK_Users_Guest`: `("Role" = 'Guest') = ("GuestFrom" IS NOT NULL AND "GuestTo" IS NOT NULL AND "InvitedByUserId" IS NOT NULL)` och `("GuestFrom" IS NULL OR "GuestFrom" <= "GuestTo")`; sammansatt FK `FK_Users_Users_InvitedByUserId_AssociationId` (`"InvitedByUserId", "AssociationId"`) → `Users ("Id", "AssociationId")` (Restrict); `PK_Users`; FK `FK_Users_Associations_AssociationId` → `Associations` (Restrict); sammansatt FK `FK_Users_Apartments_ApartmentId_AssociationId` (`"ApartmentId", "AssociationId"`) → `Apartments ("Id", "AssociationId")` (Restrict); alternativnyckel `AK_Users_Id_AssociationId`; `CK_Users_Role`: `"Role" IN ('Resident', 'Board', 'Guest')`; 3.1 lägger till personnumret (15.4) |
+| `Resources` | `Id uuid`, `AssociationId uuid`, `Type text`, `Name varchar(100)`, `Description varchar(2000)`, `Capacity integer`, `OpeningHours varchar(200)` | `PK_Resources`; FK → `Associations` (Restrict); alternativnyckel `AK_Resources_Id_AssociationId`; `CK_Resources_Type`: `"Type" IN ('Laundry', 'Sauna', 'PartyRoom')`; `CK_Resources_Capacity`: `"Capacity" >= 1` |
+| `Subscriptions` | `Id uuid`, `AssociationId uuid`, `Status text`, `PlanCode varchar(50) NULL`, `StartedAtUtc timestamptz`, `TrialEndsAtUtc timestamptz NULL`, `CurrentPeriodEndsAtUtc timestamptz NULL`, `CancelledAtUtc timestamptz NULL` | `PK_Subscriptions`; FK → `Associations` (Restrict); unikt `IX_Subscriptions_AssociationId`; `CK_Subscriptions_Status`: `"Status" IN ('Trial', 'Active', 'PastDue', 'Cancelled', 'Expired')` |
+| `Invitations` | `Id uuid`, `AssociationId uuid`, `ApartmentId uuid`, `Role text`, `CodeHash bytea`, `CreatedByUserId uuid`, `CreatedAtUtc timestamptz`, `ExpiresAtUtc timestamptz`, `UsedAtUtc timestamptz NULL`, `UsedByUserId uuid NULL`, `RevokedAtUtc timestamptz NULL` | `PK_Invitations`; FK → `Associations` (Restrict); sammansatta FK (`"ApartmentId", "AssociationId"`), (`"CreatedByUserId", "AssociationId"`) och (`"UsedByUserId", "AssociationId"`) → `Apartments`/`Users` `("Id", "AssociationId")` (Restrict); unikt `IX_Invitations_CodeHash`; `CK_Invitations_Role`: `"Role" IN ('Resident', 'Board', 'Guest')`; `CK_Invitations_CodeHash`: `octet_length("CodeHash") = 32`; kolumnerna `GuestFrom date NULL` och `GuestTo date NULL` med `CK_Invitations_Guest`: `("Role" = 'Guest') = ("GuestFrom" IS NOT NULL AND "GuestTo" IS NOT NULL)` och `("GuestFrom" IS NULL OR "GuestFrom" <= "GuestTo")` |
 | `ResourceImages` | `Id uuid`, `ResourceId uuid`, `Url varchar(2048)`, `AltText varchar(300)`, `Width integer`, `Height integer`, `ContentType varchar(100)`, `Position integer` | `PK_ResourceImages`; FK → `Resources` (Cascade); unikt `IX_ResourceImages_ResourceId_Position`; `CK_ResourceImages_Size`: `"Width" >= 1 AND "Height" >= 1` |
 | `ResourceRules` | `Id uuid`, `ResourceId uuid`, `RuleType varchar(50)`, `Parameters jsonb`, `Position integer` | `PK_ResourceRules`; FK → `Resources` (Cascade); unikt `IX_ResourceRules_ResourceId_Position`; `CK_ResourceRules_Parameters`: `jsonb_typeof("Parameters") = 'object'` |
-| `Bookings` | `Id uuid`, `ResourceId uuid`, `ApartmentId uuid`, `CreatedByUserId uuid`, `StartUtc timestamptz`, `EndUtc timestamptz`, `Status text`, `CreatedAtUtc timestamptz`, `CancelledAtUtc timestamptz NULL` | `PK_Bookings`; FK → `Resources`, `Apartments`, `Users` (alla Restrict); `CK_Bookings_Status`: `"Status" IN ('Pending', 'Confirmed', 'Completed', 'Cancelled', 'Rejected')`; `CK_Bookings_Period`: `"EndUtc" > "StartUtc"`; index `IX_Bookings_ApartmentId_StartUtc`; **unikt delindex `IX_Bookings_ResourceId_StartUtc_Active`** på `("ResourceId", "StartUtc")` med filtret `"Status" IN ('Pending', 'Confirmed', 'Completed')`; **uteslutningsvillkoret `EX_Bookings_ResourceId_Period_Active`** (nedan) |
+| `Bookings` | `Id uuid`, `AssociationId uuid`, `ResourceId uuid`, `ApartmentId uuid`, `CreatedByUserId uuid`, `StartUtc timestamptz`, `EndUtc timestamptz`, `Status text`, `CreatedAtUtc timestamptz`, `CancelledAtUtc timestamptz NULL` | `PK_Bookings`; FK → `Associations` (Restrict); sammansatta FK `FK_Bookings_Resources_ResourceId_AssociationId`, `FK_Bookings_Apartments_ApartmentId_AssociationId` och `FK_Bookings_Users_CreatedByUserId_AssociationId`, var och en (`"<kolumn>", "AssociationId"`) → målets `("Id", "AssociationId")` (alla Restrict); index `IX_Bookings_AssociationId_ApartmentId_StartUtc` i stället för `IX_Bookings_ApartmentId_StartUtc`; `CK_Bookings_Status`: `"Status" IN ('Pending', 'Confirmed', 'Completed', 'Cancelled', 'Rejected')`; `CK_Bookings_Period`: `"EndUtc" > "StartUtc"`; **unikt delindex `IX_Bookings_ResourceId_StartUtc_Active`** på `("ResourceId", "StartUtc")` med filtret `"Status" IN ('Pending', 'Confirmed', 'Completed')`; **uteslutningsvillkoret `EX_Bookings_ResourceId_Period_Active`** (nedan) |
 
-Alla kolumner utom `CancelledAtUtc` är `NOT NULL`.
+Alla kolumner som inte är märkta `NULL` är `NOT NULL`. `IsDemo` har inget
+standardvärde i databasen; varje rad sätter det. `GrannboDbContext` har också
+`DbSet`-egenskaperna `Subscriptions` och `Invitations` (D139).
+
+**Föreningsgränsen i databasen (D133).** De sammansatta främmande nycklarna
+gör att en användare bara kan bo i en lägenhet i sin egen förening, och att
+en bokning bara kan peka på lokal, lägenhet och användare i bokningens
+förening; ett försök ger `23503` (foreign key violation). Alternativnycklarna
+`AK_<Tabell>_Id_AssociationId` finns bara för att de sammansatta nycklarna
+ska ha något att peka på. `BookingConstraintTests` prövar varje sammansatt
+nyckel med en rad som blandar två föreningar.
 
 **Dubbelbokning (D124, D125).** Spärren ligger i databasen, i två delar:
 1. Specens unika constraint (resurs + starttid) är det unika delindexet
@@ -11605,6 +11770,10 @@ Alla kolumner utom `CancelledAtUtc` är `NOT NULL`.
    Båda prövas i `BookingConstraintTests` (14.10). Ger någon av dem den
    andra koden lämnas det tillbaka till arkitekten.
 
+   Varken delindexet eller uteslutningsvillkoret behöver `AssociationId`:
+   en lokal hör till exakt en förening, så "samma lokal" är redan "samma
+   förening", och två föreningars lokaler kan aldrig spärra varandra.
+
 `PostgresConstraints` (Infrastructure) har konstanterna
 `SlotStartUnique = "IX_Bookings_ResourceId_StartUtc_Active"`,
 `SlotOverlapExclusion = "EX_Bookings_ResourceId_Period_Active"`,
@@ -11616,9 +11785,10 @@ i Infrastructure. `GrannboDbContextFactory : IDesignTimeDbContextFactory<Grannbo
 använder anslutningssträngen
 `Host=localhost;Database=grannbo_design;Username=design;Password=design`
 (verktygen ansluter inte vid `migrations add` och `has-pending-model-changes`).
-Den enda migrationen i Fas 2 är `InitialCreate` i
+Den första migrationen är `InitialCreate` i
 `src/Grannbo.Infrastructure/Persistence/Migrations/`, skapad med K33 och
-därefter utökad för hand bara med de två `Sql`-anropen ovan. K34 ska ge
+därefter utökad för hand bara med de två `Sql`-anropen ovan. Inloggningen
+lägger till migrationen `AddAuthentication` (3.1, 15.4). K34 ska ge
 EXIT=0 efter varje ändring av modellen.
 
 **Hur migrationen körs.** `DatabaseInitializer : IHostedService` (registrerad
@@ -11630,6 +11800,8 @@ av `AddGrannboInfrastructure`) kör i `StartAsync`, i den här ordningen:
    `DatabaseStartupException(InfrastructureTexts.DatabaseUnreachable, inner)`.
 3. Från 2.7: om `Grannbo:Database:SeedDemoData` är `true`:
    `DemoDataSeeder.SeedAsync(ct)` (14.11).
+4. Från 3.1: om `Grannbo:Database:SeedDemoData` är `true`:
+   `DemoIdentityLinker.LinkAsync(ct)` (15.3).
 
 Värdena läses med `IConfiguration.GetValue<bool>(…)` (saknas = `false`).
 Hosted services startar före Kestrel, så `/health` svarar först när
@@ -11647,7 +11819,11 @@ Ingen anslutningssträng står i någon `appsettings*.json` (D124). Compose
 sätter den (14.9); för `dotnet run` utan Compose sätts miljövariabeln
 `ConnectionStrings__Grannbo` (README i 1.24).
 
-### 14.4 Tid: `StockholmTime` och `SwedishDates` (2.3)
+### 14.4 Tid: `StockholmTime` (2.1) och `SwedishDates` (2.3)
+
+`StockholmTime` och dess testfall skapas i 2.1, eftersom seed-datan i 2.7
+räknar ut passens tider med den och 2.7 körs före 2.3 (A23, D134).
+`SwedishDates` och dess testfall skapas i 2.3.
 
 All logik räknar i `Europe/Stockholm`, och allt lagras i UTC (specen,
 avsnitt 7). Ingen kod i `api/src/` läser `DateTime.Now`, `DateTime.UtcNow`,
@@ -11691,7 +11867,8 @@ public static class SwedishDates
 testerna asserterar därför `ex.Message` med `StartsWith` på hela texten
 ovan och `ex.ParamName` lika med parameterns namn.
 
-Testfall (2.3), alla som literaler i testfilen:
+Testfall, alla som literaler i testfilen; `MonthName` och `WeekdayName` i
+2.3, övriga i 2.1:
 - `ToStockholmOffset(2026-12-07T06:00:00Z)` = `2026-12-07T07:00:00+01:00`;
   `ToStockholmOffset(2026-06-08T05:00:00Z)` = `2026-06-08T07:00:00+02:00`.
 - Gapet: `TryToUtc(2026-03-29, 02:30)` = `false`;
@@ -11729,7 +11906,8 @@ public sealed record BookingRequest(
     ResourceType ResourceType,
     Guid ApartmentId,
     DateTimeOffset StartUtc,
-    DateTimeOffset EndUtc);
+    DateTimeOffset EndUtc,
+    GuestPeriod? BookerGuestPeriod = null);       // satt när den som bokar är gäst (A29, D146)
 
 public sealed record BookedSlot(                  // en aktiv bokning (Pending, Confirmed, Completed)
     Guid BookingId, Guid ResourceId, DateTimeOffset StartUtc, DateTimeOffset EndUtc);
@@ -11772,6 +11950,7 @@ public static class RuleTypes                     // värdet = namnet
     public const string CancellationDeadline = "CancellationDeadline";
     public const string RequiresApproval = "RequiresApproval";
     public const string SlotHasStarted = "SlotHasStarted"; // motorns inbyggda kontroll, ingen regelrad
+    public const string GuestPeriod = "GuestPeriod";       // motorns inbyggda kontroll för gäster (D146)
 }
 
 public static class RuleFactory
@@ -11834,6 +12013,14 @@ når aldrig användaren rått: i API:t blir den 500 med den vanliga titeln
 |---|---|
 | `SlotHasStarted`, `Create` | `SlotHasStarted`, `Passet har redan börjat.` |
 | `SlotHasStarted`, `Cancel` | `SlotHasStarted`, `Passet har redan börjat och kan inte avbokas.` |
+| `GuestPeriod`, `Create`, `BookerGuestPeriod` satt och passets lokala startdatum utanför `[From, To]` (gäst utanför sin tid) | `GuestPeriod`, `Som gäst kan du bara boka pass från och med {DayMonthYear(From)} till och med {DayMonthYear(To)}.` |
+
+`GuestPeriod` körs direkt efter `SlotHasStarted`, före reglerna, och bara
+för `Create`. Vid avbokning stoppar API:t en gäst utanför sin tid och en
+gäst som försöker avboka en bokning som gästen inte själv har gjort (F23,
+14.7). Testen (2.3): passets
+datum dagen före `From`, `From`, `To` och dagen efter `To`, och en
+bokning utan gäst.
 
 Testerna (2.3) använder falska regler i testprojektet och `TestClock`.
 De kräver: att två regler som båda bryts ger två överträdelser i
@@ -11942,11 +12129,8 @@ fel slut, en minut fel start, ett pass över midnatt (`"start": "18:00",
 `SlotsBetween` över 2026-03-29 med ett pass `02:00–03:00` (finns inte den
 dagen) och över 2026-10-25.
 
-**`BookingWindow` (2.5). Väntar på F17 (punkt c i 14.13).** Parametrarna
-`{ "maxMonthsAhead": <int 1–24>, "minDaysAhead": <int 0–365> }` och
-gränssnittet nedan står fast; beräkningen och texterna är arkitektens
-förslag tills F17 har bekräftat hur "högst 3 mån fram" och "minst 7 dagar
-innan" räknas.
+**`BookingWindow` (2.5, D135).** Parametrar
+`{ "maxMonthsAhead": <int 1–24>, "minDaysAhead": <int 0–365> }`.
 
 ```csharp
 public sealed class BookingWindowRule : IBookingRule
@@ -11955,14 +12139,35 @@ public sealed class BookingWindowRule : IBookingRule
 }
 ```
 
-Förslag: `idag = LocalDate(now)`, `d = LocalDate(start)`; tillåtet när
-`d <= idag.AddMonths(maxMonthsAhead)` och `d >= idag.AddDays(minDaysAhead)`.
-Texter: `Det går att boka högst {maxMonthsAhead} månader fram, alltså till och med {DayMonthYear}.`
-och `Bokningen måste göras minst {minDaysAhead} dagar innan. Första dag som går att boka är {DayMonthYear}.`
+Räknesättet (D135, F17 lämnade det till arkitekten): kalenderdatum i
+Stockholm, inte timmar. `idag = LocalDate(now)`, `d = LocalDate(start)`;
+tillåtet när `d >= idag.AddDays(minDaysAhead)` och
+`d <= idag.AddMonths(maxMonthsAhead)` (`DateOnly.AddMonths`, som går till
+månadens sista dag när dagen saknas). Klockslaget spelar ingen roll.
+Överträdelser, i den ordningen:
+- `Bokningen måste göras minst {minDaysAhead} dagar innan. Första dag som går att boka är {DayMonthYear(idag + minDaysAhead)}.`
+- `Det går att boka högst {maxMonthsAhead} månader fram, alltså till och med {DayMonthYear(idag.AddMonths(maxMonthsAhead))}.`
+
 Båda kan ges samtidigt bara om parametrarna motsäger varandra, vilket
 `RuleParameters` inte stoppar; testerna prövar varje gräns för sig.
 
-**`SlotCategory` (2.5). Väntar på F16.** Gränssnittet står fast:
+Testfallen (2.5), med `maxMonthsAhead` 3, `minDaysAhead` 7 och passet kväll
+17:00 lokal tid:
+
+| `now` (UTC, lokal dag) | Passets lokala datum | Väntat |
+|---|---|---|
+| `2026-12-01T11:00:00Z` (1 dec) | 2026-12-07 | `Bokningen måste göras minst 7 dagar innan. Första dag som går att boka är 8 december 2026.` |
+| samma | 2026-12-08 | ingen överträdelse |
+| samma | 2027-03-01 | ingen överträdelse |
+| samma | 2027-03-02 | `Det går att boka högst 3 månader fram, alltså till och med 1 mars 2027.` |
+| `2026-11-30T11:00:00Z` (30 nov) | 2027-03-01 | `Det går att boka högst 3 månader fram, alltså till och med 28 februari 2027.` |
+| `2026-12-01T23:30:00Z` (lokalt 2 dec 00:30) | 2026-12-08 | `Bokningen måste göras minst 7 dagar innan. Första dag som går att boka är 9 december 2026.` |
+
+Sista raden fälls av kod som tar datumet i UTC i stället för i Stockholm.
+
+**`SlotCategory` (2.5, F16).** Märkningen är bara information: alla kan
+boka alla pass, och Grannbo lagrar inget kön (F16). `EvaluateAsync` ger
+alltid `RuleResult.Ok`; märkningen visas i passlistan (14.7).
 
 ```csharp
 public enum SlotCategoryKind { Women, Men, Mixed }   // Dam, Herr, Gemensamt
@@ -11972,16 +12177,32 @@ public sealed class SlotCategoryRule : IBookingRule
 }
 ```
 
-Parametrarnas form (vilka pass som får vilken märkning) och om regeln
-någonsin ger en överträdelse avgörs av F16. Är märkningen bara information
-(alternativet i 14.13 som inte kräver modelländring) ger `EvaluateAsync`
-alltid `RuleResult.Ok`, och märkningen visas i passlistan (14.7).
+Parametrar: `{ "default": "<SlotCategoryKind>", "schedule": [ { "days": [<veckodagar>], "from": "HH:mm", "to": "HH:mm", "category": "<SlotCategoryKind>" } ] }`.
+`schedule` får vara tom. `days` är inte tom. `from < to` (annars ogiltigt
+värde för `schedule[i].to`). Två element med en gemensam dag och
+överlappande `[from, to)` är ogiltigt (`schedule[i].from`). `CategoryFor`:
+passets lokala veckodag och starttid `t`; det element vars `days` innehåller
+dagen och där `from <= t < to` ger kategorin, annars `default`.
 
-**Festlokalens pass (2.5). Väntar på F17.** Passen är parametrar till
-`FixedTimeSlots` (heldag och kväll, kvällen över midnatt till 01:00 som
-`end < start`). Att heldag och kväll samma dag inte kan bokas båda stoppas
-av `EX_Bookings_ResourceId_Period_Active` (14.3) utan regelkod, eftersom
-passen överlappar. Inga värden skrivs in förrän F17 är besvarad.
+Testfallen (2.5), med bastuns parametrar i standardreglerna nedan:
+måndag 2026-12-07 16:00 och 17:00 → `Women`, 18:00 och 19:00 → `Men`, 20:00
+och 21:00 → `Mixed`; tisdag 2026-12-08 16:00 → `Men`, 18:00 → `Women`, 20:00
+→ `Mixed`; onsdag 2026-12-09 16:00 → `Women`; torsdag 2026-12-10 18:00 →
+`Women`; fredag 2026-12-11 19:00 → `Men`; lördag 2026-12-12 och söndag
+2026-12-13 16:00 → `Mixed`; och en bokning på ett Dam-pass ger ingen
+överträdelse. Plus varje parameterfel med hela meddelandet.
+
+**Festlokalens pass (2.5, F17, D135).** Heldag 10:00–01:00 och kväll
+17:00–01:00, alla dagar (D135), som två element i `FixedTimeSlots` med
+`end < start` (slutar nästa dag). Passet räknas till dagen det börjar
+(F17): det lokala startdatumet avgör kvoten och bokningsfönstret. Att
+heldag och kväll samma dag inte kan bokas båda stoppas av
+`EX_Bookings_ResourceId_Period_Active` (14.3) utan regelkod, eftersom
+passen överlappar. Testen (2.5): `SlotsBetween(2026-12-12, 2026-12-12)` ger
+`2026-12-12T09:00:00Z–2026-12-13T00:00:00Z` och
+`2026-12-12T16:00:00Z–2026-12-13T00:00:00Z` i den ordningen; `IsSlot` för
+kvällen lördag 2026-10-24 17:00 (`15:00Z`) till söndag 01:00 (`23:00Z`,
+fortfarande sommartid) är `true`.
 
 **`MaxBookingsPerPeriod` (2.6).** Parametrar `{ "max": <int 1–100>, "period": "Day" | "Week" | "Month" }`
 (`QuotaPeriod`). Perioden är den lokala kalenderperiod som innehåller
@@ -11992,13 +12213,25 @@ ligger i samma period. `antal >= max` ger:
 - `Week`: `Max {max} pass per vecka. Lägenheten har redan {antal} pass vecka {IsoWeek}.`
 - `Month`: `Max {max} pass per månad. Lägenheten har redan {antal} pass i {MonthName}.`
 
-**`Month` väntar på F17 (punkt b):** blir svaret något annat än
-kalendermånad efter passets startdatum läggs ett nytt värde till i
-`QuotaPeriod` i 2.6; databasen ändras inte. Testen (2.6) prövar `max` − 1,
+`Month` är kalendermånaden efter passets lokala startdatum (F17). Testen
+(2.6) prövar `max` − 1,
 `max` och `max` + 1 befintliga, två användare i samma lägenhet (räknas
 ihop), en annan lägenhet (räknas inte), veckogränsen söndag 23:59/måndag
-00:00 lokal tid, och en kvällsbokning 18:00–01:00 den sista i månaden (räknas
-på startdatumet).
+00:00 lokal tid, och festlokalens kväll 2026-12-31 17:00–01:00 (räknas i
+december, så en bokning 2027-01-02 är tillåten och en till i december ger
+`Max 1 pass per månad. Lägenheten har redan 1 pass i december.`).
+
+**Seed-datan följer reglerna (2.6, D134).** 2.6 lägger till
+`Grannbo.Api.Tests/Seed/DemoDataRulesTests.cs`: seed-datan läses in i en tom
+testdatabas med `TestClock` vid de tre tiderna i 14.11, och för varje aktiv
+bokning körs `ResourceRuleSet.Create` och `BookingRuleEngine` som om den
+gjordes vid seed-tiden, med `Action = Create`, lägenhetens övriga aktiva
+bokningar på samma lokaltyp och med `now` = det tidigare av seed-tiden och
+passets start − 1 minut för bokningar i det förflutna. Ingen bokning får ge
+någon överträdelse utom `SlotHasStarted` och `BookingWindow`:s minimigräns
+för bokningar som redan har passerat (de gjordes tidigare). Testet får
+inte ändra seed-datan; ger det en överträdelse lämnas det tillbaka till
+arkitekten.
 
 **`CancellationDeadline` (2.6).** Parametrar `{ "amount": <int 1–365>, "unit": "Hours" | "Days" }`
 (`DeadlineUnit`). Sista tid: `Hours` = `start − amount h` (exakt längd);
@@ -12012,17 +12245,32 @@ Testen: sista tid − 1 tick, exakt, + 1 tick, för `Hours` (1 och 2) och `Days`
 **`RequiresApproval` (2.6).** Parametrar `{}`. `Create` ger
 `RuleResult.Approval`; ingen överträdelse finns.
 
-**Standardreglerna** (lagras som data av seed-datan i 2.7, i den här
-ordningen per lokal). Värdena är specens tabell; det som väntar på svar är
-markerat.
+**Standardreglerna** lagras som data av seed-datan i 2.7, med JSON-texten
+ordagrant i `DemoData` (14.11), i den här ordningen per lokal. Värdena är
+specens tabell med svaren på F16 och F17.
 
-| Lokal | Regler (`RuleType`: parametrar) |
+| Lokal | `Position`: `RuleType` och `Parameters` (JSON-text, ordagrant) |
 |---|---|
-| Tvättstuga | `FixedTimeSlots`: `07:00–10:00`, `10:00–13:00`, `13:00–16:00`, `16:00–19:00`, `19:00–22:00`, alla dagar; `WeeklyBookingWindow`: `Sunday`, `00:00`; `MaxBookingsPerPeriod`: 2, `Week`; `CancellationDeadline`: 1, `Hours` |
-| Bastu | `FixedTimeSlots`: `16:00–17:00` … `21:00–22:00`, alla dagar; `SlotCategory`: **väntar på F16**; `WeeklyBookingWindow`: `Sunday`, `00:00`; `MaxBookingsPerPeriod`: 1, `Day`; `MaxBookingsPerPeriod`: 3, `Week`; `CancellationDeadline`: 2, `Hours` |
-| Festlokal | `FixedTimeSlots`: **väntar på F17**; `BookingWindow`: 3, 7 (**räknesättet väntar på F17**); `MaxBookingsPerPeriod`: 1, `Month` (**väntar på F17**); `CancellationDeadline`: 14, `Days`; `RequiresApproval` |
+| Tvättstuga | 0 `FixedTimeSlots` `{"slots":[{"start":"07:00","end":"10:00"},{"start":"10:00","end":"13:00"},{"start":"13:00","end":"16:00"},{"start":"16:00","end":"19:00"},{"start":"19:00","end":"22:00"}]}`; 1 `WeeklyBookingWindow` `{"opensOnDay":"Sunday","opensAtTime":"00:00"}`; 2 `MaxBookingsPerPeriod` `{"max":2,"period":"Week"}`; 3 `CancellationDeadline` `{"amount":1,"unit":"Hours"}` |
+| Bastu | 0 `FixedTimeSlots` `{"slots":[{"start":"16:00","end":"17:00"},{"start":"17:00","end":"18:00"},{"start":"18:00","end":"19:00"},{"start":"19:00","end":"20:00"},{"start":"20:00","end":"21:00"},{"start":"21:00","end":"22:00"}]}`; 1 `SlotCategory` `{"default":"Mixed","schedule":[{"days":["Monday","Wednesday","Friday"],"from":"16:00","to":"18:00","category":"Women"},{"days":["Monday","Wednesday","Friday"],"from":"18:00","to":"20:00","category":"Men"},{"days":["Tuesday","Thursday"],"from":"16:00","to":"18:00","category":"Men"},{"days":["Tuesday","Thursday"],"from":"18:00","to":"20:00","category":"Women"}]}`; 2 `WeeklyBookingWindow` `{"opensOnDay":"Sunday","opensAtTime":"00:00"}`; 3 `MaxBookingsPerPeriod` `{"max":1,"period":"Day"}`; 4 `MaxBookingsPerPeriod` `{"max":3,"period":"Week"}`; 5 `CancellationDeadline` `{"amount":2,"unit":"Hours"}` |
+| Festlokal | 0 `FixedTimeSlots` `{"slots":[{"start":"10:00","end":"01:00"},{"start":"17:00","end":"01:00"}]}`; 1 `BookingWindow` `{"maxMonthsAhead":3,"minDaysAhead":7}`; 2 `MaxBookingsPerPeriod` `{"max":1,"period":"Month"}`; 3 `CancellationDeadline` `{"amount":14,"unit":"Days"}`; 4 `RequiresApproval` `{}` |
 
-### 14.7 API (2.8, 2.9, 2.10)
+20–22 och lördag–söndag i bastun ger `default` (`Mixed`, Gemensamt), som F16
+anger.
+
+### 14.7 API (2.8, 2.9, 2.10; grunden i 3.4)
+
+`ApiProblems`, `JsonBody` och texterna märkta 3.4 skapas i 3.4, eftersom
+inloggningens endpoints (15.9) är de första med kropp och körs före 2.8
+(A23, D134). 2.8 och 2.9 använder dem.
+
+**Föreningen per anrop (D133).** Alla endpoints under `/api` utom
+`/api/auth/*` (15.9) kräver inloggning. Endpointen hämtar `CurrentUser`
+med `ICurrentUserAccessor` (15.8); `null` ger 401. Föreningen är
+`CurrentUser.AssociationId`, och den skickas till varje tjänst och store.
+Ett id i adressen eller kroppen (lokal, bokning) som hör till en annan
+förening behandlas exakt som ett id som inte finns: samma kod och samma
+titel, så att svaret inte avslöjar att raden finns.
 
 Minimal API under `/api`. JSON i camelCase, enum som strängar
 (`JsonStringEnumConverter`), alla tider i svaren i Stockholms offset, t.ex.
@@ -12070,19 +12318,22 @@ tom kropp, ogiltig JSON, djup > 4 eller något annat än ett objekt → `Unreada
 |---|---|---|
 | `NotFoundTitle` | `Det du sökte finns inte.` | 1.3 |
 | `InternalServerErrorTitle` | `Ett oväntat fel inträffade. Försök igen senare.` | 1.3 |
-| `MethodNotAllowedTitle` | `Metoden stöds inte på den här adressen.` | 2.8 |
-| `BadRequestUnreadableTitle` | `Förfrågan kunde inte tolkas.` | 2.8 |
-| `ValidationTitle` | `Förfrågan innehåller fel.` | 2.8 |
+| `MethodNotAllowedTitle` | `Metoden stöds inte på den här adressen.` | 3.4 |
+| `BadRequestUnreadableTitle` | `Förfrågan kunde inte tolkas.` | 3.4 |
+| `ValidationTitle` | `Förfrågan innehåller fel.` | 3.4 |
+| `UnauthorizedTitle` | `Du måste vara inloggad.` | 3.4 |
+| `UnsupportedMediaTypeTitle` | `Förfrågan måste skickas som JSON.` | 3.4 |
+| `PayloadTooLargeTitle` | `Förfrågan är för stor.` | 3.4 |
 | `ResourceNotFoundTitle` | `Lokalen finns inte.` | 2.8 |
-| `UnauthorizedTitle` | `Du måste vara inloggad.` | 2.9 |
-| `UnsupportedMediaTypeTitle` | `Förfrågan måste skickas som JSON.` | 2.9 |
-| `PayloadTooLargeTitle` | `Förfrågan är för stor.` | 2.9 |
 | `BookingNotFoundTitle` | `Bokningen finns inte.` | 2.9 |
 | `RulesViolatedTitle` | `Bokningen bryter mot lokalens regler.` | 2.9 |
 | `CancelRulesViolatedTitle` | `Avbokningen bryter mot lokalens regler.` | 2.9 |
 | `AlreadyCancelledTitle` | `Bokningen är redan avbokad.` | 2.9 |
 | `NotCancellableTitle` | `Bokningen kan inte avbokas.` | 2.9 |
 | `SlotTakenTitle` | `Passet är redan bokat.` | 2.10 |
+| `BookingLockedTitle` | `Föreningens provperiod är slut, så det går inte att boka eller avboka. Datan finns kvar.` | 2.9 (D140) |
+| `GuestOutsidePeriodTitle` | `Din tid som gäst har inte börjat eller har gått ut.` | 2.9 (D146) |
+| `GuestNotOwnBookingTitle` | `Som gäst kan du bara avboka bokningar som du själv har gjort.` | 2.9 (D146, F23) |
 
 **Fältfel (400, `errors`).** Nycklarna är fältens namn i camelCase.
 Alla fel samlas innan svaret skrivs (inte bara det första).
@@ -12106,23 +12357,25 @@ annan metod mot en befintlig sökväg, med `MethodNotAllowedTitle` (5.2).
 500 ges för varje ohanterat undantag, med `InternalServerErrorTitle` och
 utan undantagets text.
 
-`GET /api/resources` (2.8). Ingen identitet krävs i Fas 2 (D126).
-Frågeparametrar ignoreras.
+`GET /api/resources` (2.8). Föreningens lokaler. Frågeparametrar ignoreras.
 
 | Kod | När | Kropp |
 |---|---|---|
-| 200 | alltid annars | `ResourceView[]`, sorterad på `Type` (`Laundry`, `Sauna`, `PartyRoom`) och sedan `Name` (ordinal) |
+| 401 | inte inloggad | `UnauthorizedTitle` |
+| 200 | inloggad | `ResourceView[]` med bara föreningens lokaler, sorterad på `Type` (`Laundry`, `Sauna`, `PartyRoom`) och sedan `Name` (ordinal) |
 | 405 | annan metod än GET | problem |
 | 500 | oväntat fel | problem |
 
 `GET /api/resources/{resourceId:guid}/slots?from=yyyy-MM-dd&to=yyyy-MM-dd` (2.8).
-Ingen identitet krävs. Datumen är lokala (Stockholm), båda inklusive.
+Datumen är lokala (Stockholm), båda inklusive. Kontrollerna i tabellens
+ordning.
 
 | Kod | När | Kropp |
 |---|---|---|
-| 200 | lokalen finns och frågan är giltig | `SlotView[]` i passens ordning |
+| 401 | inte inloggad | `UnauthorizedTitle` |
 | 400 | okänd eller dubblerad parameter, `from`/`to` saknas eller är ogiltig, fel ordning eller > 31 dagar | `errors` |
-| 404 | lokalen finns inte (giltigt GUID) | `ResourceNotFoundTitle` |
+| 404 | lokalen finns inte i användarens förening (giltigt GUID; också en lokal i en annan förening) | `ResourceNotFoundTitle` |
+| 200 | lokalen finns och frågan är giltig | `SlotView[]` i passens ordning |
 | 404 | `resourceId` är inte ett GUID | `NotFoundTitle` |
 | 405 | annan metod än GET | problem |
 | 500 | oväntat fel, också `RuleConfigurationException` | problem |
@@ -12141,12 +12394,14 @@ Kontrollerna görs i tabellens ordning; första som slår till avgör svaret.
 
 | Kod | När | Kropp |
 |---|---|---|
-| 401 | ingen giltig identitet (14.8) | `UnauthorizedTitle` |
+| 401 | inte inloggad (15.8) | `UnauthorizedTitle` |
 | 415 | fel `Content-Type` | `UnsupportedMediaTypeTitle` |
 | 413 | kroppen > 4096 byte | `PayloadTooLargeTitle` |
 | 400 | kroppen kan inte tolkas som ett JSON-objekt | `BadRequestUnreadableTitle` |
 | 400 | fältfel | `errors` |
-| 404 | lokalen finns inte | `ResourceNotFoundTitle` |
+| 403 | `AssociationAccess.CanBook` är `false` (provperioden slut, D140) | `BookingLockedTitle` |
+| 403 | användaren är gäst och dagens lokala datum ligger utanför gästens tid (D146) | `GuestOutsidePeriodTitle` |
+| 404 | lokalen finns inte i användarens förening | `ResourceNotFoundTitle` |
 | 422 | motorn gav överträdelser | `RulesViolatedTitle` och alla `violations` |
 | 409 | spärren i databasen slog till (23505 eller 23P01) | `SlotTakenTitle` (från 2.10) |
 | 201 | bokningen sparades | `BookingView`, `Location: /api/bookings/<id>`, `status` `Pending` eller `Confirmed` |
@@ -12158,8 +12413,8 @@ alla statusar, sorterade på start. `status` är `StatusAt(now)`.
 
 | Kod | När | Kropp |
 |---|---|---|
-| 200 | identitet finns | `BookingView[]` (tom lista om inga) |
-| 401 | ingen giltig identitet | `UnauthorizedTitle` |
+| 200 | inloggad | `BookingView[]` (tom lista om inga) |
+| 401 | inte inloggad | `UnauthorizedTitle` |
 | 405 | annan metod än GET | problem |
 | 500 | oväntat fel | problem |
 
@@ -12167,8 +12422,11 @@ alla statusar, sorterade på start. `status` är `StatusAt(now)`.
 
 | Kod | När | Kropp |
 |---|---|---|
-| 401 | ingen giltig identitet | `UnauthorizedTitle` |
-| 404 | bokningen finns inte, eller tillhör en annan lägenhet | `BookingNotFoundTitle` |
+| 401 | inte inloggad | `UnauthorizedTitle` |
+| 403 | `AssociationAccess.CanBook` är `false` (D140) | `BookingLockedTitle` |
+| 403 | användaren är gäst och dagens lokala datum ligger utanför gästens tid (D146) | `GuestOutsidePeriodTitle` |
+| 404 | bokningen finns inte, eller tillhör en annan lägenhet (också i en annan förening) | `BookingNotFoundTitle` |
+| 403 | användaren är gäst och bokningens `CreatedByUserId` är inte gästens id (F23, D146) | `GuestNotOwnBookingTitle` |
 | 404 | `bookingId` är inte ett GUID | `NotFoundTitle` |
 | 409 | `StatusAt(now)` är `Cancelled` | `AlreadyCancelledTitle` |
 | 409 | `StatusAt(now)` är `Completed` eller `Rejected` | `NotCancellableTitle` |
@@ -12195,22 +12453,20 @@ public abstract record SlotListResult
     public sealed record Found(IReadOnlyList<SlotView> Slots) : SlotListResult;
     public sealed record ResourceNotFound : SlotListResult;
 }
-public interface IResourceStore
+public interface IResourceStore                // varje metod filtrerar på associationId
 {
-    Task<IReadOnlyList<Resource>> ListResourcesAsync(CancellationToken ct);           // med Images och Rules
-    Task<Resource?> FindResourceAsync(Guid resourceId, CancellationToken ct);          // med Images och Rules
-    Task<IReadOnlyList<BookedSlot>> ListActiveBookingsAsync(Guid resourceId,
+    Task<IReadOnlyList<Resource>> ListResourcesAsync(Guid associationId, CancellationToken ct);  // med Images och Rules
+    Task<Resource?> FindResourceAsync(Guid associationId, Guid resourceId, CancellationToken ct); // null också om lokalen hör till en annan förening
+    Task<IReadOnlyList<BookedSlot>> ListActiveBookingsAsync(Guid associationId, Guid resourceId,
         DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken ct);          // aktiva som överlappar [from, to)
 }
 public sealed class ResourceService(IResourceStore store, TimeProvider clock)
 {
-    public Task<IReadOnlyList<ResourceView>> ListAsync(CancellationToken ct);
-    public Task<SlotListResult> GetSlotsAsync(Guid resourceId, DateOnly fromLocal, DateOnly toLocal, CancellationToken ct);
+    public Task<IReadOnlyList<ResourceView>> ListAsync(CurrentUser user, CancellationToken ct);
+    public Task<SlotListResult> GetSlotsAsync(CurrentUser user, Guid resourceId, DateOnly fromLocal, DateOnly toLocal, CancellationToken ct);
 }
 
-namespace Grannbo.Application.Users;
-public sealed record CurrentUser(Guid UserId, Guid ApartmentId, UserRole Role);
-public interface IUserDirectory { Task<CurrentUser?> FindAsync(Guid userId, CancellationToken ct); }
+// CurrentUser och IUserDirectory skapas i 3.4 och står i 15.8.
 
 namespace Grannbo.Application.Bookings;
 public sealed record CreateBookingCommand(Guid ResourceId, DateTimeOffset StartsAt, DateTimeOffset EndsAt);
@@ -12218,6 +12474,8 @@ public sealed record BookingView(Guid Id, Guid ResourceId, string ResourceName, 
     DateTimeOffset StartsAt, DateTimeOffset EndsAt, BookingStatus Status, DateTimeOffset CreatedAt); // Stockholms offset
 public abstract record CreateBookingResult
 {
+    public sealed record Locked : CreateBookingResult;                               // D140, 403
+    public sealed record GuestOutsidePeriod : CreateBookingResult;                   // D146, 403
     public sealed record Created(BookingView Booking) : CreateBookingResult;
     public sealed record ResourceNotFound : CreateBookingResult;
     public sealed record RulesViolated(IReadOnlyList<RuleViolation> Violations) : CreateBookingResult;
@@ -12225,6 +12483,9 @@ public abstract record CreateBookingResult
 }
 public abstract record CancelBookingResult
 {
+    public sealed record Locked : CancelBookingResult;                               // D140, 403
+    public sealed record GuestOutsidePeriod : CancelBookingResult;                   // D146, 403
+    public sealed record GuestNotOwnBooking : CancelBookingResult;                   // F23, D146, 403
     public sealed record Cancelled(BookingView Booking) : CancelBookingResult;
     public sealed record NotFound : CancelBookingResult;
     public sealed record AlreadyCancelled : CancelBookingResult;
@@ -12233,14 +12494,15 @@ public abstract record CancelBookingResult
 }
 public interface IBookingStore
 {
-    Task<T> InApartmentLockAsync<T>(Guid apartmentId,
+    Task<T> InApartmentLockAsync<T>(Guid associationId, Guid apartmentId,
         Func<IApartmentSession, CancellationToken, Task<T>> work, CancellationToken ct);
-    Task<IReadOnlyList<BookingView>> ListUpcomingForApartmentAsync(Guid apartmentId,
+    Task<IReadOnlyList<BookingView>> ListUpcomingForApartmentAsync(Guid associationId, Guid apartmentId,
         DateTimeOffset nowUtc, CancellationToken ct);
 }
-public interface IApartmentSession
+public interface IApartmentSession              // bunden till en förening och en lägenhet; varje fråga filtrerar på båda
 {
-    Task<Resource?> FindResourceAsync(Guid resourceId, CancellationToken ct);
+    Task<(Association Association, Subscription? Subscription)> GetAssociationAsync(CancellationToken ct); // D140
+    Task<Resource?> FindResourceAsync(Guid resourceId, CancellationToken ct);   // bara föreningens
     Task<IReadOnlyList<BookedSlot>> ListActiveBookingsAsync(ResourceType type,
         DateTimeOffset fromUtc, DateTimeOffset toUtc, CancellationToken ct);   // bara lägenhetens
     Task<Booking?> FindBookingAsync(Guid bookingId, CancellationToken ct);      // bara lägenhetens
@@ -12255,12 +12517,18 @@ public sealed class BookingService(IBookingStore store, BookingRuleEngine engine
 }
 ```
 
-`BookingService.CreateAsync`, allt inne i `InApartmentLockAsync(user.ApartmentId, …)`:
-lokalen (`ResourceNotFound`), `ResourceRuleSet.Create`, lägenhetens aktiva
+`BookingService.CreateAsync`, allt inne i
+`InApartmentLockAsync(user.AssociationId, user.ApartmentId, …)`, och
+`Booking.Create` får `user.AssociationId`: först spärren
+(`GetAssociationAsync` och `AssociationAccess.CanBook` med `now`; `false`
+ger `Locked`), sedan gästens tid (`user.GuestPeriod` satt och
+`LocalDate(now)` utanför den ger `GuestOutsidePeriod`), sedan lokalen
+(`ResourceNotFound`), motorn får `BookerGuestPeriod = user.GuestPeriod`, `ResourceRuleSet.Create`, lägenhetens aktiva
 bokningar för lokaltypen med start i `[start − 32 dagar, start + 32 dagar)`,
 motorn (`RulesViolated`), `Booking.Create` med `requiresApproval` från
 motorn, `TryAddAsync` (`SlotTaken` vid `false`), `Created`. `CancelAsync`
-på samma sätt: bokningen (`NotFound`), status (`AlreadyCancelled`,
+på samma sätt: spärren (`Locked`), gästens tid (`GuestOutsidePeriod`), bokningen (`NotFound`),
+för en gäst att `CreatedByUserId` är gästens eget id (`GuestNotOwnBooking`), status (`AlreadyCancelled`,
 `NotCancellable`), motorn med `Action = Cancel` och lägenhetens bokningar
 utan den egna, `Booking.Cancel`, `SaveCancellationAsync`.
 `ResourceService.GetSlotsAsync` kastar `ArgumentOutOfRangeException` med
@@ -12276,10 +12544,14 @@ flera instanser av API:t:
   inget annat än passet; den första bokningen står kvar.
 - Kvoter och avbokning per lägenhet: `InApartmentLockAsync` öppnar en
   transaktion (Read Committed) och kör först
-  `SELECT "Id" FROM "Apartments" WHERE "Id" = @id FOR UPDATE`. Två samtidiga
-  anrop från samma lägenhet körs därmed efter varandra, så att den andra
-  räknar kvoten med den första bokningen inräknad. Utan låset skulle
-  lägenheten kunna få fler pass än kvoten och båda få "lyckades".
+  `SELECT "Id" FROM "Apartments" WHERE "Id" = @apartmentId AND "AssociationId" = @associationId FOR UPDATE`.
+  Ger frågan ingen rad kastas `InvalidOperationException("Lägenheten finns inte i föreningen.")`
+  (500; kan bara hända om token och databas inte stämmer). Två samtidiga
+  anrop från samma lägenhet körs efter varandra, så att den andra räknar
+  kvoten med den första bokningen inräknad. Utan låset skulle lägenheten
+  kunna få fler pass än kvoten och båda få "lyckades". Låset gäller en
+  lägenhet; olika lägenheter och olika föreningar väntar aldrig på
+  varandra.
 - Inget lås i processen (`lock`, `SemaphoreSlim`) används.
 - `InApartmentLockAsync` gör commit när `work` returnerar utan undantag och
   ingen `TryAddAsync` gav `false`; annars rollback. Efter `false` gör `work`
@@ -12291,63 +12563,53 @@ flera instanser av API:t:
   `false`; varje annat databasfel kastas om med
   `InfrastructureTexts.SaveFailed` och originalet som inre undantag.
 
-### 14.8 Vem som bokar före Fas 3, och `Program.cs` (2.2–2.9)
+### 14.8 Vem som bokar, och `Program.cs` (2.2–2.9, 3.1–3.6)
 
-**Identitet i Fas 2 (D126).** Api har gränssnittet
-
-```csharp
-namespace Grannbo.Api.Users;
-public interface ICurrentUserAccessor
-{
-    Task<CurrentUser?> GetAsync(HttpContext http, CancellationToken ct);
-}
-public sealed class HeaderCurrentUserAccessor(IConfiguration configuration, IUserDirectory users) : ICurrentUserAccessor
-{
-    public const string HeaderName = "X-Grannbo-User";
-}
-```
-
-`HeaderCurrentUserAccessor.GetAsync` ger `null` (och endpointen 401) när
-`Grannbo:DevUserHeader:Enabled` inte är `true`, när huvudet saknas eller
-förekommer mer än en gång, när värdet inte är ett GUID i formen `D`, eller
-när användaren inte finns. Annars `users.FindAsync(id)`. Inställningen är
-`true` bara i `appsettings.Development.json` (som Compose använder) och i
-testfabriken; standard och alla andra miljöer är `false`.
-
-**Bytet i Fas 3.** Fas 3 ersätter `HeaderCurrentUserAccessor` med en klass
-som läser användarens id ur JWT:n, registrerad mot samma
-`ICurrentUserAccessor`, och tar bort huvudet och inställningen.
-Endpoints, `BookingService` och allt i Application och Domain ändras inte.
+**Identitet (D137, ersätter D126).** Inloggningen (avsnitt 15) byggs före
+2.8 och 2.9 (A23), så API:t vet vem som bokar genom JWT:n från första
+endpointen. Huvudet `X-Grannbo-User` och inställningen
+`Grannbo:DevUserHeader:Enabled` från D126 byggs aldrig. `ICurrentUserAccessor`
+och `ClaimsCurrentUserAccessor` står i 15.8; de ger `CurrentUser` med
+`AssociationId`, `ApartmentId`, `UserId` och `Role`, uppslagna i databasen
+för varje anrop. Testerna loggar in med `TestTokens` (15.8).
 
 **`Program.cs`, tjänster i den här ordningen** (ersätter listan i 5.2 från
-2.2; uppgiften som lägger till raden inom parentes):
+2.2; uppgiften som lägger till raden inom parentes; uppgifterna körs i
+ordningen 2.2, 2.7, 3.1–3.6, 2.8, 2.9):
 1. `AddSerilog(…)` (1.3, oförändrad)
-2. `AddProblemDetails(…)` med 404, 405 (från 2.8) och 500 (5.2)
+2. `AddProblemDetails(…)` med 404, 405 (från 3.4) och 500 (5.2)
 3. `AddHealthChecks()` (1.3)
 4. `AddGrannboInfrastructure()` (2.2): `AddDbContext<GrannboDbContext>((sp, o) => o.UseNpgsql(<ConnectionStrings:Grannbo ur sp:s IConfiguration>))`
    och `AddHostedService<DatabaseInitializer>()`; 2.7 lägger till
-   `DemoDataSeeder`, 2.8 `IResourceStore`, 2.9 `IBookingStore` och
-   `IUserDirectory`, alla `Scoped`.
+   `DemoDataSeeder`, 3.1 `DemoIdentityLinker` och `PersonalNumberHasher`,
+   3.2 BankID-klienten, 3.4 `IUserDirectory`, `IBankIdLoginStore`,
+   `ISessionIssuer` och `IRefreshTokenStore`, 2.8 `IResourceStore`, 2.9
+   `IBookingStore`; alla `Scoped` utom BankID-klientens `HttpClient`, som
+   registreras med `AddHttpClient` (15.5).
 5. `AddSingleton(TimeProvider.System)` (2.7)
-6. `AddOpenApi()` och `ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()))` (2.8)
-7. `AddScoped<ResourceService>()` (2.8); `AddScoped<BookingRuleEngine>()`,
-   `AddScoped<BookingService>()` och `AddScoped<ICurrentUserAccessor, HeaderCurrentUserAccessor>()` (2.9)
+6. `ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()))` (3.4);
+   `AddOpenApi()` (2.8)
+7. Autentiseringen (3.5): `AddAuthentication(JwtBearerDefaults.AuthenticationScheme).AddJwtBearer(…)` enligt 15.7
+   och `AddAuthorization()`; `AddScoped<ICurrentUserAccessor, ClaimsCurrentUserAccessor>()` (3.5)
+8. Application-tjänster: `AddScoped<SessionService>()` och `AddScoped<BankIdLoginService>()` (3.4), `AddScoped<DemoLoginService>()` (3.6), `AddScoped<ResourceService>()` (2.8),
+   `AddScoped<BookingRuleEngine>()` och `AddScoped<BookingService>()` (2.9)
 
 **Pipeline:** `UseExceptionHandler()`, `UseStatusCodePages()`,
-`UseSerilogRequestLogging()`, `MapHealthChecks("/health")`, `MapOpenApi()`
-(2.8), `MapResourceEndpoints()` (2.8), `MapBookingEndpoints()` (2.9). Sist:
+`UseSerilogRequestLogging()`, `UseAuthentication()` och `UseAuthorization()`
+(3.5), `MapHealthChecks("/health")`, `MapAuthEndpoints()` (3.4–3.6),
+`MapOpenApi()` (2.8), `MapResourceEndpoints()` (2.8), `MapBookingEndpoints()`
+(2.9). Sist:
 
 ```csharp
 try { app.Run(); return 0; }
 catch (DatabaseStartupException ex) { Console.Error.WriteLine(ex.Message); return 1; }
+catch (AuthConfigurationException ex) { Console.Error.WriteLine(ex.Message); return 1; }  // från 3.1 (15.10)
 ```
 
 **`appsettings.json`** får (2.2) avsnittet
-`"Grannbo": { "Database": { "MigrateOnStartup": false, "SeedDemoData": false } }`
-och (2.9) `"DevUserHeader": { "Enabled": false }` inuti `"Grannbo"`.
-**`appsettings.Development.json`** får (2.9)
-`"Grannbo": { "DevUserHeader": { "Enabled": true } }`. Ingen
-anslutningssträng i någon av filerna.
+`"Grannbo": { "Database": { "MigrateOnStartup": false, "SeedDemoData": false } }`;
+inloggningens icke hemliga inställningar står i 15.10. Ingen
+anslutningssträng och ingen hemlighet i någon `appsettings*.json`.
 
 ### 14.9 Compose från 2.2 (ersätter blocket för `docker-compose.yml` i 5.3)
 
@@ -12385,7 +12647,7 @@ variabler i `.env.example` (3.3).
   `Fakes/` i testprojektet.
 - **`Grannbo.Api.Tests`** (finns): endpoint- och databastest med
   `WebApplicationFactory` och `Testcontainers.PostgreSql`.
-- **`TestClock : TimeProvider`** (2.3): `new TestClock(DateTimeOffset utcNow)`,
+- **`TestClock : TimeProvider`** (2.1): `new TestClock(DateTimeOffset utcNow)`,
   `GetUtcNow()` ger värdet, `LocalTimeZone` = `TimeZoneInfo.Utc`,
   `void Set(DateTimeOffset utcNow)` och `int Reads` (antal anrop till
   `GetUtcNow`). Konstruktorn och `Set` kastar `ArgumentException("Tiden måste anges i UTC.")`
@@ -12423,51 +12685,143 @@ variabler i `.env.example` (3.3).
   `ConnectionStrings:Grannbo = Host=127.0.0.1;Port=1;Database=grannbo;Username=grannbo;Password=x;Timeout=3`
   och `Grannbo:Database:MigrateOnStartup = false` (Fas 1-testerna rör ingen
   databas). Konstruktorn `GrannboApiFactory(string connectionString, TestClock clock)`
-  (2.8) sätter anslutningen, `Grannbo:DevUserHeader:Enabled = true` och
-  ersätter `TimeProvider` med `clock`. Allt med `UseSetting` och
+  (2.7) sätter anslutningen och ersätter `TimeProvider` med `clock`; från
+  3.2 ersätts BankID-klienten med `FakeBankIdClient` och inloggningens
+  inställningar sätts till testvärdena i 15.11. Allt med `UseSetting` och
   `ConfigureServices`; `/__test/throw` finns kvar.
-- **`TestData`** (2.2, utökas): skapar förening, lägenheter, användare och
-  lokaler med regler direkt via `GrannboDbContext`; varje test anger
-  reglerna som data, också en testlokal med överlappande pass
-  (`10:00–12:00` och `11:00–13:00`) som inte väntar på F17.
+- **`TestData`** (2.2, utökas): skapar föreningar, lägenheter, användare och
+  lokaler med regler direkt via `GrannboDbContext`. Varje databastest som
+  läser eller skriver föreningsdata skapar **två** föreningar, A och B, med
+  samma lägenhetsnummer och lokalnamn (så att testet inte kan klara sig på
+  att namnen skiljer sig), och arbetar som en användare i A. Testlokalen
+  med överlappande pass (`10:00–12:00` och `11:00–13:00`) finns i båda.
+- **Föreningsgränsen (D133).** `Tenancy/TenantIsolationTests.cs` (skapas i
+  3.5 med `GET /api/me`; varje senare uppgift som lägger till en endpoint
+  lägger till sina fall i samma uppgift) loggar in som användare i A och kräver för varje
+  endpoint under `/api` utom `/api/auth/*`: att listor bara innehåller A:s
+  rader (`GET /api/resources`, `GET /api/bookings/mine`); att varje id från
+  B i adressen eller kroppen ger samma kod och hela titel som ett id som
+  inte finns (`…/slots` och `POST /api/bookings` med B:s lokal: 404
+  `Lokalen finns inte.`; `…/cancel` med B:s bokning: 404
+  `Bokningen finns inte.`); och att B:s rader är oförändrade efteråt (alla
+  B:s rader i `Bookings` jämförda före och efter). `BookingConstraintTests`
+  (2.2) visar att databasen själv avvisar en bokning, användare eller
+  inbjudan som blandar A och B (`23503`), och `EfApartmentSession`:s test
+  (2.9) att låset med B:s förening och A:s lägenhet ger undantaget i 14.7.
+  För `GET /api/me` (15.9) kräver testet A:s användare och förening.
 - **500 per endpoint** prövas genom att endpointens store ersätts med en
   dubblett som kastar `InvalidOperationException("testundantag-hemligt")`;
   kroppen får inte innehålla texten.
 - **Gränser, mutationer och täckning:** "Beviset för Fas 2" (14.12).
 
-### 14.11 Seed-data (2.7). Väntar på F14
+### 14.11 Seed-data: demoföreningen Brf Solgläntan (2.7, F14, D136)
 
-Det som står fast:
+2.7 använder bara 2.1 och 2.2 (`StockholmTime`, `TestClock`, entiteterna och
+databasen), inte regelmotorn eller reglerna (A23, D134). Reglerna lagras
+som JSON-text, och bokningarna följer ett fast mönster som håller kvoterna
+och fönstren av sig självt (räknat nedan). Regelmotorn prövar det i 2.6
+(14.6, "Seed-datan följer reglerna").
+
 - `DemoDataSeeder(GrannboDbContext db, TimeProvider clock)`,
   `Task SeedAsync(CancellationToken ct)`. Körs av `DatabaseInitializer`
   när `Grannbo:Database:SeedDemoData` är `true` (14.3), i en transaktion.
-- `DemoData` har fasta `Guid`-konstanter för föreningen, varje lägenhet,
-  varje demoanvändare och varje lokal. Demo-inloggningen i Fas 3 (F10)
-  pekar ut "boende" och "styrelse" med `DemoData.ResidentUserId` och
-  `DemoData.BoardUserId`.
-- Finns föreningen `DemoData.AssociationId` redan görs ingenting (andra
-  inläsningen ger inga dubbletter, och bokningarna läggs bara in en gång).
-- Föreningen heter `Brf Solgläntan`. Lokalerna har typerna i 7.3 och
-  standardreglerna i 14.6, i den ordningen. Bilderna pekar på
-  landningssidans platshållare (`/media/premises/<id>-800.jpg`, 800 × 533,
-  `image/jpeg`) och alt-texterna i 7.3, tills riktiga foton finns.
-- Bokningarna läggs relativt `clock.GetUtcNow()`: aktiva bokningar i
-  innevarande och föregående veckor, och kommande bara där fönstret redan
-  har öppnat.
-- Testet (2.7) seedar en tom testdatabas med `TestClock` vid tre tider
-  (måndag 12:00, lördag 23:59 och söndag 00:00 lokal tid), seedar en gång
-  till (inga nya rader), och kräver för varje aktiv bokning: att den är ett
-  pass enligt `FixedTimeSlots`; att ingen lägenhet överskrider någon
-  `MaxBookingsPerPeriod` i någon period; att varje kommande bokning har
-  `OpensAt(start) <= now` (veckofönstret) och för festlokalen
-  `start <= idag + 3 månader`; och att varje användare hör till en
-  lägenhet i föreningen.
+  Finns föreningen `DemoData.AssociationId` redan görs ingenting (en andra
+  inläsning ger inga dubbletter, och bokningarna läggs bara in en gång).
+- **Personnummer finns inte i seed-datan (D136).** Demoanvändarna har inget
+  personnummer i koden eller i repot. Två av dem kopplas till
+  personnummer ur konfigurationen av `DemoIdentityLinker` (3.1, 15.3), så
+  att användarens eget test-BankID kan logga in som en demoanvändare.
 
-**Väntar på F14:** antalet lägenheter (specen: "~20") och deras nummer,
-demoanvändarnas namn, antal och lägenheter, hur många i styrelsen,
-lokalernas namn, beskrivning, kapacitet och öppettidstext, om det finns
-fler än en lokal av samma typ, och hur många bokningar som ska finnas och
-hur de fördelas. Inga sådana värden skrivs in förrän F14 är besvarad.
+**Id.** `DemoData` har fasta `Guid`-konstanter i formen
+`d0000000-0000-4000-<grupp>-<12 hex>`:
+
+| Grupp | Vad | De 12 sista |
+|---|---|---|
+| `8000` | föreningen (`AssociationId`) | `000000000001` |
+| `8001` | lägenhet | `0000000` + lägenhetsnumret med inledande nolla, t.ex. `000000001001` |
+| `8002` | boende i lägenheten | som `8001` |
+| `8003` | styrelseledamot i lägenheten | som `8001` |
+| `8004` | lokal | `000000000001` tvättstuga, `…002` bastu, `…003` festlokal |
+| `8005` | regel | `0000000000` + lokalens siffra + `Position`, t.ex. `000000000023` |
+| `8006` | bild | som `8004` |
+| `8007` | bokning | löpnummer i den ordning bokningarna skapas nedan, från `000000000001` |
+
+`DemoData.ResidentUserId` = boende i 1101, och `DemoData.BoardUserId` =
+styrelseledamot i 1001 (D136).
+
+**Föreningen.** `Name` `Brf Solgläntan`, `IsDemo` `true`,
+`OrganizationNumber` `null`, `CreatedAtUtc` = seed-tiden, inget abonnemang
+(demoföreningen spärras aldrig, D140), `RegisteredByUserId` `null`,
+`VerifiedAtUtc` `null`.
+
+**Lägenheter (F14).** 20, med Lantmäteriets fyrsiffriga nummer, i den här
+ordningen (index 0–19): `1001`–`1005`, `1101`–`1105`, `1201`–`1205`,
+`1301`–`1305`.
+
+**Användare (F14, D136).** En boende per lägenhet, `DisplayName`
+`Boende <nummer>`, `Role` `Resident`. Tre styrelseledamöter, som var och en
+bor i en lägenhet där också en boende finns: `Styrelse 1001`, `Styrelse 1102`
+och `Styrelse 1203`, `Role` `Board`. Inga personnamn.
+
+**Lokaler (F14, D136).** I tabellens ordning, med standardreglerna i 14.6
+(JSON-texten ordagrant) och en bild var. Bildens `Url` är landningssidans
+platshållare i bredd 800 och formatet `.jpg` enligt filnamnsregeln i
+avsnitt 8, `Width` 800, `Height` den höjd avsnitt 8 anger för bredd 800,
+`ContentType` `image/jpeg`, och `AltText` texten i 7.3.
+
+| `Name` | `Type` | `Description` | `Capacity` | `OpeningHours` |
+|---|---|---|---|---|
+| `Tvättstuga` | `Laundry` | `Föreningens tvättstuga. Ett bokat pass gäller hela passet, och inget släpps automatiskt.` | 2 | `Alla dagar kl. 07.00 till 22.00` |
+| `Bastu` | `Sauna` | `Föreningens bastu. Passen är märkta Dam, Herr eller Gemensamt, och alla kan boka alla pass.` | 6 | `Alla dagar kl. 16.00 till 22.00` |
+| `Festlokal` | `PartyRoom` | `Föreningens festlokal. En bokning gäller när styrelsen har godkänt den.` | 40 | `Alla dagar, heldag från kl. 10.00 eller kväll från kl. 17.00, till kl. 01.00` |
+
+**Bokningar (D136).** `now = clock.GetUtcNow()`, `m0 =
+StartOfIsoWeek(LocalDate(now))`. Varje bokning har `CreatedAtUtc = now`,
+`CreatedByUserId` = lägenhetens boende och tiderna
+`StockholmTime.ToUtcLenient(datum, klockslag)` (passen ligger aldrig i
+sommartidsgapet eller den tvetydiga timmen, så ingen gren behövs).
+Bokningarna skapas i den här ordningen:
+1. För `w` = 0, 1, 2 (veckan `m = m0 + 7·(w − 2)`, alltså två veckor
+   bakåt, förra veckan och innevarande vecka), dag `d` = 0–6 och
+   tvättpass `s` = 0–4 där `(d + s) % 2 == 0`: tvättstugan, datum `m + d`,
+   pass `s` (07, 10, 13, 16, 19), lägenhet med index `(5d + s + 7w) % 20`,
+   `Confirmed`. Talen `5d + s` är 35 på varandra följande heltal, så varje
+   lägenhet får högst 2 per vecka.
+2. För samma `w`, `d` = 0–6 och `j` = 0, 1: bastun, datum `m + d`, pass
+   `(d + 3j + w) % 6` (0 = 16:00 … 5 = 21:00), lägenhet med index
+   `(2d + j + 10 + 7w) % 20`, `Confirmed`. Talen `2d + j` är 14 på varandra
+   följande heltal, så varje lägenhet får högst 1 per vecka och dag.
+3. Festlokalen, heldag 10:00–01:00, lördagen `m0 − 9`, lägenhet `1204`,
+   `Confirmed`.
+4. Festlokalen, kväll 17:00–01:00, lördagen `m0 + 26`, lägenhet `1302`,
+   `Pending`. Från seed-tiden är det minst 20 och högst 26 dagar fram,
+   alltså inom `BookingWindow` (7 dagar–3 månader).
+
+Inga bokningar läggs efter innevarande vecka utom (4), så
+`WeeklyBookingWindow` har alltid öppnat för de kommande. Antal: 54 tvätt,
+42 bastu, 2 festlokal.
+
+**Testet (2.7), `DemoDataSeederTests`**, med `TestClock` vid tre tider:
+`2026-11-30T11:00:00Z` (måndag 12:00), `2026-12-05T22:59:00Z` (lördag
+23:59) och `2026-12-05T23:00:00Z` (söndag 00:00, då veckofönstret för
+nästa vecka öppnar; ISO-veckan är fortfarande vecka 49). För varje tid,
+i en egen tom testdatabas:
+- antal rader: `Associations` 1, `Apartments` 20, `Users` 23, `Resources` 3,
+  `ResourceRules` 15, `ResourceImages` 3, `Bookings` 98, `Subscriptions` 0,
+  `Invitations` 0;
+- föreningens fält ovan, lägenhetsnumren och användarnas namn och roller
+  som literal listor, lokalernas fält som tabellen ovan och varje regels
+  `Parameters` lika med JSON-texten i 14.6 (jämförd som tolkad JSON,
+  eftersom `jsonb` normaliserar texten);
+- en andra `SeedAsync` ändrar inget (varje tabell jämförd rad för rad);
+- per lägenhet och ISO-vecka högst 2 tvättbokningar, högst 1 bastubokning
+  per dag och 3 per vecka, högst 1 festlokal per kalendermånad (räknat i
+  testet med `StockholmTime`, utan regelmotorn);
+- för `2026-11-30T11:00:00Z`: bokning nummer 1 är tvättstugan
+  `2026-11-16T06:00:00Z`–`2026-11-16T09:00:00Z`, lägenhet `1001`; bokning
+  98 är festlokalen `2026-12-26T16:00:00Z`–`2026-12-27T00:00:00Z`, lägenhet
+  `1302`, `Pending`;
+- ingen bokning börjar efter söndagen i innevarande vecka utom bokning 98.
 
 ### 14.12 Kommandon och "Beviset för Fas 2" (D128, D131)
 
@@ -12483,10 +12837,11 @@ den uppgift som står inom parentes.
 | K36 | roten | `timeout 60 bash -c 'set -a; . ./.env; set +a; docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT \"MigrationId\" FROM \"__EFMigrationsHistory\" ORDER BY 1"'` | EXIT=0, exakt en rad som slutar med `_InitialCreate` (2.2) |
 | K37 | `api/` | `start=$(date +%s); DOCKER_HOST=tcp://127.0.0.1:1 timeout 300 dotnet test tests/Grannbo.Api.Tests -c Release --no-build --filter "FullyQualifiedName~Grannbo.Api.Tests.Database"; rc=$?; echo "K37 EXIT=$rc SEKUNDER=$(( $(date +%s) - start ))"` | utdatan har `Docker nås inte`; sista raden `K37 EXIT=<n> SEKUNDER=<s>` med `<n>` ≠ 0 och ≠ 124 och `<s>` ≤ 60 (2.2) |
 | K38 | `api/` | `timeout 1800 dotnet test Grannbo.slnx -c Release --no-build --collect "Code Coverage;Format=cobertura" --results-directory ../.scratch/<U>/coverage` | EXIT=0; täckningen läses enligt "Täckning" nedan (2.1–2.10) |
-| K39 | roten | `timeout 60 bash -c 'set -a; . ./.env; set +a; curl.exe -fsS --connect-timeout 2 --max-time 3 --retry 12 --retry-delay 1 --retry-all-errors "http://localhost:${API_PORT:-8080}/api/resources"'` | EXIT=0, en JSON-lista med lokalerna från 2.7 (2.8) |
-| K40 | roten | samma som K39 mot `/api/resources/<DemoData:s tvättstugas id>/slots?from=2026-12-07&to=2026-12-07` och `…from=2026-06-08&to=2026-06-08` | EXIT=0; varje `startsAt` slutar med `+01:00` respektive `+02:00`, alltså finns tidszonsdata i containern (2.8) |
+| K39 | roten | `timeout 60 bash -c 'set -a; . ./.env; set +a; B="http://localhost:${API_PORT:-8080}"; T=$(curl.exe -fsS --retry 12 --retry-delay 1 --retry-all-errors -H "Content-Type: application/json" -d "{\"role\":\"Resident\"}" "$B/api/auth/demo" \| sed -E "s/.*\"accessToken\":\"([^\"]+)\".*/\1/"); curl.exe -fsS -H "Authorization: Bearer $T" "$B/api/resources"'` | EXIT=0, en JSON-lista med de tre lokalerna från 2.7 (2.8) |
+| K40 | roten | samma som K39, med sista anropet mot `/api/resources/d0000000-0000-4000-8004-000000000001/slots?from=2026-12-07&to=2026-12-07` och `…from=2026-06-08&to=2026-06-08` | EXIT=0; varje `startsAt` slutar med `+01:00` respektive `+02:00`, alltså finns tidszonsdata i containern (2.8) |
 
-K39 och K40 körs efter K15 (efter 2.7 med seed-data på). Ger K40 fel
+K39 och K40 körs efter K15 (seed-data och demo-inloggning på; 3.6 finns
+då, A23). `\|` i tabellen är `|` i kommandot. Ger K40 fel
 tidszon, eller startar API:t inte för att zonen saknas, lämnas det
 tillbaka till arkitekten (avbildningen kan sakna `tzdata`).
 
@@ -12546,13 +12901,559 @@ avsnitt 11). `<U>` är uppgiftens nummer. Allt körs i Git Bash från roten.
 också testerna mot PostgreSQL i container (Docker finns på
 `ubuntu-latest`). Ingen annan ändring i `ci.yml`.
 
-### 14.13 Vad svaren på F14, F16 och F17 ska avgöra (D130)
+### 14.13 Svaren på F14, F16, F17, F19 och F20, och det som är öppet (D130, D139, D140)
 
-| Fråga | Behöver avgöras | Modellen klarar utan ändring | Kräver ändring |
-|---|---|---|---|
-| F14 | Värdena i 14.11, "Väntar på F14" | alla svar; fler lokaler av samma typ delar kvoten per typ (D122) | inget |
-| F16 | (a) vilka bastupass som är Dam, Herr och Gemensamt (dagar och tider); (b) om märkningen begränsar vem som får boka | (a) alla scheman (parametrar till `SlotCategory`); (b) "bara information" eller "den som bokar väljer själv" | (b) "bara den med rätt kön/kategori får boka": nytt fält på `User`, ny migration och en källa för värdet (BankID ger det inte direkt) |
-| F17 | (a) festlokalens pass: tider för heldag och kväll och vilka dagar; (b) "Max 1 per månad": kalendermånad efter passets startdatum, eller annat; (c) "högst 3 mån fram" och "minst 7 dagar innan": kalenderdatum från dagens datum (förslaget i 14.6), eller räknat i timmar från nu | (a) alla tider, också över midnatt och överlappande; (b) kalendermånad; (c) båda räknesätten, bara regelkoden skiljer | (b) rullande period: nytt värde i `QuotaPeriod` i 2.6, ingen databasändring |
+| Fråga | Svar och var det står | Det arkitekten avgjorde |
+|---|---|---|
+| F14 | 20 lägenheter med Lantmäteriets nummer, en lokal av varje typ, rollnamn i stället för personnamn (14.11) | användare och styrelse, lokalernas texter och kapacitet, bokningarnas antal och fördelning (D136) |
+| F16 | bara märkning, schemat per veckodag, inget kön lagras (14.6) | parametrarnas form (D135) |
+| F17 | heldag 10–01, kväll 17–01, kvot per kalendermånad efter startdatum, passet räknas till startdagen (14.6) | alla dagar, och "3 mån fram"/"7 dagar innan" i kalenderdatum (D135) |
+| F19 | (c): betalningen bestäms senare, provperioden byggs först (14.2) | att betalning läggs till utan ny grundstruktur (nedan, D139) |
+| F20 (nästan besvarad) | provperioden är 7 dagar och slutar av sig själv; sedan spärras bokning och avbokning, och datan sparas (14.2, 14.7); en enda prisnivå, pris per lägenhet, ingen rabatt; beloppet är öppet | spärren räknad från `TimeProvider`, inget jobb (D140); inga priser lagras; antalet lägenheter räknas med `SELECT count(*) FROM "Apartments" WHERE "AssociationId" = @id`, som indexet `IX_Apartments_AssociationId_Number` täcker, och lagras inte (D140) |
+
+**Öppet, och vad modellen klarar (D139).**
+
+| Fråga | Klarar utan ny grundstruktur | Kräver ändring |
+|---|---|---|
+| F19, betalning senare (alla alternativ) | (a) faktura utanför Grannbo: `Subscription.Status`, `PlanCode` och `CurrentPeriodEndsAtUtc` sätts av styrelsen eller Grannbo; (b) kort via en betaltjänst: samma kolumner | (b) behöver dessutom två nullbara kolumner för betaltjänstens kund- och abonnemangs-id och en tabell för betaltjänstens händelser (tillägg i en ny migration, ingen ändring av befintliga tabeller) |
+| F20, beloppet | en enda nivå med pris per lägenhet: beloppet blir en inställning eller en rad i en pristabell senare, och fakturans summa = belopp × antal lägenheter; `PlanCode` står kvar `null` tills en nivå behöver ett namn | - |
+| F21, rätt att företräda föreningen | organisationsnummer + BankID: `OrganizationNumber`, `RegisteredByUserId`, `VerifiedAtUtc` | granskning av en person hos Grannbo: en roll för Grannbos personal, som inte hör till någon förening (ny tabell eller ny typ av användare, eftersom `User` alltid hör till en lägenhet) |
+| F21, inbjudan av boende och gäster (A29) | en kod eller länk som styrelsen eller en boende delar ut: `Invitations` med `CodeHash`, `Role` (också `Guest`) och gästens tid; länken bär koden, så samma tabell räcker | e-post bara för inbjudan: en nullbar kolumn för adressen och en tjänst som skickar e-post (ändrar F11 (b)) |
+| Samma person i flera föreningar | en användare per förening, personnumret unikt per förening (15.4), och inloggningen låter personen välja förening (15.6) | - |
+
+## 15. Fas 3: inloggning med BankID (testmiljön), demo och JWT (D137–D138, D141–D145)
+
+"Klar när" för Fas 3 står i 15.15 (F22). Varje rad 3.1–3.7 i avsnitt 11
+bidrar till det; 3.7 är sist och kräver att hela listan är uppfylld.
+
+Källa: specens avsnitt 4, A17 (delvis ersatt av A28), A22, A23, A28, F10 och
+F12 (c) i `docs/decisions.md`. Fas 3 körs efter 2.1, 2.2 och 2.7 och före
+2.3–2.6 och 2.8–2.11 (A23). Uppgiftsnumren 3.1–3.7 är arkitektens förslag;
+projektledaren sätter dem i `docs/plan.md`, och avsnitt 11 följer planen.
+**Inget kommando här är kört.**
+
+**BankID bara mot testmiljön (A23).** Grannbo tecknar inget avtal. Koden är
+densamma för skarp drift; bara adress och certifikat i konfigurationen
+skiljer (`docs/bankid.md`). Tills ett avtal finns är BankID-inloggningen
+bara för test och demo (A23, "Krock som är känd").
+
+**Okontrollerade fakta om BankID.** Arkitekten hade ingen tillgång till
+BankID:s dokumentation i 2.0. Allt i 15.2 är skrivet efter arkitektens
+kunskap om RP API v6.0 och märkt **(okontrollerat)**. Byggaren av 3.2
+jämför varje rad i 15.2 med BankID:s dokumentation för v6.0
+(developers.bankid.com) innan någon kod skrivs, och skriver en lista
+`AVVIKELSER:` (eller `AVVIKELSER: inga`) till arkitekten. Ingen kod för
+BankID skrivs förrän listan är avgjord med D-beslut.
+
+### 15.1 Filer (3.1–3.7)
+
+```
+api/src/
+├─ Grannbo.Domain/Users/PersonalNumber.cs                     (3.1)
+├─ Grannbo.Domain/Users/User.cs                               (ändras i 3.1: PersonalNumberHash)
+├─ Grannbo.Application/Auth/IPersonalNumberHasher.cs          (3.1)
+├─ Grannbo.Application/Auth/BankId/IBankIdClient.cs, BankIdModels.cs,
+│  BankIdException.cs, BankIdHintMessages.cs, BankIdQrCode.cs (3.2, 3.3)
+├─ Grannbo.Application/Auth/IBankIdLoginStore.cs, BankIdLogin.cs,
+│  BankIdLoginService.cs, LoginResults.cs                    (3.4)
+├─ Grannbo.Application/Users/CurrentUser.cs, IUserDirectory.cs (3.4)
+├─ Grannbo.Application/Auth/ISessionIssuer.cs, IRefreshTokenStore.cs,
+│  SessionService.cs                                         (3.4 med IssueAsync; 3.5 lägger till RefreshAsync och LogoutAsync)
+├─ Grannbo.Application/Auth/DemoLoginService.cs              (3.6)
+├─ Grannbo.Infrastructure/Auth/PersonalNumberHasher.cs, AuthConfigurationException.cs,
+│  AuthConfigurationCheck.cs                                 (3.1; Check utökas i 3.2 och 3.4)
+├─ Grannbo.Infrastructure/Seed/DemoIdentityLinker.cs         (3.1)
+├─ Grannbo.Infrastructure/BankId/BankIdHttpClient.cs, BankIdOptions.cs,
+│  BankIdHandlerFactory.cs                                   (3.2)
+├─ Grannbo.Infrastructure/Auth/EfBankIdLoginStore.cs         (3.4)
+├─ Grannbo.Infrastructure/Stores/EfUserDirectory.cs          (3.4)
+├─ Grannbo.Infrastructure/Auth/JwtIssuer.cs, JwtOptions.cs, EfRefreshTokenStore.cs (3.4)
+├─ Grannbo.Infrastructure/Persistence/Migrations/  AddPersonalNumber (3.1), AddBankIdLoginsAndRefreshTokens (3.4), båda med K41
+├─ Grannbo.Api/Http/ApiProblems.cs, Http/JsonBody.cs         (3.4, 14.7)
+├─ Grannbo.Api/Users/ICurrentUserAccessor.cs, ClaimsCurrentUserAccessor.cs (3.5)
+└─ Grannbo.Api/Auth/AuthEndpoints.cs, AuthCookies.cs        (3.4; utökas i 3.5, 3.6)
+api/tests/
+├─ Shared/TestTokens.cs                                       (3.5)
+├─ Grannbo.UnitTests/…/<Klass>Tests.cs per källfil i Domain och Application
+└─ Grannbo.Api.Tests/Auth/FakeBankIdClient.cs, TestLogSink.cs (3.2, 3.4)
+   + <Klass>Tests.cs per källfil i Infrastructure och Api, och
+   BankIdLoginFlowTests.cs (3.4), SessionTests.cs (3.5), DemoLoginTests.cs (3.6),
+   PersonalNumberLoggingTests.cs (3.4), BankIdLiveTests.cs (3.2, kategori BankIdLive)
+web/src/
+├─ lib/api.ts, lib/api.test.ts                                (3.7)
+├─ features/auth/authSession.ts(+test), LoginPage.tsx(+test),
+│  BankIdQr.tsx(+test), SignedInPage.tsx(+test), authTexts.ts (3.7)
+└─ App.tsx, components/layout/LoginButton.tsx                (ändras i 3.7)
+docs/bankid.md                                                (3.7)
+```
+
+Varje migration i Fas 3 skapas med K41 och kontrolleras med K34. Raderna
+i `RefreshTokens` och `BankIdLogins` mappas av Infrastructure-klasser i
+`Auth/` (inga domänentiteter, eftersom de inte har domänregler).
+
+### 15.2 BankID RP API v6.0, det Grannbo använder (okontrollerat)
+
+| Sak | Värde (okontrollerat) |
+|---|---|
+| Testmiljöns adress | `https://appapi2.test.bankid.com/rp/v6.0` (A23) |
+| Autentisering | mTLS: klientcertifikat för testmiljön (BankID:s officiella testcertifikat, `.p12` med lösenord) och verifiering av serverns certifikat mot BankID:s CA-certifikat för testmiljön, inte mot datorns rotlager |
+| `POST /auth` | kropp `{ "endUserIp": "<ip>" }`; svar `{ "orderRef", "autoStartToken", "qrStartToken", "qrStartSecret" }` |
+| `POST /collect` | kropp `{ "orderRef" }`; svar `{ "orderRef", "status": "pending" \| "failed" \| "complete", "hintCode"?, "completionData"? }`; vid `complete` har `completionData.user.personalNumber` 12 siffror (`ÅÅÅÅMMDDNNNK`) |
+| `POST /cancel` | kropp `{ "orderRef" }`; svar `{}` |
+| Fel | HTTP 4xx/5xx med `{ "errorCode", "details" }`; `errorCode` något av `alreadyInProgress`, `invalidParameters`, `unauthorized`, `notFound`, `methodNotAllowed`, `requestTimeout`, `unsupportedMediaType`, `internalError`, `maintenance` |
+| `hintCode` när `pending` | `outstandingTransaction`, `noClient`, `started`, `userMrtd`, `userCallConfirm`, `userSign` |
+| `hintCode` när `failed` | `expiredTransaction`, `certificateErr`, `userCancel`, `cancelled`, `startFailed`, `userDeclinedCall`, `notSupportedByUserApp`, `transactionRiskBlocked` |
+| Okända `hintCode` | ska tålas: behandlas som "okänd" för sin status |
+| Polling | `collect` högst var 2:a sekund per order |
+| QR-data | `bankid.<qrStartToken>.<qrTime>.<qrAuthCode>`, där `qrTime` = hela sekunder sedan svaret från `/auth` (0, 1, 2 …) och `qrAuthCode` = HMAC-SHA256 med nyckeln `qrStartSecret` (ASCII) över `qrTime` som decimal text (ASCII), skrivet som hex med gemener; QR-koden byts varje sekund |
+| Autostart | `https://app.bankid.com/?autostarttoken=<autoStartToken>&redirect=null` på mobil |
+| Orderns livslängd | en order som inte slutförs ger `failed` med `expiredTransaction`; tiden anges inte här, Grannbo förlitar sig på `collect` |
+
+### 15.3 Personnummer: värdetyp, hash, koppling och loggning (3.1, D141)
+
+```csharp
+namespace Grannbo.Domain.Users;
+public readonly record struct PersonalNumber
+{
+    public static bool TryParse(string? input, out PersonalNumber value); // exakt 12 siffror
+    public string Digits { get; }      // de 12 siffrorna; läses bara av IPersonalNumberHasher
+    public string Masked { get; }      // "ÅÅÅÅMMDD-****"
+    public override string ToString(); // = Masked, så att en loggrad aldrig får hela numret
+}
+```
+
+`TryParse` godtar bara 12 ASCII-siffror utan bindestreck, där `ÅÅÅÅMMDD`
+är ett giltigt datum, eller ett samordningsnummer (dagen + 60, alltså 61–91),
+och där Luhn över de sista tio siffrorna stämmer. Allt annat ger `false`
+(ingen exception). `User` får (3.1) `byte[]? PersonalNumberHash`,
+`void LinkPersonalNumber(byte[] hash)` (kastar `DomainException("Personnumrets hash måste vara 32 byte.")`
+om längden inte är 32) och `void UnlinkPersonalNumber()`.
+
+```csharp
+namespace Grannbo.Application.Auth;
+public interface IPersonalNumberHasher { byte[] Hash(PersonalNumber personalNumber); } // HMAC-SHA256, 32 byte
+```
+
+`PersonalNumberHasher` (Infrastructure) läser nyckeln
+`Grannbo:PersonalNumber:HashKey` (base64, minst 32 byte, hemlig).
+
+**Behandlingen (D141):**
+- **Lagring:** bara HMAC-hashen i `Users.PersonalNumberHash`. Numret i
+  klartext, namnet från BankID och övrig `completionData` lagras aldrig,
+  inte heller i `BankIdLogins`.
+- **Loggning:** inget personnummer, inget namn och ingen `completionData`
+  loggas, inte heller maskerat. BankID-klienten loggar bara `orderRef`:s
+  första 8 tecken, status och `hintCode`. Serilogs request-loggning loggar
+  inte kroppar. Testet `PersonalNumberLoggingTests` (3.4) fångar alla
+  loggrader under ett helt inloggningsflöde (`TestLogSink`) och kräver att
+  ingen rad innehåller testpersonnumret eller dess sista tio siffror.
+- **Till klienten:** personnumret skickas aldrig tillbaka.
+- **Testpersonnummer:** testerna använder bara nummer födda år 1800, som
+  inte kan tillhöra en levande person: `180001010016` och `180001010024`
+  (Luhn uträknad för hand; ett test kräver att `TryParse` godtar dem).
+- **Demoföreningens personnummer (D136, A23 punkt 4):** inga personnummer
+  i seed-datan eller i repot. `DemoIdentityLinker.LinkAsync` (3.1) läser
+  `Grannbo:Demo:ResidentPersonalNumber` och `Grannbo:Demo:BoardPersonalNumber`
+  (`.env`, aldrig i git) och sätter hashen på `DemoData.ResidentUserId`
+  respektive `DemoData.BoardUserId`. En tom eller saknad inställning tar
+  bort kopplingen för den användaren. Ett ogiltigt värde ger
+  `AuthConfigurationException` med texten i 15.10. Skäl: användarens
+  test-BankID har ett eget personnummer som ska kunna kopplas, och påhittade
+  nummer kan tillhöra riktiga personer.
+
+### 15.4 Databasen för inloggningen (3.1, 3.4)
+
+| Tabell | Kolumner | Nycklar och villkor |
+|---|---|---|
+| `Users` (3.1, ny kolumn) | `PersonalNumberHash bytea NULL` | unikt delindex `IX_Users_AssociationId_PersonalNumberHash` på `("AssociationId", "PersonalNumberHash")` med filtret `"PersonalNumberHash" IS NOT NULL`; `CK_Users_PersonalNumberHash`: `"PersonalNumberHash" IS NULL OR octet_length("PersonalNumberHash") = 32` |
+| `BankIdLogins` (3.4) | `Id uuid`, `OrderRef varchar(100)`, `QrStartToken varchar(100)`, `QrStartSecret varchar(100)`, `BrowserKeyHash bytea`, `Device text`, `StartedAtUtc timestamptz`, `LastCollectAtUtc timestamptz NULL`, `Status text`, `HintCode varchar(50) NULL`, `CandidateUserIds uuid[] NULL`, `ExpiresAtUtc timestamptz` | `PK_BankIdLogins`; `CK_BankIdLogins_Device`: `"Device" IN ('ThisDevice', 'OtherDevice')`; `CK_BankIdLogins_Status`: `"Status" IN ('Pending', 'ChooseAssociation')`; index `IX_BankIdLogins_ExpiresAtUtc` |
+| `RefreshTokens` (3.4) | `Id uuid`, `AssociationId uuid`, `UserId uuid`, `TokenHash bytea`, `FamilyId uuid`, `CreatedAtUtc timestamptz`, `ExpiresAtUtc timestamptz`, `RevokedAtUtc timestamptz NULL` | `PK_RefreshTokens`; sammansatt FK (`"UserId", "AssociationId"`) → `Users ("Id", "AssociationId")` (Cascade); unikt `IX_RefreshTokens_TokenHash`; index `IX_RefreshTokens_FamilyId` |
+
+`BankIdLogins` är kortlivade: en rad tas bort när inloggningen slutar
+(lyckad, misslyckad eller avbruten), och varje `start` tar först bort rader
+med `ExpiresAtUtc <= now`. `ExpiresAtUtc` = start + `BankId:LoginLifetime`
+(15.10). `QrStartSecret` lämnar aldrig servern.
+
+### 15.5 BankID-klienten (3.2)
+
+```csharp
+namespace Grannbo.Application.Auth.BankId;
+public sealed record BankIdAuthResponse(string OrderRef, string AutoStartToken, string QrStartToken, string QrStartSecret);
+public enum BankIdCollectStatus { Pending, Failed, Complete }
+public sealed record BankIdCollectResponse(BankIdCollectStatus Status, string? HintCode, PersonalNumber? PersonalNumber);
+public interface IBankIdClient
+{
+    Task<BankIdAuthResponse> AuthAsync(IPAddress endUserIp, CancellationToken ct);
+    Task<BankIdCollectResponse> CollectAsync(string orderRef, CancellationToken ct);
+    Task CancelAsync(string orderRef, CancellationToken ct);
+}
+public sealed class BankIdException(string errorCode, string message, Exception? inner = null) : Exception(message, inner)
+{
+    public string ErrorCode { get; } = errorCode;   // BankID:s errorCode, eller "transport"/"invalidResponse"
+}
+```
+
+`BankIdHttpClient` är en typad `HttpClient` (`AddHttpClient<IBankIdClient, BankIdHttpClient>`)
+med `BaseAddress` = `BankId:BaseUrl` + `/`, `Timeout` = `BankId:RequestTimeout`,
+och en `SocketsHttpHandler` från `BankIdHandlerFactory`: klientcertifikatet
+läses med `X509CertificateLoader.LoadPkcs12FromFile(sökväg, lösenord)`,
+och serverns certifikat godtas bara om kedjan byggs med
+`X509ChainTrustMode.CustomRootTrust` och CA-certifikatet från
+`BankId:CaCertificatePath` (D142). JSON i camelCase. `collect` med
+`complete` utan giltigt personnummer (`PersonalNumber.TryParse` falskt)
+ger `BankIdException("invalidResponse", …)`.
+
+| Villkor | `BankIdException` (`ErrorCode`, meddelande) |
+|---|---|
+| HTTP-svar med `errorCode` | `<errorCode>`, `BankID svarade med felet <errorCode>.` |
+| HTTP-fel utan tolkbar kropp | `invalidResponse`, `BankID svarade med HTTP <kod> utan felkod.` |
+| nätverksfel eller `Timeout` | `transport`, `BankID gick inte att nå.` (inre undantag) |
+| svar som inte går att tolka, eller `complete` utan giltigt personnummer | `invalidResponse`, `BankID gav ett svar som inte gick att tolka.` |
+
+Meddelandena i tabellen visas aldrig för användaren; 15.6 översätter.
+Okända `hintCode` förs vidare oförändrade.
+
+### 15.6 Inloggningsflödet, QR och meddelanden (3.3, 3.4)
+
+```csharp
+namespace Grannbo.Application.Auth.BankId;
+public static class BankIdQrCode
+{
+    public static string Create(string qrStartToken, string qrStartSecret, long qrTimeSeconds); // 15.2; qrTimeSeconds >= 0
+    public static string AutoStartUrl(string autoStartToken);                                     // 15.2
+}
+```
+
+`BankIdQrCode.Create` med `qrTimeSeconds < 0` kastar
+`ArgumentOutOfRangeException` (`Tiden för QR-koden får inte vara negativ.`).
+Testet (3.3) räknar HMAC i testet med `System.Security.Cryptography.HMACSHA256`
+över litteraler (`qrStartToken` `67df3917-fa0d-44e5-b327-edcc928297f8`,
+`qrStartSecret` `d28db9a7-4cde-429e-a983-359be676944c`, tider 0, 1 och 10)
+och kräver formen `bankid.<token>.<tid>.<64 gemena hex>`. Om BankID:s
+dokumentation har ett exempel med känt svar läggs det till som facit
+(AVVIKELSER-listan, 15.0).
+
+```csharp
+namespace Grannbo.Application.Auth;
+public enum BankIdDevice { ThisDevice, OtherDevice }   // autostart på mobilen / QR på en annan enhet
+public sealed record LoginStart(Guid LoginId, string BrowserKey, string? AutoStartUrl);
+public enum LoginState { Pending, Failed, Complete, ChooseAssociation }
+public sealed record AssociationChoice(Guid UserId, string AssociationName, string ApartmentNumber, bool IsDemo);
+public sealed record LoginStatus(LoginState State, string Message, string? QrData,
+    IssuedSession? Session, IReadOnlyList<AssociationChoice>? Choices);
+public sealed class BankIdLoginService(IBankIdClient bankId, IBankIdLoginStore logins, IUserDirectory users,
+    IPersonalNumberHasher hasher, SessionService sessions, TimeProvider clock)
+{
+    public Task<LoginStart> StartAsync(BankIdDevice device, IPAddress endUserIp, CancellationToken ct);
+    public Task<LoginStatus?> GetStatusAsync(Guid loginId, string browserKey, CancellationToken ct); // null = finns inte
+    public Task<bool> CancelAsync(Guid loginId, string browserKey, CancellationToken ct);
+    public Task<LoginStatus?> ChooseAsync(Guid loginId, string browserKey, Guid userId, CancellationToken ct);
+}
+```
+
+- `StartAsync`: tar bort utgångna rader, anropar `AuthAsync`, skapar en
+  slumpad `BrowserKey` (32 byte, base64url) och sparar raden med
+  `SHA256(BrowserKey)`, `StartedAtUtc = now` och `Status = Pending`.
+  `BrowserKey` går till webbläsaren i kakan `grannbo_bankid` (15.9), så att
+  bara webbläsaren som startade inloggningen kan hämta sessionen (D143).
+- `GetStatusAsync`: fel `BrowserKey` ger `null`. Har det gått minst
+  `BankId:CollectInterval` sedan `LastCollectAtUtc` (eller aldrig): anropa
+  `CollectAsync` och spara `HintCode`; annars används den sparade. Vid
+  `pending` och `OtherDevice`: `QrData = Create(token, secret, floor(now − StartedAtUtc))`.
+  Vid `complete`: hasha numret och slå upp användare med
+  `IUserDirectory.FindByPersonalNumberHashAsync` i alla föreningar: 0
+  träffar → `Failed` med `Du är inte registrerad i någon förening.`; 1 →
+  `Complete` med en session; fler → `ChooseAssociation` med valen, och
+  kandidaternas id sparas. Raden tas bort vid `Failed` och `Complete`.
+- `ChooseAsync`: bara i `ChooseAssociation`, bara ett av kandidaternas id
+  (annars `null`); ger `Complete` med session.
+- `CancelAsync`: anropar BankID:s `cancel` (ett fel där loggas och sväljs)
+  och tar bort raden.
+
+**Meddelanden (`BankIdHintMessages`, hela texterna).**
+
+| Läge | Text |
+|---|---|
+| `pending`, `outstandingTransaction` eller `noClient`, `OtherDevice` | `Starta BankID-appen och skanna QR-koden.` |
+| `pending`, `outstandingTransaction` eller `noClient`, `ThisDevice` | `Starta BankID-appen.` |
+| `pending`, `started` | `Söker efter BankID, det kan ta en liten stund.` |
+| `pending`, `userSign` | `Skriv in din säkerhetskod i BankID-appen eller använd fingeravtryck eller ansiktsigenkänning.` |
+| `pending`, `userMrtd` | `Fotografera och läs av din id-handling med BankID-appen.` |
+| `pending`, annan eller okänd | `Identifieringen pågår.` |
+| `failed`, `userCancel` | `Inloggningen avbröts i BankID-appen.` |
+| `failed`, `expiredTransaction` | `BankID-appen svarade inte i tid. Försök igen.` |
+| `failed`, `certificateErr` | `Det BankID du använde är för gammalt eller spärrat. Använd ett annat BankID eller skaffa ett nytt hos din bank.` |
+| `failed`, `startFailed` | `BankID-appen kunde inte startas eller läsa QR-koden. Kontrollera att appen är installerad och uppdaterad, och försök igen.` |
+| `failed`, `cancelled` | `Inloggningen avbröts eftersom en ny inloggning påbörjades. Försök igen.` |
+| `failed`, `notSupportedByUserApp` | `Din BankID-app behöver uppdateras. Uppdatera den och försök igen.` |
+| `failed`, `transactionRiskBlocked` | `Inloggningen stoppades av säkerhetsskäl. Försök igen senare.` |
+| `failed`, annan eller okänd | `Inloggningen misslyckades. Försök igen.` |
+| `complete`, inget konto | `Du är inte registrerad i någon förening.` |
+| `complete`, en träff | `Du är inloggad.` |
+| `complete`, flera träffar | `Välj förening.` |
+| `BankIdException` `alreadyInProgress` vid `start` | `En inloggning med BankID pågår redan för det här numret. Vänta en stund och försök igen.` (409, 15.9) |
+| `BankIdException` `requestTimeout`, `internalError`, `maintenance` eller `transport` | `BankID svarar inte just nu. Försök igen om en stund.` (503, 15.9) |
+| övriga `BankIdException` | 500 med `InternalServerErrorTitle`; felet loggas |
+
+Texterna är Grannbos egna. BankID:s rekommenderade texter (RFA-koderna)
+har arkitekten inte kunnat jämföra med (okontrollerat); skiljer de sig i
+sak tas det upp i `AVVIKELSER:` (15.0).
+
+### 15.7 Session: JWT och refresh token (3.4 utfärdar, 3.5 förnyar och kontrollerar, D138)
+
+3.4 bygger `IssueAsync`, `JwtIssuer`, `EfRefreshTokenStore` och tabellen
+`RefreshTokens`, så att BankID-flödet kan utfärda en session. 3.5 bygger
+`RefreshAsync`, `LogoutAsync`, `AddJwtBearer` och `ClaimsCurrentUserAccessor`.
+
+- **Access token:** JWT, HS256, nyckeln `Grannbo:Jwt:SigningKey` (base64,
+  minst 32 byte, hemlig), utfärdare `grannbo`, mottagare `grannbo-api`,
+  livslängd `Jwt:AccessTokenLifetime` (15.10). Claims: `sub` = användarens
+  id, `grannbo:assoc` = föreningens id, `grannbo:apt` = lägenhetens id,
+  `role` = `Resident`/`Board`/`Guest`, `jti`, `iat`, `exp`. Gästens tid
+  står inte i token; den läses ur databasen vid varje anrop (15.8), så att
+  en ändrad eller avslutad tid gäller direkt. Den skickas i
+  svarskroppen (`accessToken`) och används som `Authorization: Bearer`.
+  Webben håller den bara i minnet.
+- **Refresh token:** 32 slumpade byte (base64url) i kakan `grannbo_refresh`
+  (`HttpOnly`, `Secure`, `SameSite=Strict`, `Path=/api/auth`, livslängd
+  `Jwt:RefreshTokenLifetime`), lagrad som `SHA256` i `RefreshTokens`.
+  Varje refresh roterar: den gamla återkallas och en ny i samma `FamilyId`
+  skapas. Används en återkallad token återkallas hela familjen (stöld).
+- **CSRF:** `refresh` och `logout` kräver huvudet `X-Grannbo-Csrf: 1`
+  (en enkel förfrågan kan inte sätta det), utöver `SameSite=Strict`.
+- `AddJwtBearer`: `ValidateIssuer`, `ValidateAudience`, `ValidateLifetime`,
+  `ValidateIssuerSigningKey` = `true`, `ClockSkew = TimeSpan.Zero`,
+  `MapInboundClaims = false`, och `TimeProvider` från DI.
+
+```csharp
+namespace Grannbo.Application.Auth;
+public sealed record IssuedSession(string AccessToken, DateTimeOffset AccessTokenExpiresAt, string RefreshToken);
+public sealed class SessionService(ISessionIssuer issuer, IRefreshTokenStore tokens, IUserDirectory users, TimeProvider clock)
+{
+    public Task<IssuedSession> IssueAsync(CurrentUser user, CancellationToken ct);
+    public Task<IssuedSession?> RefreshAsync(string refreshToken, CancellationToken ct); // null = ogiltig, utgången eller återkallad
+    public Task LogoutAsync(string refreshToken, CancellationToken ct);
+}
+```
+
+### 15.8 Vem som är inloggad (3.4, 3.5, D137)
+
+```csharp
+namespace Grannbo.Application.Users;
+public sealed record CurrentUser(Guid UserId, Guid AssociationId, Guid ApartmentId, UserRole Role,
+    GuestPeriod? GuestPeriod = null);   // satt för gäster (D146), läst ur databasen vid varje anrop
+public interface IUserDirectory
+{
+    Task<CurrentUser?> FindAsync(Guid associationId, Guid userId, CancellationToken ct);
+    Task<IReadOnlyList<(CurrentUser User, string AssociationName, string ApartmentNumber, bool IsDemo)>>
+        FindByPersonalNumberHashAsync(byte[] hash, CancellationToken ct);
+}
+
+namespace Grannbo.Api.Users;
+public interface ICurrentUserAccessor { Task<CurrentUser?> GetAsync(HttpContext http, CancellationToken ct); }
+public sealed class ClaimsCurrentUserAccessor(IUserDirectory users) : ICurrentUserAccessor;
+```
+
+`ClaimsCurrentUserAccessor` ger `null` om användaren inte är autentiserad,
+om `sub` eller `grannbo:assoc` saknas eller inte är ett GUID, eller om
+`users.FindAsync(assoc, sub)` ger `null` (borttagen användare, eller en
+token vars förening inte stämmer). Föreningen kommer alltså från token och
+kontrolleras mot databasen vid varje anrop; den kan inte väljas av
+klienten (D133).
+
+`TestTokens` (tester): `string For(CurrentUser user, DateTimeOffset now)`
+skapar en giltig JWT med testnyckeln i 15.11. Testerna för token kräver
+401 för: ingen token, fel signatur, utgången (`exp` = now och now − 1 s),
+fel utfärdare, fel mottagare, `grannbo:assoc` som inte stämmer med
+användaren, och en användare som inte finns.
+
+### 15.9 Endpoints för inloggningen (3.4–3.6)
+
+Alla under `/api/auth` och `/api/me`. Felformen och texterna i 14.7.
+`ProblemTexts` får (3.4–3.6):
+
+| Konstant | Text |
+|---|---|
+| `LoginNotFoundTitle` | `Inloggningen finns inte eller har gått ut. Börja om.` |
+| `BankIdBusyTitle` | `En inloggning med BankID pågår redan för det här numret. Vänta en stund och försök igen.` |
+| `BankIdUnavailableTitle` | `BankID svarar inte just nu. Försök igen om en stund.` |
+| `BankIdDisabledTitle` | `Inloggning med BankID är inte påslagen.` |
+| `CsrfTitle` | `Förfrågan saknar skyddshuvudet.` |
+| `DemoNotAvailableTitle` | `Demo-inloggningen finns inte.` |
+
+`POST /api/auth/bankid/start` (3.4), kropp `{ "device": "ThisDevice" | "OtherDevice" }`:
+200 `{ "loginId", "autoStartUrl" }` (`autoStartUrl` bara för `ThisDevice`)
+och kakan `grannbo_bankid` (`HttpOnly`, `Secure`, `SameSite=Strict`,
+`Path=/api/auth/bankid`, livslängd = `LoginLifetime`); 400 (kropp eller
+fält, texterna i 14.7; `device` med annat värde: `Fältet måste vara ThisDevice eller OtherDevice.`);
+413; 415; 409 `BankIdBusyTitle`; 503 `BankIdUnavailableTitle`; 503
+`BankIdDisabledTitle` när `BankId:Enabled` är `false`; 405; 500.
+
+`GET /api/auth/bankid/{loginId:guid}/status` (3.4): 200 `{ "state", "message", "qrData", "accessToken", "choices" }`
+(fält som inte gäller är `null`); vid `Complete` också kakan
+`grannbo_refresh` och borttagen `grannbo_bankid`; 404 `LoginNotFoundTitle`
+(finns inte, utgången, eller fel eller saknad kaka); 503
+`BankIdUnavailableTitle`; 405; 500.
+
+`POST /api/auth/bankid/{loginId:guid}/choose` (3.4), kropp `{ "userId" }`:
+200 som `status` med `Complete`; 400; 404 `LoginNotFoundTitle` (också ett
+`userId` som inte är en kandidat); 413; 415; 405; 500.
+
+`POST /api/auth/bankid/{loginId:guid}/cancel` (3.4): 204; 404
+`LoginNotFoundTitle`; 405; 500.
+
+`POST /api/auth/refresh` (3.5): 200 `{ "accessToken" }` och ny kaka; 400
+`CsrfTitle` utan `X-Grannbo-Csrf: 1`; 401 `UnauthorizedTitle` (ingen,
+ogiltig, utgången eller återkallad kaka); 405; 500.
+
+`POST /api/auth/logout` (3.5): 204 och borttagen kaka (också utan kaka);
+400 `CsrfTitle`; 405; 500.
+
+`GET /api/me` (3.5): 200 `{ "userId", "displayName", "role",
+"apartmentNumber", "association": { "name", "isDemo" }, "access": {
+"canBook", "trialEndsAt" } }` (`trialEndsAt` i Stockholms offset eller
+`null`; `canBook` från `AssociationAccess.CanBook`, D140); 401; 405; 500.
+
+`POST /api/auth/demo` (3.6, A28, D144), kropp `{ "role": "Resident" | "Board" }`:
+200 som `refresh` (access token och kakan `grannbo_refresh`); 400 (också
+okända fält, så att ingen användare eller förening kan väljas); 404
+`DemoNotAvailableTitle` när `Grannbo:Demo:LoginEnabled` inte är `true`,
+när demoanvändaren saknas, eller när användarens förening inte är
+`DemoData.AssociationId` med `IsDemo = true`; 413; 415; 405; 500.
+`DemoLoginService` loggar bara in `DemoData.ResidentUserId` eller
+`DemoData.BoardUserId` och kontrollerar föreningen vid varje anrop.
+**Testet (`DemoLoginTests`):** med `IsDemo` satt till `false` i
+testdatabasen ger anropet 404 och ingen kaka; med en riktig förening vars
+användare har samma id-mönster som demons men annan förening ger det 404;
+en kropp med `userId` eller `associationId` ger 400; båda rollerna ger
+rätt användare enligt `GET /api/me` med `isDemo` `true`.
+
+### 15.10 Konfiguration och hemligheter (3.1–3.6, D142)
+
+Hemligheter läses bara ur miljövariabler (`.env` via Compose) eller
+user-secrets lokalt, aldrig ur `appsettings*.json` eller git. Saknas en
+obligatorisk inställning vid start kastas `AuthConfigurationException` med
+texten nedan, och `Program.cs` skriver den och avslutar med 1 (14.8).
+Kontrollen görs i en `IHostedService`, `AuthConfigurationCheck` (skapad i
+3.1 med raderna för personnummer och demo, utökad i 3.2 med BankID och i
+3.4 med JWT), som registreras före `DatabaseInitializer` och därför startar
+först, också under `WebApplicationFactory`.
+
+| Inställning | Hemlig | Var | Krävs när | Fel om den saknas eller är ogiltig |
+|---|---|---|---|---|
+| `Grannbo:PersonalNumber:HashKey` | ja | `.env` `GRANNBO_PERSONAL_NUMBER_HASH_KEY` | alltid från 3.1 | `Grannbo:PersonalNumber:HashKey saknas eller är kortare än 32 byte (base64).` |
+| `Grannbo:Demo:ResidentPersonalNumber`, `…:BoardPersonalNumber` | ja | `.env` `GRANNBO_DEMO_RESIDENT_PERSONAL_NUMBER`, `GRANNBO_DEMO_BOARD_PERSONAL_NUMBER` | valfria | `Grannbo:Demo:<namn> är inte ett giltigt personnummer med 12 siffror.` |
+| `Grannbo:BankId:Enabled` | nej | `appsettings.json` `false`, Compose `true` | - | - |
+| `Grannbo:BankId:BaseUrl` | nej | `appsettings.json` `https://appapi2.test.bankid.com/rp/v6.0` | `Enabled` | `Grannbo:BankId:BaseUrl saknas eller är inte en https-adress.` |
+| `Grannbo:BankId:ClientCertificatePath` | nej (filen är hemlig) | `.env` `BANKID_CLIENT_CERT_PATH` | `Enabled` | `Klientcertifikatet för BankID hittades inte: <sökväg>.` |
+| `Grannbo:BankId:ClientCertificatePassword` | ja | `.env` `BANKID_CLIENT_CERT_PASSWORD` | `Enabled` | `Klientcertifikatet för BankID kunde inte öppnas. Kontrollera lösenordet.` |
+| `Grannbo:BankId:CaCertificatePath` | nej | `.env` `BANKID_CA_CERT_PATH` | `Enabled` | `CA-certifikatet för BankID hittades inte: <sökväg>.` |
+| `Grannbo:BankId:RequestTimeout`, `CollectInterval`, `LoginLifetime` | nej | `appsettings.json` `00:00:10`, `00:00:02`, `00:05:00` | - | `Grannbo:BankId:<namn> måste vara en positiv tid.` |
+| `Grannbo:Jwt:SigningKey` | ja | `.env` `GRANNBO_JWT_SIGNING_KEY` | alltid från 3.5 | `Grannbo:Jwt:SigningKey saknas eller är kortare än 32 byte (base64).` |
+| `Grannbo:Jwt:AccessTokenLifetime`, `RefreshTokenLifetime` | nej | `appsettings.json` `00:15:00`, `14.00:00:00` | - | `Grannbo:Jwt:<namn> måste vara en positiv tid.` |
+| `Grannbo:Demo:LoginEnabled` | nej | `appsettings.json` `false`, Compose `true` | - | - |
+
+`.env.example` får (3.1–3.5) de nya variablerna med tomma värden eller
+platshållare som inte är giltiga hemligheter, och en kommentar om var
+testcertifikatet hämtas (`docs/bankid.md`). Compose (`api.environment`)
+mappar dem till `Grannbo__…`, och certifikaten monteras med
+`./secrets/bankid:/run/secrets/bankid:ro`; `secrets/` läggs till i
+`.gitignore` (avsnitt 10) i 3.2. 3.3 i avsnitt 3 (miljövariabler) får en
+rad per variabel i samma uppgift som läser den.
+
+### 15.11 Tester (3.1–3.7, D145)
+
+- **`FakeBankIdClient`** (3.2) implementerar `IBankIdClient` med ett skript
+  av svar per `orderRef` (`pending` med valfri `hintCode`, `failed`,
+  `complete` med ett testpersonnummer, eller ett `BankIdException`), räknar
+  anropen och sparar `endUserIp`. Alla flödestester använder den; ingen
+  test i `K6` når BankID:s testmiljö.
+- **`BankIdHttpClient`** prövas mot en `HttpMessageHandler`-dubblett:
+  rätt sökväg, metod och kropp per anrop, varje rad i feltabellen i 15.5,
+  okänd `hintCode`, `complete` utan personnummer, och `Timeout`.
+- **mTLS-hanteraren** prövas med ett självsignerat CA- och servercertifikat
+  som testet skapar i minnet (`CertificateRequest`): en server med ett
+  annat CA ska avvisas.
+- **Flödet (`BankIdLoginFlowTests`)**, med `TestClock` och
+  `FakeBankIdClient`: start → `pending` med QR-data som byts när klockan
+  går 1 s och är lika inom samma sekund → `collect` anropas inte oftare än
+  `CollectInterval` (räknaren vid now + 1,9 s och + 2,0 s) → varje rad i
+  meddelandetabellen i 15.6 med hela texten → `complete` med 0, 1 och 2
+  träffar (två föreningar) → `choose` med rätt och fel id → fel eller
+  saknad `grannbo_bankid` ger 404 → utgången inloggning (`LoginLifetime` ±
+  1 tick) → `cancel`.
+- **Session (`SessionTests`)**: rotation, återanvänd token återkallar
+  familjen, utgången refresh, CSRF-huvudet, och alla 401-fall i 15.8.
+- **Föreningsgränsen:** `GET /api/me` och inloggningen med en användare i
+  B ger bara B:s data (14.10).
+- **Demo (`DemoLoginTests`)**: 15.9.
+- **Loggning:** `PersonalNumberLoggingTests` (15.3).
+- **`BankIdLiveTests`** (kategori `BankIdLive`, hoppas över utan
+  `GRANNBO_BANKID_LIVE=1`): `auth` mot testmiljön och sedan `cancel`, med
+  användarens testcertifikat; visar att mTLS fungerar (K42).
+- **Webben (3.7)**: Vitest med `vi.setSystemTime` och en falsk `fetch`.
+- Testvärden: `HashKey` och `SigningKey` = 32 byte med värdet 0x01
+  (base64 `AQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQEBAQE=`) i
+  `GrannboApiFactory`, aldrig i `appsettings*.json`.
+
+### 15.12 Kommandon (okörda)
+
+| Id | Katalog | Kommando | Förväntat |
+|----|---------|----------|-----------|
+| K41 | `api/` | `timeout 600 dotnet ef migrations add <Namn> --project src/Grannbo.Infrastructure --output-dir Persistence/Migrations` med `<Namn>` = `AddPersonalNumber` (3.1) och `AddBankIdLoginsAndRefreshTokens` (3.4) | EXIT=0; därefter K34 EXIT=0 |
+| K42 | `api/` | `GRANNBO_BANKID_LIVE=1 timeout 300 dotnet test tests/Grannbo.Api.Tests -c Release --no-build --filter "Category=BankIdLive"` (med certifikatet och lösenordet i miljön enligt 15.10) | EXIT=0 och `Passed: 1` (3.2); körs lokalt av byggaren när användaren har lagt certifikatet på plats, inte i CI |
+| K43 | roten | `timeout 60 bash -c 'set -a; . ./.env; set +a; curl.exe -fsS --retry 12 --retry-delay 1 --retry-all-errors -H "Content-Type: application/json" -d "{\"role\":\"Board\"}" "http://localhost:${API_PORT:-8080}/api/auth/demo"'` | EXIT=0 och en kropp med `accessToken` (3.6) |
+| K44 | användaren | inloggning med test-BankID i webbläsaren mot Compose och `npm run dev`, enligt `docs/bankid.md` | användaren bekräftar "inloggad som <namn>" för både QR och autostart (3.7) |
+
+### 15.13 Webben (3.7, A23, A28)
+
+- Route `/logga-in` (`LoginPage`): två knappar för BankID, `BankID på den
+  här enheten` (`ThisDevice`, öppnar `autoStartUrl`) och `BankID på en annan
+  enhet` (`OtherDevice`, visar QR-koden), och bredvid dem
+  `Testa som boende` och `Testa som styrelse` (A23; ersätter texterna i F10).
+  Under inloggningen visas `message` i en `aria-live="polite"`-yta, och
+  `Avbryt` anropar `cancel`.
+- `BankIdQr` ritar `qrData` som SVG med npm-paketet `qrcode` (exakt
+  version, D145) och har `role="img"` och `aria-label="QR-kod för BankID"`.
+- Polling: `GET …/status` varje sekund så länge `state` är `Pending`;
+  avbryts vid `Failed`, `Complete`, unmount och efter `LoginLifetime`.
+- `authSession.ts`: access token i minnet, `refresh` vid start av appen
+  och 60 s före `AccessTokenExpiresAt`, `logout`. `lib/api.ts`: `fetch`
+  mot `/api`, sätter `Authorization` och `X-Grannbo-Csrf: 1`, och tolkar
+  problem+json. Vite `server.proxy` skickar `/api` till
+  `http://localhost:8080` (bara `npm run dev`).
+- Efter inloggning: `/inloggad` (`SignedInPage`) med `displayName`,
+  föreningens namn, märket `Demo` när `isDemo` (A22) och `Logga ut`.
+  Kalendern kommer i Fas 4.
+- `LoginButton` i sidhuvudet och heron blir en länk till `/logga-in`
+  (A17, A28); var `Testa demon` står på startsidan specas i ett senare
+  paket (A28), och `/logga-in` räcker för demo-inloggningen tills dess.
+- TanStack Query installeras inte i Fas 3; `fetch` räcker för de här
+  anropen (D145).
+
+### 15.14 `docs/bankid.md` (3.7)
+
+Rubrikerna, i ordning: `# BankID i Grannbo`; `## Testmiljön` (att Grannbo
+bara använder BankID:s testmiljö, A23, och att inloggningen därför bara är
+för test och demo); `## Skaffa test-BankID` (länk till BankID:s sida för
+test-BankID och var testpersonnumret syns); `## Testcertifikatet` (var det
+officiella testcertifikatet och CA-certifikatet hämtas, att de läggs i
+`secrets/bankid/` som inte checkas in, och att lösenordet står i BankID:s
+dokumentation och sätts i `.env`); `## Koppla ditt testpersonnummer till en
+demoanvändare` (variablerna i 15.10); `## Köra lokalt` (Compose, `npm run dev`,
+`/logga-in`); `## Felsökning` (meddelandena i 15.6 och 15.10); `## Skarp
+drift` (avtal, produktionscertifikat, `BaseUrl` och integritetspolicy; inget
+annat ändras i koden). Inga personnummer, lösenord eller certifikat i
+filen. Varje kommando i filen ska ha körts (K-id i avsnitt 12).
+
+### 15.15 Öppna frågor som avsnitt 15 väcker
+
+- **Fas 3 är klar när (F22, besvarad 2026-12-01):** (1) alla tester för
+  3.1–3.7 är gröna lokalt och i CI; (2) K42 har gett `Passed: 1` med
+  användarens testcertifikat; (3) användaren har bekräftat K44 för QR och
+  autostart; (4) sammanfattningen med testresultat som A23 kräver är
+  lämnad till användaren. Raderna 3.1–3.7 i avsnitt 11 hänvisar hit.
+- AVVIKELSER-listan från 3.2 (15.0) kan ändra 15.2, 15.5 och 15.6.
 
 ## Beslutslogg
 
@@ -15510,7 +16411,7 @@ också testerna mot PostgreSQL i container (Docker finns på
   - (påverkat av lärdom: ja, "Läs-ändra-skriv görs i ett steg", "Ett lås i
     processen skyddar inte mot flera instanser" och "Varje
     samtidighetsskydd testas med parallella anrop (minst 20 omgångar)".)
-- D126: Före Fas 3 anger anroparen användaren med huvudet `X-Grannbo-User`,
+- D126: **Ersatt av D137 (2026-12-01).** Före Fas 3 anger anroparen användaren med huvudet `X-Grannbo-User`,
   bara när `Grannbo:DevUserHeader:Enabled` är `true` (Development och
   testerna). Lägenheten slås upp från användaren. Gränssnittet
   `ICurrentUserAccessor` ligger i Api och tar `HttpContext`; Fas 3 byter
@@ -15557,7 +16458,8 @@ också testerna mot PostgreSQL i container (Docker finns på
   - **Skäl:** F11 besvarades med (b); påminnelserna planeras i Fas 4
     (F15). `/health` svarar först när migrationen är klar (14.3).
   - (påverkat av lärdom: nej)
-- D130: Det som väntar på F14, F16 och F17 är markerat i 14.6, 14.11 och
+- D130: **Delvis ersatt av D135 och D136 (2026-12-01), när F14, F16 och F17
+  besvarades; markeringarna "Väntar på" är borttagna.** Det som väntar på F14, F16 och F17 är markerat i 14.6, 14.11 och
   14.13 och har inga värden. Gränssnitt och parametrar som inte beror på
   svaren står fast. Vilka svar som kräver en modelländring står i 14.13
   (bara F16, om märkningen ska begränsa vem som får boka). Räknesättet för
@@ -15580,3 +16482,185 @@ också testerna mot PostgreSQL i container (Docker finns på
     relativt "nu"); att lägga till saknade rader vid varje start (en andra
     start en annan vecka skulle lägga nya bokningar).
   - (påverkat av lärdom: nej)
+- D133: Föreningen är gränsen för all data (A22). `Users` och `Bookings`
+  får `AssociationId`, och sammansatta främmande nycklar mot
+  alternativnycklar `("Id", "AssociationId")` gör att databasen själv
+  avvisar en rad som blandar två föreningar. Föreningen per anrop kommer
+  bara från den inloggade användaren (`grannbo:assoc` i JWT, kontrollerad
+  mot databasen vid varje anrop), aldrig från klienten. Varje store tar
+  föreningens id som parameter. Ett id från en annan förening ger samma
+  svar som ett id som inte finns. Delindexet och uteslutningsvillkoret
+  behöver inte föreningen (en lokal hör till en förening). Radlåset tar
+  också föreningen. `TenantIsolationTests` prövar varje endpoint med två
+  föreningar med samma nummer och namn.
+  - **Bortvalt:** en databas eller ett schema per förening (migrationer
+    per förening, och demoföreningen och riktiga föreningar skulle skötas
+    olika); radnivåsäkerhet i PostgreSQL (RLS) (en till mekanism att
+    testa, och EF:s anslutningspool måste sätta föreningen per anslutning);
+    EF:s globala frågefilter (osynliga i koden, och lätta att slå av med
+    `IgnoreQueryFilters`); ett förenings-id i adressen (klienten skulle
+    kunna välja det).
+  - (påverkat av lärdom: ja, "Validera på servern även när klienten
+    validerar" och "Varje gräns testas på båda sidor": testdata där
+    föreningarna har samma namn, så att testet prövar id och inte text.)
+- D134: Ordningen enligt A23: 2.1, 2.2, 2.7, sedan 3.1–3.7, sedan 2.3–2.6
+  och 2.8–2.11. `StockholmTime` och `TestClock` flyttas till 2.1, och
+  `ApiProblems`, `JsonBody` och de gemensamma texterna till 3.4, så att
+  ingen uppgift använder något som en senare skapar. 2.7 lagrar reglerna
+  som JSON-text och lägger bokningarna efter ett mönster vars kvoter går
+  att räkna för hand (14.11); att mönstret följer reglerna prövas med
+  regelmotorn i 2.6 (`DemoDataRulesTests`).
+  - **Bortvalt:** att bygga regelmotorn före 2.7 (strider mot A23); seed
+    utan bokningar (specen kräver bokningar).
+  - (påverkat av lärdom: ja, posten 2026-11-20 om förkrav: "ett
+    skapande-nummer högre än uppgiftens eget är ett fel".)
+- D135: Det F16 och F17 lämnade till arkitekten. Festlokalens pass finns
+  alla dagar. "Högst 3 mån fram" och "minst 7 dagar innan" räknas i
+  kalenderdatum i Stockholm från dagens datum (`AddMonths` och
+  `AddDays`), inte i timmar. `SlotCategory` har formen `default` +
+  `schedule` och ger aldrig en överträdelse.
+  - **Skäl:** kalenderdatum är vad en boende menar med "3 månader" och "7
+    dagar", och ger samma svar oavsett klockslag; en bokning på
+    kvällen den sjunde dagen före ska inte stoppas av en timme.
+  - **Bortvalt:** 90 dagar och 168 timmar; festlokalen bara fredag och
+    lördag (inget i specen eller svaret säger det).
+  - (påverkat av lärdom: ja, "Varje gräns testas på båda sidor och precis
+    på gränsen", därför testraden vid lokal midnatt.)
+- D136: Demoföreningen (F14): 20 lägenheter, en boende per lägenhet
+  (`Boende <nr>`) och tre styrelseledamöter (`Styrelse 1001`, `1102`,
+  `1203`), lokalernas texter och kapacitet i 14.11, och 98 bokningar efter
+  ett fast mönster i två veckor bakåt och innevarande vecka plus en
+  festlokalsbokning bakåt och en som väntar på godkännande. Fasta id.
+  Inga personnummer i seed-datan eller i repot: två demoanvändare kopplas
+  till personnummer ur konfigurationen (`DemoIdentityLinker`).
+  - **Skäl:** rollnamn i stället för personnamn (F14); konfigurationen gör
+    att användarens eget test-BankID kan kopplas utan att något personnummer
+    hamnar i git, och påhittade nummer kan tillhöra riktiga personer.
+  - **Bortvalt:** testpersonnummer från Skatteverkets lista i seed-datan
+    (de är inte användarens test-BankID och skulle ligga i git); slumpade
+    bokningar (testet skulle inte kunna kräva exakta rader).
+  - (påverkat av lärdom: ja, "Testdata väljs så att fälten skiljer sig åt",
+    därför olika lägenheter för boende- och styrelsekontot.)
+- D137: Huvudet `X-Grannbo-User` (D126) byggs aldrig. Inloggningen kommer
+  före 2.8 och 2.9 (A23), så alla endpoints under `/api` utom
+  `/api/auth/*` kräver JWT från början, också läsning av lokaler och pass.
+  `ICurrentUserAccessor` med `ClaimsCurrentUserAccessor` slår upp
+  användaren i databasen vid varje anrop. Testerna loggar in med
+  `TestTokens`.
+  - **Bortvalt:** att bygga huvudet ändå och ta bort det i Fas 3 (kod som
+    bara finns för att tas bort); öppna lokaler och pass utan inloggning
+    (föreningen skulle då behöva komma från klienten, D133).
+  - (påverkat av lärdom: ja, "När en ny funktion tar över en gammal tas den
+    gamla bort i samma paket": här byggs den gamla aldrig.)
+- D138: Sessionen är en JWT (HS256, 15 minuter) i svarskroppen och en
+  roterande refresh token (14 dagar) i en `HttpOnly`-kaka med
+  `SameSite=Strict` och `Path=/api/auth`, lagrad som hash; återanvändning
+  återkallar familjen. `refresh` och `logout` kräver huvudet
+  `X-Grannbo-Csrf`.
+  - **Skäl:** specen kräver JWT med kort livslängd och refresh token; en
+    token som bara finns i minnet kan inte läsas av ett annat fönster, och
+    kakan når bara `/api/auth`.
+  - **Bortvalt:** JWT i `localStorage` (kan läsas av skript); asymmetrisk
+    signering (bara en tjänst utfärdar och läser).
+  - (påverkat av lärdom: nej)
+- D139: Självregistrering, inbjudan och abonnemang (A24–A26, F19 (c), F21
+  öppen) får sin grundstruktur nu: `Associations` får
+  `OrganizationNumber`, `CreatedAtUtc`, `RegisteredByUserId` och
+  `VerifiedAtUtc`, och tabellerna `Subscriptions` (en per förening, status
+  och provperiod, inga betalningsuppgifter) och `Invitations` (kod som
+  hash, lägenhet, roll, giltighet) läggs till i 2.1 och 2.2. Flödena,
+  priserna och betalningen specas inte. Vilket svar på F19, F20 och F21
+  som kräver ändring står i 14.13.
+  - **Skäl:** A26 säger att rollerna och flödet ska in i domänmodellen
+    innan databasen byggs; med sammansatta nycklar från början hamnar också
+    inbjudningar inom föreningsgränsen.
+  - **Bortvalt:** att vänta med tabellerna (en senare ändring av `Users`
+    och `Associations` efter att data finns); betalningskolumner nu (F19).
+  - (påverkat av lärdom: nej)
+- D140: Provperioden (F20): 7 dagar, exakt 7 × 24 h från `StartTrial`.
+  Ingen tidsstyrd uppgift: `Subscription.StatusAt(now)` och
+  `AssociationAccess.CanBook(..., now)` räknar spärren ur `TimeProvider` när
+  någon bokar eller avbokar, och API:t svarar 403 med `BookingLockedTitle`.
+  Läsning spärras inte, och datan sparas. Demoföreningen spärras aldrig
+  (`IsDemo`). Inga priser lagras; antalet lägenheter räknas ur `Apartments`
+  per förening.
+  - **Skäl:** ett schemalagt jobb måste köras i tid, och en sen körning
+    skulle låta en förening boka efter provperioden; en härledd status kan
+    inte bli sen och prövas med `TestClock`.
+  - **Bortvalt:** Hangfire eller en `BackgroundService` som skriver
+    `Expired` (D129); 7 kalenderdagar i lokal tid (en timme fel vid
+    sommartid spelar ingen roll för en provperiod och gör inget test
+    enklare); spärr av läsning (styrelsen ska se beskedet och sin data).
+  - (påverkat av lärdom: ja, "Tidsberoende logik testas med en injicerad
+    klocka".)
+- D141: Personnummer lagras bara som HMAC-SHA256 med en hemlig nyckel,
+  unikt per förening, och loggas, lagras eller returneras aldrig i klartext
+  eller maskerat; `PersonalNumber.ToString()` ger den maskerade formen som
+  skydd mot misstag. Testerna använder nummer födda år 1800.
+  - **Bortvalt:** klartext (onödigt för inloggningen, och en läcka skulle
+    avslöja numren); SHA-256 utan nyckel (numren är få och kan räknas fram);
+    kryptering (Grannbo behöver aldrig läsa numret igen).
+  - (påverkat av lärdom: nej)
+- D142: Alla hemligheter för inloggningen (nyckeln för personnummer,
+  JWT-nyckeln, certifikatets lösenord, demoanvändarnas personnummer) kommer
+  bara från miljön eller user-secrets; certifikaten ligger i `secrets/`, som
+  inte checkas in. BankID:s server verifieras mot BankID:s CA, inte mot
+  datorns rotlager. En inställning som saknas stoppar starten med ett
+  svenskt besked (`AuthConfigurationCheck`).
+  - (påverkat av lärdom: ja, "Fel vid uppstart … ger ett kort svenskt
+    besked som säger vad användaren ska göra, och testas", och posten
+    2026-11-20 om användarnamn i filer som checkas in.)
+- D143: En BankID-inloggning är bunden till webbläsaren som startade den,
+  med en slumpad nyckel i kakan `grannbo_bankid` (lagrad som hash).
+  `QrStartSecret` lämnar aldrig servern; QR-koden räknas på servern och
+  skickas vid varje `status`. `collect` anropas högst var 2:a sekund,
+  oavsett hur ofta webbläsaren frågar. Raderna i `BankIdLogins` lever bara
+  under inloggningen och ligger i databasen, så att flera instanser fungerar.
+  - **Bortvalt:** bara `loginId` (den som fick tag på id:t kunde hämta
+    sessionen); minnescache i processen (fungerar inte med flera
+    instanser); QR räknad i webbläsaren (hemligheten skulle lämna servern).
+  - (påverkat av lärdom: ja, "Ett lås i processen skyddar inte mot flera
+    instanser", samma skäl för tillstånd.)
+- D144: Demo-inloggningen (A28) är en endpoint, `POST /api/auth/demo`, som
+  bara tar en roll och bara kan logga in `DemoData.ResidentUserId` eller
+  `DemoData.BoardUserId`, och bara när deras förening är
+  `DemoData.AssociationId` med `IsDemo = true` och inställningen är på.
+  Testet sätter `IsDemo` till `false` och kräver 404.
+  - **Bortvalt:** ett användar-id i kroppen (en dörr in i riktiga
+    föreningar); demo-inloggning via BankID-flödet.
+  - (påverkat av lärdom: nej)
+- D145: Testerna i Fas 3 använder en falsk BankID-klient; bara K42 når
+  BankID:s testmiljö, lokalt och med användarens certifikat. Fakta om
+  BankID i 15.2 är okontrollerade och prövas mot dokumentationen i början
+  av 3.2 (`AVVIKELSER:`). Webben ritar QR-koden med npm-paketet `qrcode`
+  och använder `fetch` utan TanStack Query i Fas 3.
+  - **Bortvalt:** tester mot testmiljön i CI (kräver certifikatet i CI
+    och en människa med test-BankID för att slutföra).
+  - (påverkat av lärdom: ja, "Byggaren fattar inga egna beslut" och
+    LARDOMAR 2026-12-01 om `LUCKOR:`; och "Ett påstående om exakthet …
+    skrivs först när … körts", därför märkningen okontrollerat.)
+- D146: Gäster (A29). `UserRole` får `Guest`. En gäst är en `User` i
+  värdens lägenhet med `GuestPeriod` (lokala datum, båda inklusive) och
+  `InvitedByUserId`, och en gästinbjudan bär samma tid. Gästen loggar in
+  med BankID som andra (personnumret kopplas när inbjudan löses in, F21).
+  Gästens bokningar tillhör lägenheten och räknas i lägenhetens kvot (D122).
+  Spärren finns på två ställen: API:t svarar 403 `GuestOutsidePeriodTitle`
+  när dagens datum ligger utanför tiden (boka och avboka), och motorn ger
+  överträdelsen `GuestPeriod` när passets datum ligger utanför tiden. En
+  gäst får bara avboka bokningar som gästen själv har gjort, inom sin tid;
+  en annan bokning i lägenheten ger 403 `GuestNotOwnBookingTitle` (F23,
+  2026-12-01; ersätter arkitektens antagande att en gäst fick avboka
+  lägenhetens alla bokningar). En gäst kan inte bjuda in. Tiden läses ur databasen vid varje anrop, inte ur
+  JWT:n. Inbjudningar har `EnsureUsable` med texterna för använd,
+  återkallad och utgången inbjudan. Hur inbjudan når gästen är öppet (F21);
+  en kod eller länk ryms i `Invitations` utan ny struktur.
+  - **Skäl:** gästen behöver ingen egen lägenhet eller egen kvot (A29);
+    två kontroller behövs, eftersom en gäst inom sin tid annars kunde boka
+    ett pass efter tiden, och en gäst efter sin tid annars kunde avboka;
+    att gästen bara avbokar sina egna bokningar är användarens svar på F23.
+  - **Bortvalt:** en egen tabell för gäster (samma inloggning och samma
+    bokningar som andra användare); gästens tid i JWT:n (en ändring skulle
+    gälla först när token gått ut); tider i stället för datum ("från och med,
+    till och med" är datum).
+  - (påverkat av lärdom: ja, "Varje gräns testas på båda sidor och precis
+    på gränsen", därför dagen före, `From`, `To` och dagen efter.)

@@ -765,3 +765,37 @@ byggd kod, git-historik eller något som redan är publicerat.
   kod eller länk som styrelsen delar ut, eller e-post bara för inbjudan?
   Samma fråga gäller gästerna som en boende bjuder in (A29).
 - **Blockerar:** paketet för självregistrering.
+
+### F22 – "Klar när" för Fas 3
+- **Datum:** 2026-12-01 (ställd av arkitekten)
+- **Besvarad 2026-12-01 (användarens beslut):** Arkitektens förslag: alla
+  tester gröna lokalt och i CI; K42 mot BankID:s testmiljö med användarens
+  testcertifikat; K44, inloggning med användarens eget test-BankID,
+  bekräftad av användaren; och sammanfattningen med testresultat som A23
+  kräver. Besvarar också F3 för Fas 3.
+
+### F23 – Får en gäst avboka andras bokningar
+- **Datum:** 2026-12-01 (ställd av arkitekten, A29)
+- **Besvarad 2026-12-01 (användarens beslut):** Nej. En gäst får bara
+  avboka bokningar som gästen själv har gjort, inom sin tid. Arkitektens
+  antagande (alla lägenhetens bokningar) gäller inte.
+
+### F24 – Vem står som ansvarig i integritetspolicyn
+- **Datum:** 2026-12-01 (ställd av projektledaren)
+- **Fråga till användaren:** Nu när Grannbo är en produkt (A22) måste
+  integritetspolicyn (1.19) ange vem som ansvarar för personuppgifterna och
+  hur man kontaktar den. Inget personnamn får stå på sidan. Vilket
+  företagsnamn eller organisationsnummer och vilken kontaktadress ska stå
+  där (till exempel hej@grannbo.se)?
+- **Blockerar:** 1.19.
+
+### F25 – Det användaren själv gör för BankID i Fas 3
+- **Datum:** 2026-12-01
+- **Förutsättning som kräver användarens handling:** (1) skaffa ett
+  test-BankID (bankid.com/utvecklare/test) och ange dess personnummer i
+  `.env` för en demoanvändare (D136); (2) ladda ner BankID:s officiella
+  testcertifikat för förlitande part och CA-certifikatet till
+  `secrets/bankid/`, som git ignorerar (`*.p12` och `secrets/` i
+  `.gitignore`); (3) logga in med sitt test-BankID och bekräfta K44.
+- **Blockerar:** 3.2 (K42) behöver (2); 3.7 och Fas 3 klar (F22) behöver
+  (1) och (3). Allt annat i Fas 2 och Fas 3 kan byggas utan.
