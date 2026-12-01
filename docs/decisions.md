@@ -708,6 +708,13 @@ byggd kod, git-historik eller något som redan är publicerat.
 - **Fråga till användaren:** Vilka prisnivåer, vilka priser och hur lång
   provperiod? Ska ideella föreningar ha rabatt?
 - **Blockerar:** prisplanen på landningssidan och abonnemangen.
+- **Delvis besvarad 2026-12-01 (användarens beslut):** "Prov period i 7
+  dagar och sen avslutas demo versionen automatiskt." Provperioden är 7
+  dagar och slutar automatiskt. Då spärras föreningen: ingen kan boka, och
+  styrelsen ser ett besked om att provperioden är slut. Datan sparas, så att
+  föreningen kan fortsätta när betalning finns (F19). När datan raderas
+  avgörs senare. Fortfarande öppet: prisnivåer, priser och rabatt för
+  ideella föreningar.
 
 ### F21 – Registrering av förening och inbjudan av boende
 - **Datum:** 2026-12-01
