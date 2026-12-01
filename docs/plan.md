@@ -36,7 +36,8 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
   HTTPS-adress (Fas 6) och sidan `/integritet` (1.19), som båda ligger
   senare. F12 besvarades 2026-11-30 med (c): Fas 3 byggs mot BankID:s
   testmiljö, och den riktiga inloggningen tas när användaren har ett avtal.
-  Provet görs om när den riktiga inloggningen planeras.
+  Provet görs om när den riktiga inloggningen planeras. För Fas 2 står
+  provet under "Förkrav i Fas 2".
 - **"Varje förutsättning som kräver att något installeras eller att användaren
   gör något skrivs som en F-fråga ... och planen anger vad som händer med
   paketordningen."** Docker besvarades i A12. Docker fanns inte när 1.3 blev
@@ -44,7 +45,9 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
   Desktop 29.9.3 fanns 2026-11-22. Notiserna utan app (F11) och avtal,
   certifikat och adress för riktig BankID (F12) besvarade användaren
   2026-11-30, F11 med (b) och F12 med (c), så ingen av dem blockerar längre
-  att Fas 2 eller Fas 3 planeras.
+  att Fas 2 eller Fas 3 planeras. Frågorna som Fas 2 väntar på, och vad som
+  händer med ordningen tills de är besvarade, står under "Fas 2 –
+  uppgifter".
 - **"det körs fem gånger i rad direkt efter startkommandot med EXIT=0 varje
   gång"** och **"En uppgift med K-kommandon lämnas till granskaren först när
   avsnitt 12 har en rad per K-id med datum, commit, sista körningens utdata och
@@ -86,8 +89,25 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
   väntar på det som sätts i en effekt.
 - **"Läs-ändra-skriv görs i ett steg"**, **"Dubbelbokning stoppas av en unik
   constraint i databasen"** och **"Varje samtidighetsskydd testas med
-  parallella anrop (minst 20 omgångar)"**. Gäller bokningen i Fas 2, vars
-  "Klar när" enligt specen är att samtidighetstestet går igenom.
+  parallella anrop (minst 20 omgångar)"**. Gäller bokningen i Fas 2 (2.2,
+  2.9 och 2.10), vars "Klar när" enligt specen är att samtidighetstestet går
+  igenom. **"Ett lås i processen skyddar inte mot flera instanser."** Därför
+  ska `docs/ARKITEKTUR.md` säga på vilken nivå skyddet i 2.10 gäller.
+- **"Tidsberoende logik testas med en injicerad klocka"** och **"Kultur och
+  tidszon sätts explicit"**. Gäller regelmotorn i 2.3–2.6, som enligt specen
+  tar tiden via `TimeProvider` och räknar i `Europe/Stockholm`.
+- **"Varje modul som kastar eller returnerar fel har en tabell i
+  `docs/ARKITEKTUR.md`"** och **"En tabell över svar för en endpoint räknar
+  upp alla statuskoder koden kan ge."** Gäller regelmotorns svenska
+  felmeddelanden (2.3–2.6) och API:t (2.8–2.10). Tabellerna skrivs i 2.0
+  eller i uppgiftens rad i avsnitt 11, innan koden.
+- **"Validera på servern även när klienten validerar. Okända fält avvisas"**,
+  **"Validera hela indatan innan något skrivs."** och **"Inget undantag når
+  användaren rått"**. Gäller boknings-API:t i 2.8 och 2.9.
+- **"Varje väntan på något externt (container, process, port, meddelande)
+  kapplöper"** mot en tidsgräns, och **"Ett test som startar en process eller
+  container körs en gång medvetet trasigt"**. Gäller integrationstesterna mot
+  PostgreSQL i container från 2.2.
 
 ## Arbetsgång
 
@@ -99,7 +119,8 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
   P0–P8 med flera commit-stora uppgifter i varje. `granskare` körs efter varje
   arbetspaket, inte efter varje commit. Skälet är att uppgifterna i ett paket
   hör ihop och bara kan bedömas tillsammans. Nästa paket startar först när
-  granskarens skriftliga besked finns. Samma sak gäller Fas 2 och Fas 3.
+  granskarens skriftliga besked finns. Samma sak gäller Fas 2 (paketen
+  P9–P14) och Fas 3.
 - **Beslut (Docker, A12):** Användaren installerar Docker Desktop själv. Docker
   fanns inte när 1.3 blev klar (koordinatorn 2026-11-20), så 1.3 blev ensam
   P2, och 1.4 blev ett eget paket, P2b. P3 och senare paket startade under
@@ -128,13 +149,14 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
   4. 1.19–1.24 (Fas 1, andra delen),
   5. Fas 4 och sist Fas 6.
 
-  Fas 1 räknas som klar först efter 1.24. Efter 1.18c stannar vi och
-  sammanfattar Fas 1, första delen, och användaren godkänner innan Fas 2
-  planeras i detalj. F11 besvarades 2026-11-30 med (b), bara på webbsidan:
-  Fas 2 har inga e-postutskick och ingen kö för utskick. F12 besvarades
-  samma dag med (c), bara testmiljön för nu: Fas 3 byggs mot BankID:s
-  testmiljö, och den riktiga inloggningen tas när användaren har ett
-  avtal. Fas 3 planeras när Fas 2 är godkänd och F3 (för Fas 3) är
+  Fas 1 räknas som klar först efter 1.24. Efter 1.18c stannade vi och
+  sammanfattade Fas 1, första delen, och användaren godkände den 2026-12-01
+  ("godkänt, fortsätt med Fas 2"). Fas 2 planerades samma dag och står
+  under "Fas 2 – uppgifter". F11 besvarades 2026-11-30 med (b), bara på
+  webbsidan: Fas 2 har inga e-postutskick och ingen kö för utskick. F12
+  besvarades samma dag med (c), bara testmiljön för nu: Fas 3 byggs mot
+  BankID:s testmiljö, och den riktiga inloggningen tas när användaren har
+  ett avtal. Fas 3 planeras när Fas 2 är godkänd och F3 (för Fas 3) är
   besvarad.
 - Efter varje fas stannar vi och sammanfattar. Användaren godkänner innan
   nästa fas planeras i detalj.
@@ -143,18 +165,19 @@ Varje punkt citerar en regel som finns i `LARDOMAR.md`.
 
 Faserna står i den ordning de körs (A21).
 
-- [ ] **Fas 1, första delen – Grund och landningssida till och med 1.18c.**
+- [x] **Fas 1, första delen – Grund och landningssida till och med 1.18c.**
       Monorepo, Docker Compose, CI, design tokens, komponentbibliotek och
       landningssidans sektioner, med borttagningen av appen och prisplanen
       (1.18b) och den diskretare pausknappen (1.18c). Alla uppgifter till
-      och med 1.18c är godkända av granskaren, den sista 2026-12-01.
-      Fasen väntar på användarens godkännande innan Fas 2 planeras (A21).
+      och med 1.18c är godkända av granskaren, den sista 2026-12-01, och
+      användaren godkände fasen 2026-12-01 ("godkänt, fortsätt med Fas 2").
 - [ ] **Fas 2 – Backend + databas.** Domänmodell, EF Core-migrationer,
       seed-data, regelmotor med tester och boknings-API.
       *Klar när (specen):* alla regeltester och samtidighetstestet går igenom.
       F11 (påminnelser och besked utan app) besvarades 2026-11-30 med (b):
       påminnelser och besked visas bara på webbsidan, och Fas 2 har inga
-      e-postutskick.
+      e-postutskick. Planerad 2026-12-01 i arbetspaketen P9–P14, under
+      "Fas 2 – uppgifter".
 - [ ] **Fas 3 – Inloggning.** BankID, demo-inloggning (F10) och JWT. Målet
       är riktig BankID-inloggning för alla (A21). F12 besvarades 2026-11-30
       med (c): Fas 3 byggs mot BankID:s testmiljö, som kan byggas utan
@@ -169,7 +192,11 @@ Faserna står i den ordning de körs (A21).
       avbokning och adminpanel (regler, godkännanden, bilduppladdning,
       utskick). *Klar när:* specen anger inget (F3). F11 besvarades
       2026-11-30 med (b): inga meddelanden skickas ut, och påminnelser,
-      besked och utskick visas på webbsidan.
+      besked och utskick visas på webbsidan. Påminnelserna och beskeden,
+      och det de kräver i backend, planeras med Fas 4, eftersom det är där
+      de visas; vilka de är avgörs i frågan om beskeden (F15, se
+      "Fas 2 – uppgifter"). Styrelsens godkännande av festlokalen ingår
+      också i Fas 4.
 - **Fas 5 – Mobilappen: struken** enligt användarens beslut 2026-11-29 (A18).
   Den skulle ha haft inloggning, bokning, mina bokningar, avbokning och
   push-notiser i Expo.
@@ -180,42 +207,26 @@ Faserna står i den ordning de körs (A21).
       flyttas före den riktiga BankID-inloggningen avgörs när den riktiga
       inloggningen planeras.
 
-Fas 2, Fas 3, Fas 4 och Fas 6 bryts ner i arbetspaket först när fasen före
-är godkänd och frågorna ovan är besvarade.
+Fas 3, Fas 4 och Fas 6 bryts ner i arbetspaket först när fasen före är
+godkänd och frågorna ovan är besvarade.
 
-### Fas 2 och Fas 3 – grov lista (bryts ner senare)
+### Fas 3 – grov lista (bryts ner senare)
 
-Listan visar ungefär vad faserna innehåller. Arbetspaketen, deras ordning och
-deras "Klar när" bestäms när faserna planeras i detalj, och arkitekten
+Listan visar ungefär vad fasen innehåller. Arbetspaketen, deras ordning och
+deras "Klar när" bestäms när fasen planeras i detalj, och arkitekten
 bestämmer tekniken.
-
-**Fas 2 – Backend + databas**
-- Arkitektur för Fas 2 i `docs/ARKITEKTUR.md`: domänmodell, databas,
-  API:ets endpoints och feltabeller (arkitekt).
-- Domänmodell: förening, lägenhet, boende, lokal, pass, bokning och regler
-  per lokal.
-- Databasen med migrationer, i PostgreSQL från Compose (1.4).
-- Seed-data för demoföreningen Brf Solgläntan, med lokalerna i 7.3.
-- Regelmotor med tester: kvoter per lägenhet, bokningsfönster (veckovis och
-  för festlokalen), avbokningstid och godkännande av festlokalen.
-- Boknings-API: lediga pass, boka, avboka och mina bokningar, med svenska
-  felmeddelanden och en global felhanterare.
-- Samtidighetsskydd mot dubbelbokning i databasen, med ett test som kör
-  parallella anrop.
-- Påminnelser och besked enligt F11, besvarad med (b) 2026-11-30: de visas
-  bara på webbsidan, till exempel under "Mina bokningar". Inga
-  e-postutskick och ingen kö för utskick. Vad det kräver i backend avgör
-  arkitekten.
 
 **Fas 3 – Inloggning**
 - Arkitektur för Fas 3 i `docs/ARKITEKTUR.md`: inloggningsflöde, sessioner
   eller token, roller (boende och styrelse) och behandling av personnummer
   (arkitekt).
-- Token (JWT) och skyddade endpoints i API:et från Fas 2.
+- Token (JWT) och skyddade endpoints i API:et från Fas 2. Det sätt som
+  API:t i Fas 2 använder för att veta vilken lägenhet som bokar (2.9)
+  ersätts av inloggningen.
 - BankID mot testmiljön, som kan byggas utan avtal (F12 besvarad med (c)
   2026-11-30).
 - Demo-inloggning med "Logga in som boende" och "Logga in som styrelse"
-  (F10 besvarad med (a)).
+  (F10 besvarad med (a)), på demokontona från seed-datan (2.7).
 - Inloggningssidan på webben. "Logga in" i heron och sidhuvudet, som är
   inaktiv sedan A17, kopplas till den, och svaret på `logga-in` i Vanliga
   frågor skrivs om till nutid (`docs/ARKITEKTUR.md` 7.7).
@@ -276,8 +287,8 @@ direkt efter 1.18 (A18, A19, A20). 1.19–1.24 körs efter Fas 3 (A21).
 
 Fas 1 räknas som klar efter 1.24, alltså efter Fas 2 och Fas 3 (A21). Fas 1,
 första delen, blev klar 2026-12-01, när granskaren hade godkänt 1.18b och
-1.18c. Vi stannar och sammanfattar nu, och fasen väntar på användarens
-godkännande innan Fas 2 planeras.
+1.18c, och användaren godkände den samma dag. Punkterna nedan gäller hela
+Fas 1.
 
 - [ ] Uppgifterna 0.1–1.24, 1.5b, 1.18b och 1.18c är avbockade, och varje
       arbetspaket har ett skriftligt godkännande från granskaren.
@@ -290,6 +301,103 @@ godkännande innan Fas 2 planeras.
       Det gäller också BankID-certifikatet från Fas 3.
 - [ ] Inga påhittade kundomdömen, inga riktiga företags logotyper och inga
       riktiga betalningar.
+- [ ] Användaren har godkänt fasen.
+
+## Fas 2 – uppgifter
+
+Planerad 2026-12-01 enligt A21, specens Fas 2 (avsnitt 2, 3 och 7) och F11,
+besvarad med (b). Uppgifterna körs i tabellens ordning. Arkitekten bestämmer
+tekniken: endpoints, tabeller, bibliotek, felkoder och svarsformat. Varje
+uppgifts detaljer specas i `docs/ARKITEKTUR.md` avsnitt 11, på raden med
+samma nummer, innan uppgiften byggs. Ändrar specen vad en uppgift levererar
+skrivs raden här om, både "Uppgift" och "Klar när", i samma ändring.
+`granskare` körs efter varje arbetspaket (P9–P14), och nästa paket startar
+först när granskarens skriftliga besked finns.
+
+**Det som inte ingår i Fas 2:**
+- Inloggning och JWT. De kommer i Fas 3.
+- E-post och andra utskick. Inget skickas ut (F11 besvarad med (b)).
+- Påminnelser och besked på webbsidan, och det de kräver i backend. De
+  planeras med Fas 4, där de visas, enligt svaret på frågan om beskeden
+  (F15).
+- Styrelsens godkännande och avslag av festlokalen, ändring av regler och
+  bilduppladdning. De hör till adminpanelen i Fas 4. I Fas 2 får en bokning
+  av festlokalen status `Pending`.
+- Objektlagring och CDN. De hör till Fas 6. I Fas 2 sparar databasen bara
+  bildernas URL och metadata.
+
+**Frågor som Fas 2 väntar på.** Frågorna F14–F18 är ställda till
+användaren och förs in i `docs/decisions.md`. Tills de är besvarade gäller
+följande ordning:
+- 2.0–2.4 kan göras utan svar.
+- 2.5 väntar på F16 (Dam, Herr och Gemensamt i bastun) och F17
+  (festlokalens pass och månad).
+- 2.6 väntar på F17.
+- 2.7 väntar på F14 (demoföreningens innehåll).
+- F18 (städkontrollen efter festlokalen): tills den är besvarad har
+  domänmodellen i 2.1 specens fem statusar, och städkontrollen ingår inte
+  i Fas 2.
+- F15 (vilka besked som visas på webbsidan) påverkar inte Fas 2 och
+  behöver vara besvarad när Fas 4 planeras.
+
+Väntar 2.5 fortfarande när 2.4 är godkänd, stannar vi och frågar användaren
+igen. Ingen uppgift efter 2.4 startar med en obesvarad fråga.
+
+| # | Klar | Uppgift | Agent | Klar när |
+|---|------|---------|-------|----------|
+| **P9** | | **Arkitektur för Fas 2** | | |
+| 2.0 | [ ] | `docs/ARKITEKTUR.md` för Fas 2, byggd på specens avsnitt 2, 3 och 7 och på F11 (b): domänmodell och ER-diagram, databas och migrationer, regelmotorn med feltabell och svenska felmeddelanden, API:ets endpoints med en tabell över alla statuskoder per endpoint, testupplägget för enhetstester och integrationstester mot PostgreSQL i container, och hur API:t vet vilken lägenhet som bokar innan inloggningen finns (Fas 3) och hur det byts ut i Fas 3. Avsnitt 11 får en rad per uppgift 2.1–2.11. | Arkitekt | Varje uppgift 2.1–2.11 har krav i avsnitt 11 med numrerade villkor, och ingen uppgift använder något som en senare uppgift skapar (listan "Förkrav i Fas 2" nedan stämmer med specen). Varje modul som returnerar fel har en feltabell med svensk text per rad, och varje endpoint en tabell över alla statuskoder. Varje kommando i specen har körts i den här miljön med exit 0. Commit gjord. |
+| **P10** | | **Domän och databas** | | |
+| 2.1 | [ ] | Domänmodellen i projektet Domain enligt specens avsnitt 2: förening, lägenhet, användare med rollerna `Resident` och `Board` och kopplad till en lägenhet, resurs med typerna `Laundry`, `Sauna` och `PartyRoom` (namn, beskrivning, bildernas URL och metadata, kapacitet och öppettider), bokning med statusarna `Pending`, `Confirmed`, `Completed`, `Cancelled` och `Rejected`, och regler per resurs med typ och parametrar som data. Allt enligt avsnitt 11 rad 2.1. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.1 är uppfyllda. Varje ny klass har en egen testfil, och projektreferenserna går fortfarande bara inåt. Bygge och test ger exit 0. Commit gjord. |
+| 2.2 | [ ] | Databasen: EF Core med PostgreSQL (Npgsql), den första migrationen och den unika constrainten mot dubbelbokning (resurs + starttid), med tiderna lagrade i UTC. Integrationstesterna körs mot PostgreSQL i en container (Testcontainers). Allt enligt avsnitt 11 rad 2.2. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.2 är uppfyllda. Migrationen går att köra mot en tom databas från Compose (1.4) och mot testcontainern med exit 0. Ett integrationstest visar att databasen avvisar två bokningar med samma resurs och starttid. Testet som startar containern har körts en gång medvetet trasigt och föll inom sekunder. Commit gjord. |
+| **P11** | | **Regelmotorn** | | |
+| 2.3 | [ ] | Regelmotorns ram enligt specens avsnitt 3: `IBookingRule`, `RuleResult`, `BookingRequest` och `RuleContext`, och en motor som kör alla regler för en resurs och returnerar alla överträdelser samtidigt med svenska felmeddelanden. Tiden kommer från en injicerad `TimeProvider`, och all logik räknar i `Europe/Stockholm`. Allt enligt avsnitt 11 rad 2.3. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.3 är uppfyllda. Enhetstester visar att motorn kör alla regler och returnerar alla överträdelser, inte bara den första, med hela meddelandet asserterat. Inget test läser den riktiga klockan. Commit gjord. |
+| 2.4 | [ ] | Reglerna `FixedTimeSlots` och `WeeklyBookingWindow` (parametrarna `opensOnDay` och `opensAtTime`) med tvättstugans och bastuns pass och det veckovisa bokningsfönstret i specens avsnitt 3. Allt enligt avsnitt 11 rad 2.4. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.4 är uppfyllda. Varje regel har enhetstester. `WeeklyBookingWindow` har testen för gränsfallen lördag 23:59, söndag 00:00, sommartid/vintertid och årsskifte (vecka 52/53 → vecka 1), och felmeddelandet har formen i specen ("Bokningen för vecka 49 öppnar söndag 29 november kl. 00:00."). Commit gjord. |
+| 2.5 | [ ] | Reglerna `BookingWindow` (festlokalen: högst 3 månader fram och minst 7 dagar innan) och `SlotCategory` (bastuns pass märkta Dam, Herr eller Gemensamt), och festlokalens pass (heldag eller kväll till 01:00) som parametrar till `FixedTimeSlots`. Byggs när F16 och F17 är besvarade. Allt enligt avsnitt 11 rad 2.5. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.5 är uppfyllda. Varje regel har enhetstester för varje gräns, på båda sidor och precis på gränsen. Commit gjord. |
+| 2.6 | [ ] | Reglerna `MaxBookingsPerPeriod` (tvättstugan högst 2 pass per vecka, bastun högst 1 per dag och 3 per vecka, festlokalen högst 1 per månad, alla per lägenhet och veckorna per kalendervecka utifrån passets datum), `CancellationDeadline` (1 timme, 2 timmar och 14 dagar innan) och `RequiresApproval` (festlokalen). Månaden räknas enligt svaret på F17. Allt enligt avsnitt 11 rad 2.6. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.6 är uppfyllda. Varje regel har enhetstester för varje gräns, på båda sidor och precis på gränsen. Kvoterna räknas per lägenhet och inte per person, vilket testas med två användare i samma lägenhet. Commit gjord. |
+| **P12** | | **Seed-data** | | |
+| 2.7 | [ ] | Seed-data för demoföreningen Brf Solgläntan enligt specens avsnitt 7: cirka 20 lägenheter, demoanvändare som boende och som styrelse (demo-inloggningen i Fas 3 använder dem, F10), resurserna i `docs/ARKITEKTUR.md` 7.3 med standardreglerna som data, och bokningar de senaste och kommande veckorna. Byggs när F14 är besvarad. Allt enligt avsnitt 11 rad 2.7. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.7 är uppfyllda. Seed-datan läses in i en tom databas med exit 0, och en andra inläsning ger inga dubbletter. Ett test kräver att seed-datan följer standardreglerna på det sätt som avsnitt 11 rad 2.7 anger. Commit gjord. |
+| **P13** | | **Boknings-API** | | |
+| 2.8 | [ ] | API-grunden för Fas 2 enligt specens avsnitt 7: OpenAPI/Swagger, strukturerad loggning (Serilog) och global felhantering med ProblemDetails, i den mån 1.3 inte redan har dem, och endpoints för resurserna och deras lediga pass, med det som kalendern i Fas 4 behöver för att visa nästa veckas pass som låsta tills fönstret öppnar. Allt enligt avsnitt 11 rad 2.8. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.8 är uppfyllda. Varje statuskod i endpointens tabell har ett integrationstest. Ett oväntat fel ger 500 med svensk text och utan stackspår, och en otolkbar förfrågan ger 400. Commit gjord. |
+| 2.9 | [ ] | Boka, avboka och mina bokningar. En bokning kör alla regler och svarar med alla överträdelser på svenska. En bokning av festlokalen får status `Pending` (`RequiresApproval`). Avbokningen följer `CancellationDeadline`. Hela indatan valideras innan något skrivs, och okända fält avvisas. Hur API:t vet vilken lägenhet som bokar före Fas 3 står i avsnitt 11 rad 2.9. Allt enligt avsnitt 11 rad 2.9. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.9 är uppfyllda. Integrationstester mot databasen visar en lyckad bokning, en bokning med flera överträdelser i samma svar, en avbokning före och efter gränsen, att ett avbokat pass kan bokas igen, och att en misslyckad bokning lämnar befintlig data oförändrad. Varje statuskod i endpointens tabell har ett test. Commit gjord. |
+| 2.10 | [ ] | Samtidighetsskyddet: API:t hanterar konflikten från den unika constrainten (2.2) med ett svenskt felmeddelande, och ett integrationstest kör två samtidiga bokningar av samma pass. `docs/ARKITEKTUR.md` säger på vilken nivå skyddet gäller (i databasen, inte ett lås i processen). Allt enligt avsnitt 11 rad 2.10. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.10 är uppfyllda. Samtidighetstestet kör minst 20 omgångar med parallella anrop och ger i varje omgång exakt en lyckad bokning, och de övriga anropen får konfliktsvaret. Commit gjord. |
+| **P14** | | **Fas 2 i CI** | | |
+| 2.11 | [ ] | CI (1.6) kör hela backendsviten för Fas 2, även integrationstesterna mot PostgreSQL i container och samtidighetstestet, med en yttre tidsgräns. Allt enligt avsnitt 11 rad 2.11. | Byggare | Villkoren i `docs/ARKITEKTUR.md` avsnitt 11 rad 2.11 är uppfyllda. Alla regeltester och samtidighetstestet går igenom lokalt och i en körning på GitHub, med körningen redovisad. Commit gjord. |
+
+### Förkrav i Fas 2
+
+Enligt posten om förkrav: varje uppgift och det den använder, med den
+uppgift som skapar det. Inget skapas av en uppgift med högre nummer.
+
+- 2.0: specen, `docs/decisions.md` och `docs/ARKITEKTUR.md` från Fas 1.
+- 2.1: .NET-lösningen med Domain, Application, Infrastructure och Api (1.3).
+- 2.2: domänmodellen (2.1), PostgreSQL i Compose (1.4) och Docker (A12).
+- 2.3: domänmodellen (2.1).
+- 2.4: regelmotorns ram (2.3).
+- 2.5: regelmotorns ram (2.3) och `FixedTimeSlots` (2.4); svaren på F16 och
+  F17.
+- 2.6: regelmotorns ram (2.3); svaret på F17.
+- 2.7: databasen (2.2), regeltyperna som seed-datan lagrar (2.4–2.6),
+  resurserna i `docs/ARKITEKTUR.md` 7.3 (1.14) och svaret på F14.
+- 2.8: databasen (2.2), passen (2.4 och 2.5) och felhanteringen från 1.3.
+- 2.9: databasen (2.2), regelmotorn och reglerna (2.3–2.6) och API-grunden
+  (2.8).
+- 2.10: den unika constrainten (2.2) och bokningen (2.9).
+- 2.11: CI (1.6) och testerna från 2.1–2.10.
+
+Demo-inloggningen i Fas 3 använder demoanvändarna från 2.7, och Fas 4
+använder endpoints från 2.8 och 2.9. Båda ligger senare i ordningen.
+
+### Fas 2 är klar när
+
+- [ ] Uppgifterna 2.0–2.11 är avbockade, och varje arbetspaket (P9–P14) har
+      ett skriftligt godkännande från granskaren.
+- [ ] Alla regeltester och samtidighetstestet går igenom (specen), lokalt
+      och i CI.
+- [ ] Inga e-postutskick och ingen kö för utskick finns (F11 besvarad med
+      (b)).
+- [ ] Inga hemligheter finns i git, och `.env.example` har de nya
+      variablerna med platshållare.
 - [ ] Användaren har godkänt fasen.
 
 ## Risker
@@ -358,6 +466,26 @@ godkännande innan Fas 2 planeras.
   halvgenomskinlig skiva med vit ikon (D119), och `kontrast` gav lägst
   12.556107 mot videon och postern (avsnitt 12, "Pausknappen 1.18c").
   Granskaren godkände 1.18c 2026-12-01.
+- **Obesvarade frågor stoppar Fas 2 efter 2.4.** 2.5 väntar på F16 och F17,
+  2.6 på F17 och 2.7 på F14. Vi märker det när 2.4 är godkänd; då stannar
+  vi och frågar användaren igen i stället för att gissa.
+- **Den unika constrainten (resurs + starttid) kan hindra att ett avbokat
+  pass bokas igen.** En avbokad bokning har samma resurs och starttid som
+  en ny. Vi märker det på testet i 2.9 som avbokar och bokar om samma pass.
+  Hur constrainten undantar avbokade bokningar avgör arkitekten i 2.2.
+- **API:t saknar inloggning i Fas 2.** Boka och avboka måste veta vilken
+  lägenhet som bokar innan Fas 3 finns. Vi märker det om 2.9 bygger något
+  som Fas 3 inte kan ersätta; därför anger arkitekten i 2.0 hur det byts ut
+  i Fas 3.
+- **Sommartid, vintertid och årsskifte ger fel vecka eller fel pass.** Vi
+  märker det på gränsfallstesten i 2.4, som körs med en injicerad klocka
+  och med `Europe/Stockholm` satt explicit.
+- **Integrationstesterna mot container kan hänga eller bli långsamma, lokalt
+  och i CI.** Vi märker det på att testet som startar containern har körts
+  medvetet trasigt i 2.2, och på att körningen i 2.11 har en yttre
+  tidsgräns.
+- **Seed-datan kan bryta mot reglerna**, till exempel kvoterna per lägenhet,
+  och då ser demon fel ut i Fas 3 och Fas 4. Vi märker det på testet i 2.7.
 - **Riktig BankID kräver saker som ligger senare i ordningen.** Ett avtal och
   ett certifikat (F12), en publik HTTPS-adress (Fas 6) och en
   integritetspolicy om personnummer (1.19). F12 besvarades 2026-11-30 med
@@ -376,5 +504,6 @@ godkännande innan Fas 2 planeras.
   påminnelser och besked om lediga pass som push-notiser i appen. Utan app
   (A18) saknades en kanal (F11). Användaren besvarade F11 2026-11-30 med
   (b): påminnelser och besked visas bara på webbsidan, och inga meddelanden
-  skickas ut. Vi märker ett återfall om specen för Fas 2 eller Fas 4 räknar
-  med push-notiser eller e-post.
+  skickas ut. Vilka besked det är avgörs i F15 innan Fas 4 planeras. Vi
+  märker ett återfall om specen för Fas 2 eller Fas 4 räknar med
+  push-notiser eller e-post.
