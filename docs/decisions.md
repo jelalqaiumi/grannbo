@@ -392,8 +392,8 @@ byggd kod, git-historik eller något som redan är publicerat.
   gratis provperiod och utan bindningstid. Ersätter A19. Prisplanen kommer
   tillbaka på landningssidan som en riktig prisplan, inte som ett exempel
   (A10 och F6 gäller inte). Svaret på `kostnad` (F13) skrivs om.
-- **Öppet:** priser, nivåer och provperiodens längd (F20), och hur
-  föreningarna betalar (F19).
+- **Öppet:** hur föreningarna betalar (F19). Priser, nivåer och
+  provperiodens längd är avgjorda i F20 (2026-12-03).
 - **Svårt att ändra i efterhand:** Nej för texterna; betalningen avgörs i
   F19.
 
@@ -769,6 +769,19 @@ byggd kod, git-historik eller något som redan är publicerat.
   prisnivå per lägenhet." En enda prisnivå, och priset räknas per lägenhet i
   föreningen. Ingen rabatt, inte heller för ideella föreningar. Fortfarande
   öppet: priset per lägenhet, per månad eller per år, och om moms ingår.
+- **Besvarad 2026-12-03 (användarens beslut, ersätter "en prisnivå per
+  lägenhet" ovan):** "Under 10 lägenheter ska priset vara 490 kr, under 15
+  lägenheter 699 kr och över 15 lägenheter ska det stå kontakta oss för en
+  offert." Förtydligat i frågor samma dag: priset är fast per månad för hela
+  föreningen, inklusive moms, och gränserna är
+  - 1–10 lägenheter: 490 kr/mån inkl. moms;
+  - 11–15 lägenheter: 699 kr/mån inkl. moms;
+  - 16 lägenheter eller fler: inget pris visas, i stället "Kontakta oss för
+    en offert".
+  Ingen rabatt gäller fortfarande. Provperioden (7 dagar) gäller alla nivåer.
+  Hur en förening med 16+ lägenheter kontaktar oss (formulär, e-post) och om
+  den kan starta provperioden själv avgörs när prisplanen (1.18f) och
+  självregistreringen specas.
 
 ### F21 – Registrering av förening och inbjudan av boende
 - **Datum:** 2026-12-01
