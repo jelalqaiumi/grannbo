@@ -11400,6 +11400,12 @@ av arkitekten innan respektive uppgift lämnas till byggaren:
   ingen logg finns för en hämtning av `postgres:17-alpine`). Avgör om CI
   (`ubuntu-latest`, tomt avbildningslager) förvärmer `postgres:17-alpine`
   och ryuk före K6, eller om gränsen mäts där (D166, D169).
+- Kvar före uppgift 2.11: vad `Loggar:` i fixturens text ska innehålla i
+  drift när Testcontainers egen `TimeoutException` kommer, om förprovet
+  `forprov-fixtur` (14.10) visar att loggarna är tomma. Granskarens prov
+  2026-12-03 gav tomma loggar i alla fall det prövade
+  (`InvalidOperationException` eller `OUT 0 ERR 0`), och då ger texten
+  ingen ledtråd till varför containern inte blev redo (D170).
 - Kvar före uppgift 2.14: `Invitation.Create` sparar `codeHash`-arrayen
   utan kopia, så anroparen kan ändra hashen efteråt; avgör kopia (och
   test) innan inbjudningar skapas i 2.14 (D164).
@@ -13169,13 +13175,16 @@ variabler i `.env.example` (3.3).
     `true` om och bara om
     `(ex is OperationCanceledException && limit.IsCancellationRequested) || ex is TimeoutException`
     (`limit` är token från `CancellationTokenSource(startLimit)`; D170).
-  - `internal static PostgresFixtureException StartTimedOut(TimeSpan elapsed, string logs)`:
-    `"PostgreSQL-containern startade inte inom " + (int)elapsed.TotalSeconds + " s. Exitkod: okänd. Loggar:" + logs`
+  - `internal static PostgresFixtureException StartTimedOut(TimeSpan elapsed, string logs, Exception inner)`:
+    `"PostgreSQL-containern startade inte inom " + (int)elapsed.TotalSeconds + " s. Exitkod: okänd. Loggar:" + logs`,
+    med `inner` som inre undantag
     (D170; `elapsed` mäts med en `Stopwatch` från anropet till
     `StartAsync` till undantaget, eftersom Testcontainers egen gräns kan
     komma före `startLimit`).
-  - `internal static PostgresFixtureException ExitedBeforeReady(string exitCode, string logs)`:
-    `"PostgreSQL-containern avslutades innan den var redo. Exitkod: " + exitCode + ". Loggar:" + logs`.
+  - `internal static PostgresFixtureException ExitedBeforeReady(string exitCode, string logs, Exception inner)`:
+    `"PostgreSQL-containern avslutades innan den var redo. Exitkod: " + exitCode + ". Loggar:" + logs`,
+    med `inner` som inre undantag.
+  - Fixturen skickar undantaget från `StartAsync` som `inner` till båda.
   - `internal static PostgresFixtureException MigrationFailed(Exception inner)`:
     `Migreringen av testdatabasen misslyckades.`
   - `exitCode` i `ExitedBeforeReady` är den lästa exitkoden som text.
@@ -13200,8 +13209,8 @@ variabler i `.env.example` (3.3).
     testet nedan).
   - `catch (Exception ex) when (IsStartTimeout(ex, limit))`: fixturen
     anropar `GetExitCodeAsync` med en token på `ExitCodeRead`. Ger den
-    en kod: `ExitedBeforeReady(kod, loggar)`. Kastar den (avbruten, eller
-    containern finns inte): `StartTimedOut(elapsed, loggar)`. Loggarna
+    en kod: `ExitedBeforeReady(kod, loggar, ex)`. Kastar den (avbruten, eller
+    containern finns inte): `StartTimedOut(elapsed, loggar, ex)`. Loggarna
     läses med `GetLogsAsync` under samma token; kastar den används en tom
     text.
   - Fixturen kontrollerar inte tillståndet under väntan. I vanlig drift
@@ -13221,10 +13230,29 @@ variabler i `.env.example` (3.3).
     och tid klistras in för båda.
   - Med en token på 1 ms: vad `GetExitCodeAsync` gör (kastar, typ) när
     containern kanske inte skapats.
-  - `GetLogsAsync` i alla tre fallen (lyckas eller undantagstyp).
+  - Varje undantag från `GetExitCodeAsync` eller `GetLogsAsync` inom
+    `ExitCodeRead` räknas som "kastar" och är ingen avvikelse som kräver
+    `LUCKOR:`; typen och tiden klistras in. (Granskarens prov gav
+    `InvalidOperationException` efter 2 ms för en container som avbrutits
+    under start, inte ett token-avbrott inom 3 s.)
+  - `GetLogsAsync` i alla tre fallen (lyckas eller undantagstyp), och
+    loggarnas innehåll klistras in (antal tecken i stdout och stderr).
+    Granskarens prov gav tomma loggar i alla fall
+    (`InvalidOperationException` eller `OUT 0 ERR 0`).
   - Testen `Start_timeout_gives_StartTimedOut` och `Dead_container_gives_ExitedBeforeReady`
-    nedan, var och en körd 10 gånger i rad med samma utfall, och tiden per
-    körning.
+    nedan, körda 10 gånger i rad med hela mutationsfiltret
+    (`--filter "FullyQualifiedName~Grannbo.Api.Tests.Database|FullyQualifiedName~Grannbo.Api.Tests.Infrastructure"`),
+    inte med testen ensamma, med samma utfall i varje körning och tiden
+    per körning (för båda testen och för hela körningen) inklistrad.
+    Granskarens prov gav för den döda containern 10 004–10 028 ms i sex
+    körningar och i en körning av sju (direkt efter att en annan
+    postgres-container städats) att containern inte hann skapas inom
+    10 s, med `StartTimedOut` efter 10 813 ms, alltså rött. Ger någon
+    körning en annan rad än testet kräver lämnas det tillbaka via
+    `LUCKOR:` med tiderna. Åtgärden (t.ex. en längre `startLimit` för den
+    döda containern) avgörs först efter förprovet: granskarens siffror
+    visar bara att skapandet en gång tog mer än 10 s, inte hur mycket
+    mer, så de räcker inte för att välja ett värde.
 
   **Testen i sviten (D170)**, i `PostgresFixtureTests`, kräver Docker
   igång och `postgres:17-alpine` och ryuk lokalt, men inget nät
@@ -13235,11 +13263,15 @@ variabler i `.env.example` (3.3).
   - `Start_timeout_gives_StartTimedOut`: `new PostgresFixture("postgres:17-alpine", TimeSpan.FromMilliseconds(1)).InitializeAsync()`
     kastar `PostgresFixtureException` vars meddelande börjar med
     `PostgreSQL-containern startade inte inom ` och innehåller
-    ` s. Exitkod: okänd. Loggar:`, med `InnerException` som
-    `OperationCanceledException`.
+    ` s. Exitkod: okänd. Loggar:`, och `InnerException` är
+    `OperationCanceledException` eller en underklass
+    (`Assert.IsAssignableFrom<OperationCanceledException>`; provet gav
+    `TaskCanceledException`).
   - `Dead_container_gives_ExitedBeforeReady`: `new PostgresFixture("postgres:17-alpine", TimeSpan.FromSeconds(10), "false").InitializeAsync()`
     kastar `PostgresFixtureException` vars meddelande börjar med
-    `PostgreSQL-containern avslutades innan den var redo. Exitkod: 1. Loggar:`.
+    `PostgreSQL-containern avslutades innan den var redo. Exitkod: 1. Loggar:`,
+    och `IsStartTimeout(InnerException, …)` är `true` för det inre
+    undantaget.
   - Hela texterna prövas av hjälpartesten i tabellen nedan; de här två
     testen prövar valet mellan raderna och `catch`-raden.
 
@@ -13247,8 +13279,8 @@ variabler i `.env.example` (3.3).
   |---|---|---|
   | `DockerUnavailableException` | `DockerUnavailable(new InvalidOperationException("x"))` ger exakt texten och samma inre undantag | `catch (DockerUnavailableException ex)`: undantag, "prövas av K37b" (Docker Desktop stoppat, manuellt prov i 14.12) |
   | avbildningen saknas | testet av `MissingImage` ovan | `IsMissingImage` fälls av sina grannvärden ovan; `catch (DockerApiException ex) when (IsMissingImage(ex))`: undantag, "prövas av K37a" |
-  | startade inte (ingen exitkod) | `StartTimedOut(TimeSpan.FromSeconds(120.9), "L1")` ger exakt `PostgreSQL-containern startade inte inom 120 s. Exitkod: okänd. Loggar:L1` (hela sekunder, avrundat nedåt) | `IsStartTimeout`: `OperationCanceledException` med en avbruten token ger `true`; samma undantag med en token som inte är avbruten ger `false`; `new TimeoutException()` med en token som inte är avbruten ger `true`; `InvalidOperationException` med en avbruten token ger `false`. `catch`-raden och valet "ingen exitkod": `Start_timeout_gives_StartTimedOut` (D170) |
-  | avslutades före "redo" (exitkod läst) | `ExitedBeforeReady("1", "L2")` ger exakt `PostgreSQL-containern avslutades innan den var redo. Exitkod: 1. Loggar:L2` | valet "exitkod läst": `Dead_container_gives_ExitedBeforeReady` (D170) |
+  | startade inte (ingen exitkod) | `StartTimedOut(TimeSpan.FromSeconds(120.9), "L1", inner)` med `inner = new TimeoutException()` ger exakt `PostgreSQL-containern startade inte inom 120 s. Exitkod: okänd. Loggar:L1` (hela sekunder, avrundat nedåt), och `InnerException` är samma instans som `inner` | `IsStartTimeout`: `OperationCanceledException` med en avbruten token ger `true`; samma undantag med en token som inte är avbruten ger `false`; `new TimeoutException()` med en token som inte är avbruten ger `true`; `InvalidOperationException` med en avbruten token ger `false`. `catch`-raden och valet "ingen exitkod": `Start_timeout_gives_StartTimedOut` (D170) |
+  | avslutades före "redo" (exitkod läst) | `ExitedBeforeReady("1", "L2", inner)` med `inner = new TimeoutException()` ger exakt `PostgreSQL-containern avslutades innan den var redo. Exitkod: 1. Loggar:L2`, och `InnerException` är samma instans som `inner` | valet "exitkod läst": `Dead_container_gives_ExitedBeforeReady` (D170) |
   | migreringen av mallen misslyckades | `MigrationFailed(new InvalidOperationException("x"))` ger exakt texten och samma inre undantag | `catch` runt `MigrateAsync` för mallen: undantag utan prov, "kräver en migrering som misslyckas mot en tom databas; `MigrationTests` visar att den lyckas" |
 
   Det enda undantaget "utan prov" i fixturen är `catch`-raden runt
