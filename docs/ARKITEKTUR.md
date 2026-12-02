@@ -11052,7 +11052,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.23 | Avsnitt 9.2, K13, K19. | `scripts/lighthouse.mjs`, paketet `lighthouse` | produktionsbygget (1.5) |
 | 1.24 | Bara kommandon med status "körd, exit 0" i avsnitt 12 får stå i README. | - | `README.md` (stommen från 1.1, skrivs om med Fas 1-innehåll) |
 | 2.1 | Avsnitt 14.1, 14.2, `StockholmTime` i 14.4, `TestClock` i 14.10, K49 och "Budget i 2.1" i 14.12 (D121, D122, D133, D134, D139, D140, D146, D150, D160, D161, D162, D163, D164). Kördes först i Fas 2 (A23). Kodcommit e09e9cb (efter 4a5f5f9 och 3d9a9e8; e09e9cb rättade buggen i `AddRule` med ensam surrogat som granskningen av 3d9a9e8 hittade, avsnitt 12, "Domänmodellen 2.1"); alla gällande loggar i `.scratch/2.1/` har e09e9cb som `HEAD` och `ÄNDRADE: 0`, och loggarna mot 3d9a9e8 är ersatta. Mutationerna blev 240 poster i två loggar, 144 och 96, efter strykningarna i D163 (budgeten i 14.12 var 251 poster, 152 och 99, med `timeout 150` per post). Klar när (uppfyllt 2026-12-02): (1) Domain-filerna för 2.1 i 14.1 fanns med signaturerna i 14.2 och 14.4, utan `PackageReference` och `FrameworkReference` i Domain och med `InternalsVisibleTo Grannbo.UnitTests` (D161) — commit e09e9cb, `k4-20261202T175857.log`; (2) `Grannbo.UnitTests` i `Grannbo.slnx` med `TestClock.cs` inlänkad och en testfil per källfil — `k4-20261202T175857.log` och `k6-20261202T175914.log` (325 enhetstester); (3) varje rad i feltabellen i 14.2 och testen under den (längd med ASCII, e följt av U+0301, Sveriges flagga och familjeemojin, spill, adresser, gränserna ± 1 tick, `IsGuestActiveOn`, `CanBook`, enumerna, och `AddRule` med ensam surrogat) — `k6-20261202T175914.log` och `texter-20261202T175940.log` (`SPEC 60 KOD 60 FEL 0`); (4) testfallen för `StockholmTime` i 14.4 och `TestClock` i 14.10 — `k6-20261202T175914.log`; (5) K49 utan rader och `EXIT=1` för båda sökningarna, och förprovet med utfallet i 14.12 — `k49-1-20261202T175929.log`, `k49-2-20261202T175929.log`, `k49-prov-20261202T175930.log`; (6) `mut-matt` 9 s (gräns 75 s), och båda mutationsloggarna började med `MUTATIONER: …` — `mut-matt-20261202T175930.log`, `mutationer-1-20261202T175954.log`, `mutationer-2-20261202T181945.log`; (7) "Beviset för Fas 2": K3–K6 och K38 `EXIT=0` (`k3-20261202T175855.log`, `k4-…175857`, `k5-…175901`, `k6-…175914`, `k38-…175921`), `otackt` `FILER 13 AV 13` och `OTÄCKTA 0` (`otackt-20261202T175928.log`), `otackt-prov` `EXIT=1` (`otackt-prov-20261202T175928.log`), `ÖVERLEVDE: 0` med `KÖRDA: 144 AV 144` och `KÖRDA: 96 AV 96`, vakenloggen `vaken-20261202T175949.log` utan glapp (`glapp-20261202T182825.log`: `RADER: 30`, `GLAPP: 0`), `kod-oforandrad-20261202T175855.log`, och `d-id` mot docs-commiten som lämnas till granskning (D118); (8) `ProjectReferenceTests` grön — ingår i de 13 testen i `Grannbo.Api.Tests` i `k6-20261202T175914.log`; (9) utfallen står i avsnitt 12 (rad K3–K6, K38, K49 och "Domänmodellen 2.1"). Commit gjord (e09e9cb). | Domain-filerna för 2.1 (14.1), `tests/Grannbo.UnitTests/` med testfilerna, `tests/Shared/TestClock.cs` | `Grannbo.slnx` (1.3; ändras: `tests/Grannbo.UnitTests`), `Grannbo.Domain.csproj` (1.3; ändras: `InternalsVisibleTo`), testpaketen i `Directory.Packages.props` (1.3; ändras inte, `Grannbo.UnitTests` använder de befintliga xUnit-paketen), `ProjectReferenceTests` (1.3) |
-| 2.2 | Avsnitt 14.3, 14.9, 14.10 (fixturen, `TestTimeouts`, `TestData` med två föreningar, `GrannboApiFactory`), 5.2 (`.editorconfig` och tjänst 4 i 14.8), K32–K37 och textkolumnerna med längdvillkor i 14.3 (D121, D124, D125, D128, D129, D133, D139, D146, D160). Föreningsgränsen i databasen (de sammansatta främmande nycklarna och alternativnycklarna i 14.3) och tabellerna `Subscriptions` och `Invitations` ingår i `InitialCreate`. Klar när: (1) K14 med blocket i 14.9 ger EXIT=0 före allt annat; (2) K32, K33 och K34 ger EXIT=0, och `InitialCreate` innehåller utöver det genererade bara de två `Sql`-anropen i 14.3; (3) K35, K15, K16 (fem gånger enligt "Beviset för K16" i 5.1), K36 och K17 ger det förväntade i 5.1 och 14.12, alltså migrerar API:t en tom databas från Compose; (4) `MigrationTests` kräver varje tabell, kolumn, index och villkor i 14.3 med exakt namn (läst ur `information_schema` och `pg_indexes`/`pg_constraint`); (5) `BookingConstraintTests` visar att samma resurs och starttid ger `23505` med `IX_Bookings_ResourceId_StartUtc_Active`, att en överlappning med annan start ger `23P01` med `EX_Bookings_ResourceId_Period_Active`, att en `Cancelled` och en `Rejected` bokning inte spärrar, och att `CK_Bookings_Period` och `CK_Bookings_Status` stoppar fel värden; (6) `StartupTests` visar att saknad anslutningssträng och en databas som inte nås (port 1, `Timeout=3`) ger `DatabaseStartupException` med hela texten i 14.3 inom `TestTimeouts.Request`; (7) `PostgresFixtureTests` prövar varje rad i fixturens feltabell som går att framkalla, och K37 ger `Docker nås inte`, EXIT ≠ 0 och ≠ 124 och `SEKUNDER` ≤ 60; (8) Fas 1-testerna är oförändrat gröna med `GrannboApiFactory()` utan argument; (9) `BookingConstraintTests` visar också, för varje sammansatt främmande nyckel i 14.3, att en rad som blandar förening A och B ger `23503`, och att `CK_Associations_Demo`, `IX_Associations_OrganizationNumber`, `IX_Subscriptions_AssociationId`, `CK_Invitations_CodeHash`, `IX_Invitations_CodeHash`, `CK_Users_Guest` och `CK_Invitations_Guest` stoppar fel värden; (10) "Beviset för Fas 2" (14.12) är uppfyllt; (11) utfallen står i avsnitt 12, en rad per K-id; (12) textkolumnerna i listan "Textkolumner med längdgräns" i 14.3 är `text` med `CK_<Tabell>_<Kolumn>_Length` (`MigrationTests` läser typ och villkor för varje kolumn); (13) `MigrationTests` sparar varje gränstext som domänen godtar enligt testen under feltabellen i 14.2 (n gånger e följt av U+0301, n gånger Sveriges flagga, 181 familjeemojier) i en kolumn per sort utan fel; (14) en text med `10 × n + 1` kodpunkter, skriven förbi domänen med SQL, ger `23514` med rätt `CK_…_Length` för varje kolumn i listan (D160). Commit gjord. | `api/.config/dotnet-tools.json`, Infrastructure-filerna för 2.2 (14.1) med `Migrations/`, `PostgresFixture.cs`, `PostgresCollection.cs`, `TestDatabase.cs`, `TestData.cs`, `TestTimeouts.cs` och testfilerna för 2.2 | domänmodellen (2.1); ändras: `Program.cs`, `appsettings.json`, `GrannboApiFactory.cs`, `Grannbo.Api.Tests.csproj`, `.editorconfig` och `Directory.Packages.props` (alla 1.3), `docker-compose.yml` (1.4); Docker (A12) |
+| 2.2 | Avsnitt 14.3, 14.9, 14.10 (fixturen, `TestTimeouts`, `TestData` med två föreningar, `GrannboApiFactory`), 5.2 (`.editorconfig` och tjänst 4 i 14.8), K32–K37 och textkolumnerna med längdvillkor i 14.3, EF och domänklasserna, regelns parametrar och `jsonb`, och namnen som tabellen inte skriver ut i 14.3 (D121, D124, D125, D128, D129, D133, D139, D146, D160, D164, D165). Mutationer: minst 41 poster ur regel 6 (32 namngivna index, villkor och nycklar och 9 längdvillkor) plus övriga regler, med filtret och `timeout 300` per post, högst 90 poster per logg (90 × 300 s = 27 000 s < 28 800 s), i `mutationer-1` (regel 6) och `mutationer-2` (övriga), efter `mut-matt` på högst 150 s (14.12, "Budget i 2.2"). Föreningsgränsen i databasen (de sammansatta främmande nycklarna och alternativnycklarna i 14.3) och tabellerna `Subscriptions` och `Invitations` ingår i `InitialCreate`. Klar när: (1) K14 med blocket i 14.9 ger EXIT=0 före allt annat; (2) K32, K33 och K34 ger EXIT=0, och `InitialCreate` innehåller utöver det genererade bara de två `Sql`-anropen i 14.3; (3) K35, K15, K16 (fem gånger enligt "Beviset för K16" i 5.1), K36 och K17 ger det förväntade i 5.1 och 14.12, alltså migrerar API:t en tom databas från Compose; (4) `MigrationTests` kräver exakt mängden tabeller, kolumner, index, villkor och nycklar i 14.3, med namnen i tabellen och i stycket "Namn som tabellen inte skriver ut" (EF:s tolv index inräknade, inga andra), läst ur `information_schema` och `pg_indexes`/`pg_constraint`; (5) `BookingConstraintTests` visar att samma resurs och starttid ger `23505` med `IX_Bookings_ResourceId_StartUtc_Active`, att en överlappning med annan start ger `23P01` med `EX_Bookings_ResourceId_Period_Active`, att en `Cancelled` och en `Rejected` bokning inte spärrar, och att `CK_Bookings_Period` och `CK_Bookings_Status` stoppar fel värden; (6) `StartupTests` visar att saknad anslutningssträng och en databas som inte nås (port 1, `Timeout=3`) ger `DatabaseStartupException` med hela texten i 14.3 inom `TestTimeouts.Request`; (7) `PostgresFixtureTests` prövar varje rad i fixturens feltabell som går att framkalla, och K37a (Docker igång, avbildning som inte finns) och K37b (Docker Desktop stoppat) ger kraven i 14.12, "K37, proven"; (8) Fas 1-testerna är oförändrat gröna med `GrannboApiFactory()` utan argument; (9) `BookingConstraintTests` visar också, för varje sammansatt främmande nyckel i 14.3, att en rad som blandar förening A och B ger `23503`, och att `CK_Associations_Demo`, `IX_Associations_OrganizationNumber`, `IX_Subscriptions_AssociationId`, `CK_Invitations_CodeHash`, `IX_Invitations_CodeHash`, `CK_Users_Guest` och `CK_Invitations_Guest` stoppar fel värden; (10) "Beviset för Fas 2" (14.12) är uppfyllt; (11) utfallen står i avsnitt 12, en rad per K-id; (12) textkolumnerna i listan "Textkolumner med längdgräns" i 14.3 är `text` med `CK_<Tabell>_<Kolumn>_Length` (`MigrationTests` läser typ och villkor för varje kolumn); (13) `MigrationTests` sparar varje gränstext som domänen godtar enligt testen under feltabellen i 14.2 (n gånger e följt av U+0301, n gånger Sveriges flagga, 181 familjeemojier) i en kolumn per sort utan fel; (14) en text med `10 × n + 1` kodpunkter, skriven förbi domänen med SQL, ger `23514` med rätt `CK_…_Length` för varje kolumn i listan (D160); (15) `Subscription`, `User` och `Invitation` har den privata konstruktorn och `User`/`Invitation` fälten för `GuestPeriod` enligt 14.3, "EF och domänklasserna", varje entitet klarar rundgångstestet där, och 2.1:s tester är oförändrat gröna (D165); (16) `AddRule` fäller escapat nolltecken och escapad surrogat med den nya texten i feltabellen i 14.2, med testen i 14.3, "Regelns parametrar och `jsonb`", och felkoden från PostgreSQL för en sådan text förbi domänen står i avsnitt 12 (D164); (17) `mut-matt` gav högst 150 s, och varje mutationslogg har högst 90 poster, börjar med `MUTATIONER: …` och har `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>` (14.12, "Budget i 2.2"). Commit gjord. | `api/.config/dotnet-tools.json`, Infrastructure-filerna för 2.2 (14.1) med `Migrations/`, `PostgresFixture.cs`, `PostgresCollection.cs`, `TestDatabase.cs`, `TestData.cs`, `TestTimeouts.cs` och testfilerna för 2.2 | domänmodellen (2.1); ändras: `Subscription.cs`, `User.cs`, `Invitation.cs` och `Resource.cs` (2.1, D164, D165), `Program.cs`, `appsettings.json`, `GrannboApiFactory.cs`, `Grannbo.Api.Tests.csproj`, `Grannbo.Infrastructure.csproj`, `.editorconfig`, `Directory.Packages.props` och `packages.lock.json` för Infrastructure, Api och Api.Tests (alla 1.3), `docker-compose.yml` (1.4); Docker (A12) |
 | 2.3 | `SwedishDates` i 14.4 och 14.5, med den inbyggda kontrollen `GuestPeriod`, och K46 (D123, D128, D134, D146, D149). Körs efter Fas 3 (A23). Klar när: (1) filerna för 2.3 i 14.1 finns med signaturerna i 14.4 och 14.5 ordagrant, och `IBookingRule` är specens gränssnitt tecken för tecken; (2) varje rad i feltabellerna i 14.4 och 14.5 har ett test med hela meddelandet; (3) testfallen i 14.4 och de krav på motorn som står sist i 14.5 är prövade, bland dem att alla överträdelser kommer i ett svar i listans ordning och att klockan läses exakt en gång; (4) K46 (14.12) ger inga träffar och EXIT=1, och förprovet `k46-prov` gav två träffar med EXIT=0 respektive ingen träff med EXIT=1 (båda inklistrade); (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.3 (14.1), testfilerna | domänmodellen, `StockholmTime`, `TestClock` och `Grannbo.UnitTests` (2.1) |
 | 2.4 | Avsnitt 14.6: `ResourceRuleSet`, `FixedTimeSlots`, `WeeklyBookingWindow` (D123, D128). Klar när: (1) filerna för 2.4 i 14.1 finns, `RuleFactory` skapar båda typerna, och parametrarna har exakt formen i 14.6; (2) varje fall i tabellen för `WeeklyBookingWindow` har ett eget test med hela texten, och testen för `FixedTimeSlots` och `ResourceRuleSet` i 14.6 finns; (3) varje fel i `RuleParameters` som de två reglerna kan ge har ett test med hela meddelandet; (4) "Beviset för Fas 2" (14.12) är uppfyllt; (5) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.4 (14.1) och testfilerna | regelmotorns ram, `StockholmTime`, `SwedishDates` och `TestClock` (2.3) |
 | 2.5 | Avsnitt 14.6: `BookingWindow`, `SlotCategory`, festlokalens pass (D123, D128, D130, D135). Klar när: (1) filerna för 2.5 i 14.1 finns, `ResourceRuleSet` har `Window` och `Category`, och `RuleFactory` skapar båda typerna med parametrarna i 14.6; (2) varje fall i tabellen för `BookingWindow` har ett eget test med hela texten; (3) testfallen för `SlotCategory` och festlokalens pass i 14.6 finns, och en bokning på ett Dam-pass ger ingen överträdelse; (4) varje parameterfel för de två reglerna har ett test med hela meddelandet; (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.5 (14.1) och testfilerna | 2.3, `ResourceRuleSet` och `FixedTimeSlots` (2.4) |
@@ -11112,7 +11112,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | K34 | `timeout 600 dotnet ef migrations has-pending-model-changes …` (14.12) | Okörd. Skriven i 2.0; körs i 2.2 och i CI från 2.11. |
 | K35 | `timeout 120 docker compose down -v` (14.12) | Okörd. Skriven i 2.0; körs i 2.2 och 2.7. |
 | K36 | migrationshistoriken med `psql` i `db` (14.12) | Okörd. Skriven i 2.0; körs i 2.2. |
-| K37 | databastesterna med `DOCKER_HOST=tcp://127.0.0.1:1` (14.12) | Okörd. Skriven i 2.0; körs i 2.2. |
+| K37 | databastesterna med en avbildning som inte finns (K37a, Docker igång) och med Docker Desktop stoppat (K37b) (14.12, "K37, proven") | Okörd. Skriven i 2.0, ändrad 2026-12-02 (D165); körs i 2.2. |
 | K38 | `dotnet test … --collect "Code Coverage;Format=cobertura"` (14.12) | Skriven i 2.0. Körd av byggaren 2026-12-02 i 2.1, HEAD e09e9cb, `.scratch/2.1/k38-20261202T175921.log`: 325 och 13 test godkända, en bilaga `….cobertura.xml` i `.scratch/2.1/coverage/` och `EXIT=0`; insamlaren `Code Coverage` följer alltså med `Microsoft.NET.Test.Sdk`. Täckningen lästes med `otackt-20261202T175928.log`: `FILER 13 AV 13`, varje fil `OTÄCKTA 0`, fyra enumfiler `UTAN KÖRBARA RADER` (D163) och `EXIT=0`; förprovet `otackt-prov-20261202T175928.log` med en felstavad fil gav `FILER 12 AV 13` och `EXIT=1`. (Körningarna mot 3d9a9e8 är ersatta.) Körs igen i 2.2–2.10. |
 | K39 | demo-inloggning och `curl.exe … /api/resources` mot Compose (14.12) | Okörd. Skriven i 2.0, ändrad 2026-12-01 (D137); körs i 2.8. |
 | K40 | `curl.exe … /slots` för december och juni mot Compose (14.12) | Okörd. Skriven i 2.0; körs i 2.8. |
@@ -11361,12 +11361,10 @@ av arkitekten innan respektive uppgift lämnas till byggaren:
   med budget (punkt 7), och planens "Klar när" på rad 2.14 skrivs med
   `UserRole`-namnen så att `Board` också får bjuda in gäster (punkt 6,
   projektledaren).
-- Kvar före uppgift 2.2: regelns parametrar som JSON-text med en escapad
-  ensam surrogat (t.ex. texten `{"a":"` följt av bakstreck, `uD800` och
-  `"}`) godtas av `JsonDocument.Parse` i `AddRule` men avvisas av
-  PostgreSQL `jsonb`. Avgör om domänen ska fälla den (med testfall) eller
-  om 2.2 ska pröva att skrivningen ger ett svenskt fel, och skriv det i
-  14.2/14.3 före 2.2 (D164).
+- Avgjort före uppgift 2.2 (D164, D165): regelns parametrar med ett
+  escapat nolltecken eller en escapad surrogat fälls i domänen (`AddRule`,
+  ny rad i feltabellen i 14.2), enligt 14.3, "Regelns parametrar och
+  `jsonb`".
 - Kvar före uppgift 2.14: `Invitation.Create` sparar `codeHash`-arrayen
   utan kopia, så anroparen kan ändra hashen efteråt; avgör kopia (och
   test) innan inbjudningar skapas i 2.14 (D164).
@@ -11806,6 +11804,7 @@ indata (många kombinerande tecken i ett textelement) billigt.
 | `AddRule`: `id` tomt | `Regelns id får inte vara tomt.` |
 | `AddRule`: typ tom / för lång (50) | `Regeltypen får inte vara tom.` / `Regeltypen får vara högst 50 tecken.` |
 | `AddRule`: parametrarna `null`, går inte att tolka som JSON (`JsonDocument.Parse` kastar `JsonException` eller `ArgumentException`, det senare t.ex. för en ensam surrogat i texten), eller är inte ett objekt | `Regelns parametrar måste vara ett JSON-objekt.` |
+| `AddRule` (från 2.2, D164): texten innehåller ett bakstreck följt av `u0000`, eller av `u` och en hexkod i intervallet D800–DFFF (escapat nolltecken eller surrogat, som `jsonb` avvisar; 14.3) | `Regelns parametrar får inte innehålla nolltecken eller surrogattecken som escape.` |
 | `Booking.Create`: `id` / `associationId` / `resourceId` / `apartmentId` / `createdByUserId` tomt | `Bokningens id får inte vara tomt.` / `Föreningens id får inte vara tomt.` / `Lokalens id får inte vara tomt.` / `Lägenhetens id får inte vara tomt.` / `Användarens id får inte vara tomt.` |
 | `Booking.Create`, `StatusAt`, `Cancel`: någon tid med `Offset != TimeSpan.Zero` | `Tiden måste anges i UTC.` |
 | `Booking.Create`: `endUtc <= startUtc` | `Passets slut måste vara efter starten.` |
@@ -11901,6 +11900,74 @@ Tider är `timestamp with time zone`. `ResourceRules.Parameters` är `jsonb`.
 | `Bookings` | `Id uuid`, `AssociationId uuid`, `ResourceId uuid`, `ApartmentId uuid`, `CreatedByUserId uuid`, `StartUtc timestamptz`, `EndUtc timestamptz`, `Status text`, `CreatedAtUtc timestamptz`, `CancelledAtUtc timestamptz NULL` | `PK_Bookings`; FK → `Associations` (Restrict); sammansatta FK `FK_Bookings_Resources_ResourceId_AssociationId`, `FK_Bookings_Apartments_ApartmentId_AssociationId` och `FK_Bookings_Users_CreatedByUserId_AssociationId`, var och en (`"<kolumn>", "AssociationId"`) → målets `("Id", "AssociationId")` (alla Restrict); index `IX_Bookings_AssociationId_ApartmentId_StartUtc` i stället för `IX_Bookings_ApartmentId_StartUtc`; `CK_Bookings_Status`: `"Status" IN ('Pending', 'Confirmed', 'Completed', 'Cancelled', 'Rejected')`; `CK_Bookings_Period`: `"EndUtc" > "StartUtc"`; **unikt delindex `IX_Bookings_ResourceId_StartUtc_Active`** på `("ResourceId", "StartUtc")` med filtret `"Status" IN ('Pending', 'Confirmed', 'Completed')`; **uteslutningsvillkoret `EX_Bookings_ResourceId_Period_Active`** (nedan) |
 
 Alla kolumner som inte är märkta `NULL` är `NOT NULL`.
+
+**Namn som tabellen inte skriver ut (D165).** De enkla främmande nycklarna
+till `Associations` heter `FK_Apartments_Associations_AssociationId`,
+`FK_Resources_Associations_AssociationId`,
+`FK_Subscriptions_Associations_AssociationId`,
+`FK_Invitations_Associations_AssociationId` och
+`FK_Bookings_Associations_AssociationId`. De sammansatta nycklarna i
+`Invitations` heter `FK_Invitations_Apartments_ApartmentId_AssociationId`,
+`FK_Invitations_Users_CreatedByUserId_AssociationId` och
+`FK_Invitations_Users_UsedByUserId_AssociationId`. EF skapar dessutom ett
+index per främmande nyckel som inte redan täcks; i granskarens prov
+(Npgsql EF 10.0.4) blev det exakt de här tolv:
+`IX_Associations_RegisteredByUserId_Id`, `IX_Bookings_ApartmentId_AssociationId`,
+`IX_Bookings_CreatedByUserId_AssociationId`, `IX_Bookings_ResourceId_AssociationId`,
+`IX_Invitations_ApartmentId_AssociationId`, `IX_Invitations_AssociationId`,
+`IX_Invitations_CreatedByUserId_AssociationId`, `IX_Invitations_UsedByUserId_AssociationId`,
+`IX_Resources_AssociationId`, `IX_Users_ApartmentId_AssociationId`,
+`IX_Users_AssociationId` och `IX_Users_InvitedByUserId_AssociationId`.
+`MigrationTests` (2.2, villkor (4)) kräver **exakt** mängden namn: alla
+namn i tabellen och i det här stycket, och inga andra index, villkor eller
+nycklar (utom primärnycklarna `PK_<Tabell>` och EF:s tabell
+`__EFMigrationsHistory`). Ger EF ett annat namn eller ett index till,
+lämnas det tillbaka till arkitekten. `IX_Bookings_ApartmentId_StartUtc`
+skapas inte (ersatt av `IX_Bookings_AssociationId_ApartmentId_StartUtc`).
+
+**EF och domänklasserna (2.2, D165).** EF bygger varje entitet genom en
+privat parameterlös konstruktor och skriver egenskaperna genom deras
+fält, så att domänens publika konstruktorer och kontroller i 2.1 är
+oförändrade:
+- `Subscription`, `User` och `Invitation` får i 2.2 en konstruktor
+  `private <Typ>() { }` med kommentaren `// Bara för EF Core.`, som sätter
+  varje referensegenskap till `null!` (annars CS8618 med
+  `TreatWarningsAsErrors`). De övriga entiteterna band redan med sina
+  konstruktorer i granskarens prov och ändras inte.
+- Varje egenskap mappas uttryckligen i `Configurations/<Entitet>Configuration.cs`
+  (`builder.Property(x => x.<Egenskap>)`); get-only-egenskaper skrivs av EF
+  genom sina kompilatorfält. `Resource.Images` och `Resource.Rules` mappas
+  genom fälten `_images` och `_rules` (`UsePropertyAccessMode(PropertyAccessMode.Field)`).
+- `GuestPeriod` lagras som de två kolumnerna `GuestFrom` och `GuestTo`
+  (14.3), inte som owned eller complex type (båda gav `Cannot bind
+  'guestPeriod'`). `User` och `Invitation` får i 2.2 de privata fälten
+  `DateOnly? _guestFrom` och `DateOnly? _guestTo`, som konstruktorn och
+  `SetGuestPeriod` sätter, och egenskapen `GuestPeriod` blir
+  `_guestFrom is { } f ? new GuestPeriod(f, _guestTo!.Value) : null`.
+  Konfigurationen mappar fälten (`builder.Property<DateOnly?>("_guestFrom").HasColumnName("GuestFrom")`
+  och motsvarande) och `builder.Ignore(x => x.GuestPeriod)`.
+- 2.1:s tester ska vara oförändrat gröna (K6 i 2.2), och ett
+  rundgångstest per entitet i 2.2 sparar en instans, läser den i en ny
+  `GrannboDbContext` och jämför varje egenskap, också `GuestPeriod` för en
+  gäst och `null` för en boende.
+
+**Regelns parametrar och `jsonb` (D164, 2.2).** `jsonb` avvisar ett
+nolltecken och en ensam surrogat som escape i en sträng (PostgreSQL:s
+dokumentation för `jsonb`; okört här). Domänen fäller dem, så att
+databasen aldrig får en sådan text: `AddRule` får i 2.2 en kontroll efter
+tolkningen, med en ny rad i feltabellen i 14.2. Kontrollen söker i den
+råa texten efter ett bakstreck följt av `u0000`, eller efter ett
+bakstreck följt av `u` och fyra hexsiffror i intervallet D800–DFFF
+(skiftlägesokänsligt), var som helst i texten. Också ett korrekt par av escapade
+surrogater fälls; reglerna i Grannbo skrivs med råa tecken, så det
+behövs inte. Ett escapat bakstreck följt av `u0000` (som i JSON betyder
+texten "bakstreck u0000", inte ett nolltecken) fälls också; det är ett
+känt falskt positivt utfall som specen godtar. Testen (2.2): nolltecknet
+som escape i ett värde och i ett namn, D800 och DFFF som escape, ett
+escapat par, ett escapat bakstreck följt av `u0000` (alla fälls med den
+nya texten), en rå emoji i ett värde (godtas och sparas i databasen), och
+i `MigrationTests` att en sådan text som skrivs förbi domänen med SQL ger
+ett fel från PostgreSQL (koden skrivs in i avsnitt 12 när den körts).
 
 **Textkolumner med längdgräns (D160).** Kolumnerna i listan är `text`
 med villkoret `CK_<Tabell>_<Kolumn>_Length`:
@@ -12907,7 +12974,9 @@ variabler i `.env.example` (3.3).
 - **`PostgresFixture : IAsyncLifetime`** (2.2), en per testsamling
   `[Collection("Postgres")]` (`PostgresCollection : ICollectionFixture<PostgresFixture>`),
   så att test utan databas (hälsa, ProblemDetails, projektreferenser) inte
-  påverkas om Docker saknas. Den startar `postgres:17-alpine`, skapar
+  påverkas om Docker saknas. Den startar avbildningen i miljövariabeln
+  `GRANNBO_TEST_POSTGRES_IMAGE`, standard `postgres:17-alpine` (D165, för
+  K37a), skapar
   databasen `grannbo_template`, kör `MigrateAsync` mot den och anropar
   `NpgsqlConnection.ClearAllPools()`.
   `Task<TestDatabase> CreateDatabaseAsync(CancellationToken ct)` kör
@@ -12927,6 +12996,7 @@ variabler i `.env.example` (3.3).
   | Villkor | Meddelande (början; loggarna läggs till efter) |
   |---|---|
   | Testcontainers `DockerUnavailableException` | `Docker nås inte. Starta Docker Desktop och kör testerna igen.` |
+  | avbildningen i `GRANNBO_TEST_POSTGRES_IMAGE` (standard `postgres:17-alpine`) kan inte hämtas (undantagstypen skrivs in efter byggarens `LUCKOR:`, D165) | `PostgreSQL-avbildningen <namn> kunde inte hämtas.` |
   | `ContainerStart` passerad | `PostgreSQL-containern startade inte inom 120 s. Exitkod: <kod>. Loggar:` + stderr |
   | containern avslutades före "redo" | `PostgreSQL-containern avslutades innan den var redo. Exitkod: <kod>. Loggar:` + stderr |
   | migreringen av mallen misslyckades | `Migreringen av testdatabasen misslyckades.` (inre undantag) |
@@ -13088,10 +13158,38 @@ den uppgift som står inom parentes.
 | K34 | `api/` | `timeout 600 dotnet ef migrations has-pending-model-changes --project src/Grannbo.Infrastructure` | EXIT=0 (2.2, och i CI från 2.11) |
 | K35 | roten | `timeout 120 docker compose down -v` | EXIT=0; tar bort volymen `pgdata` (tom databas) (2.2) |
 | K36 | roten | `timeout 60 bash -c 'set -a; . ./.env; set +a; docker compose exec -T db psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -tAc "SELECT \"MigrationId\" FROM \"__EFMigrationsHistory\" ORDER BY 1"'` | EXIT=0, exakt en rad som slutar med `_InitialCreate` (2.2) |
-| K37 | `api/` | `start=$(date +%s); DOCKER_HOST=tcp://127.0.0.1:1 timeout 300 dotnet test tests/Grannbo.Api.Tests -c Release --no-build --filter "FullyQualifiedName~Grannbo.Api.Tests.Database"; rc=$?; echo "K37 EXIT=$rc SEKUNDER=$(( $(date +%s) - start ))"` | utdatan har `Docker nås inte`; sista raden `K37 EXIT=<n> SEKUNDER=<s>` med `<n>` ≠ 0 och ≠ 124 och `<s>` ≤ 60 (2.2) |
+| K37 | `api/` | två prov, "K37, proven" nedan (D165) | se där (2.2) |
 | K38 | `api/` | `timeout 1800 dotnet test Grannbo.slnx -c Release --no-build --collect "Code Coverage;Format=cobertura" --results-directory ../.scratch/<U>/coverage` | EXIT=0; täckningen läses enligt "Täckning" nedan (2.1–2.10) |
 | K39 | roten | `timeout 60 bash -c 'set -a; . ./.env; set +a; B="http://localhost:${API_PORT:-8080}"; T=$(curl.exe -fsS --retry 12 --retry-delay 1 --retry-all-errors -H "Content-Type: application/json" -d "{\"role\":\"Resident\"}" "$B/api/auth/demo" \| sed -E "s/.*\"accessToken\":\"([^\"]+)\".*/\1/"); curl.exe -fsS -H "Authorization: Bearer $T" "$B/api/resources"'` | EXIT=0, en JSON-lista med de tre lokalerna från 2.7 (2.8) |
 | K40 | roten | samma som K39, med sista anropet mot `/api/resources/d0000000-0000-4000-8004-000000000001/slots?from=2026-12-07&to=2026-12-07` och `…from=2026-06-08&to=2026-06-08` | EXIT=0; varje `startsAt` slutar med `+01:00` respektive `+02:00`, alltså finns tidszonsdata i containern (2.8) |
+
+**K37, proven (D165).** `DOCKER_HOST` duger inte: Testcontainers 4.17.0
+provar Docker Desktops `npipe` när `DOCKER_HOST` inte svarar (granskarens
+körning 2026-12-02), så med Docker igång nås Docker ändå. K37 är därför
+två prov, båda i `api/` och båda mot databastesterna:
+
+```bash
+start=$(date +%s); GRANNBO_TEST_POSTGRES_IMAGE=grannbo/finns-inte:0 timeout 300 dotnet test tests/Grannbo.Api.Tests -c Release --no-build --filter "FullyQualifiedName~Grannbo.Api.Tests.Database"; rc=$?; echo "K37a EXIT=$rc SEKUNDER=$(( $(date +%s) - start ))"
+start=$(date +%s); timeout 300 dotnet test tests/Grannbo.Api.Tests -c Release --no-build --filter "FullyQualifiedName~Grannbo.Api.Tests.Database"; rc=$?; echo "K37b EXIT=$rc SEKUNDER=$(( $(date +%s) - start ))"
+```
+
+- **K37a, med Docker igång** (förprovet som byggaren kör först):
+  `PostgresFixture` läser avbildningens namn ur miljövariabeln
+  `GRANNBO_TEST_POSTGRES_IMAGE` (standard `postgres:17-alpine`), och en
+  avbildning som inte finns ger fixturens fel
+  `PostgreSQL-avbildningen <namn> kunde inte hämtas.` (ny rad i fixturens
+  feltabell i 14.10). Krav: utdatan har den texten med
+  `grannbo/finns-inte:0`, och sista raden `K37a EXIT=<n> SEKUNDER=<s>` med
+  `<n>` ≠ 0 och ≠ 124 och `<s>` ≤ 60.
+- **K37b, med Docker Desktop stoppat:** byggaren avslutar Docker Desktop
+  (ikonen i aktivitetsfältet, "Quit Docker Desktop") och kontrollerar med
+  `docker info` att den svarar med fel, innan kommandot körs. Krav:
+  utdatan har `Docker nås inte`, sista raden `K37b EXIT=<n> SEKUNDER=<s>`
+  med `<n>` ≠ 0 och ≠ 124 och `<s>` ≤ 60. Därefter startas Docker Desktop
+  igen.
+- Vilket undantag Testcontainers kastar när en avbildning inte finns är
+  okontrollerat; byggaren skriver typen i `LUCKOR:` innan fixturen
+  skrivs, och arkitekten skriver in den i 14.10.
 
 **Sökningar som står utanför tabellen (D149),** eftersom `|` i en tabellcell
 inte kan skrivas utan att ändra kommandot. Arbetskatalog roten.
@@ -13298,6 +13396,25 @@ avsnitt 11). `<U>` är uppgiftens nummer. Allt körs i Git Bash från roten.
   körningen. I 2.1 gjorde det `mutationer-1-20261202T095709.log` och
   `mutationer-2-20261202T104624.log` ogiltiga (avsnitt 12, "Domänmodellen
   2.1").
+- **Budget i 2.2 (D165).** Regel 6 ger minst 41 poster ur 14.3: de 32
+  namngivna index, villkor och nycklar som granskaren räknade (sökningen
+  efter `CK_`, `IX_`, `EX_`, `FK_` och `AK_` i 14.3, utan mallar och utan
+  `IX_Bookings_ApartmentId_StartUtc`) och de 9 längdvillkoren; till det
+  kommer namnen i stycket "Namn som tabellen inte skriver ut" (åtta
+  nycklar), regel 1–5 i Infrastructure och de ändrade Domain-filerna
+  (D165), och regel 4 för `InfrastructureTexts` och fixturens texter.
+  Byggaren räknar det exakta antalet ur diffen. Varje post körs mot
+  `Grannbo.Api.Tests` med filtret
+  `FullyQualifiedName~Grannbo.Api.Tests.Database` (mutationer i Domain
+  också mot `Grannbo.UnitTests`) och `timeout 300` per post. Budget: högst
+  90 poster per logg (90 × 300 s = 27 000 s < 28 800 s), uppdelat i
+  `mutationer-1` (regel 6, schemat) och `mutationer-2` (övriga); blir en
+  logg större än 90 delas den i fler loggar med samma tak. Före loggarna
+  mäts en post på oförändrad kod (`mut-matt`: en kopia, `CK_Bookings_Period`
+  borttaget ur migrationen, filtret ovan), och den ska ta högst 150 s
+  (halva postgränsen); annars lämnas det tillbaka till arkitekten med
+  mätningen. Varje logg börjar med raden `MUTATIONER: …` som i 2.1, och
+  vakenhållningen gäller.
 - **Budget i 2.10 (D152).** Regel 6 i 2.10 ger fem poster (delindexet,
   uteslutningsvillkoret, `FOR UPDATE`, fångsten av 23505, fångsten av
   23P01), som körs i en egen logg `mutationer-samtidighet` med
@@ -13353,7 +13470,7 @@ skapande uppgiften räknas inte, eftersom den alltid använder sin egen fil
 
 | Fil eller grupp | Skapas i | Ändras i | Används först i |
 |---|---|---|---|
-| Domain: `DomainException`, `Associations/Association`, `Apartments/Apartment`, `Resources/*`, `Bookings/*`, `Subscriptions/Subscription`, `SubscriptionStatus`, `AssociationAccess`, `Users/User`, `UserRole`, `GuestPeriod`, `Invitations/Invitation`, `Time/StockholmTime` | 2.1 | `User` 3.1; `Invitation` 2.14 | 2.2 |
+| Domain: `DomainException`, `Associations/Association`, `Apartments/Apartment`, `Resources/*`, `Bookings/*`, `Subscriptions/Subscription`, `SubscriptionStatus`, `AssociationAccess`, `Users/User`, `UserRole`, `GuestPeriod`, `Invitations/Invitation`, `Time/StockholmTime` | 2.1 | `Subscription`, `User` och `Invitation` 2.2 (konstruktor för EF, fälten för `GuestPeriod`, D165); `Resource` 2.2 (kontrollen i `AddRule`, D164); `User` 3.1; `Invitation` 2.14 | 2.2 |
 | Domain: `Users/PersonalNumber` | 3.1 | - | 3.2 |
 | Domain: `Time/SwedishDates`, `Rules/` (ramen i 14.5) | 2.3 | `RuleFactory` 2.4, 2.5, 2.6 | 2.4 |
 | Domain: `ResourceRuleSet`, `SlotOccurrence`, `FixedTimeSlotsRule`, `WeeklyBookingWindowRule` | 2.4 | `ResourceRuleSet` 2.5 | 2.5 |
@@ -13408,6 +13525,12 @@ skapande uppgiften räknas inte, eftersom den alltid använder sin egen fil
 | `api/Directory.Packages.props` | 1.3 | 2.2, 3.4, 3.5, 2.8 | - |
 | `api/Grannbo.slnx` | 1.3 | 2.1 | - |
 | `api/src/Grannbo.Domain/Grannbo.Domain.csproj` | 1.3 | 2.1 (`InternalsVisibleTo Grannbo.UnitTests`, D161) | - |
+| `api/src/Grannbo.Infrastructure/Grannbo.Infrastructure.csproj` | 1.3 | 2.2 (`Npgsql.EntityFrameworkCore.PostgreSQL`, `Microsoft.EntityFrameworkCore.Design` med `PrivateAssets="all"`, `FrameworkReference Microsoft.AspNetCore.App`), 3.4 (`Microsoft.IdentityModel.JsonWebTokens`) | - |
+| `api/src/Grannbo.Infrastructure/packages.lock.json` | 1.3 | 2.2, 3.4 | - |
+| `api/src/Grannbo.Api/packages.lock.json` | 1.3 | 2.2 (Infrastructures paket transitivt), 3.4, 3.5 (`JwtBearer`), 2.8 (`OpenApi`) | - |
+| `api/src/Grannbo.Application/packages.lock.json`, `api/src/Grannbo.Domain/packages.lock.json` | 1.3 | - (inga paket) | - |
+| `api/tests/Grannbo.Api.Tests/packages.lock.json` | 1.3 | 2.2 (`Testcontainers.PostgreSql` och Infrastructures paket), 3.4, 3.5, 2.8 | - |
+| `api/tests/Grannbo.UnitTests/packages.lock.json` | 2.1 | - | - |
 | `.github/workflows/ci.yml` | 1.6 | 2.11 | - |
 | `web/src/lib/api.ts`, `web/src/features/auth/*` | 3.7 | - | - |
 | `web/src/App.tsx`, `LoginButton.tsx`, `web/vite.config.ts`, `web/package.json` (`qrcode`) | 1.5, 1.12, 1.5, 1.5 | 3.7 | - |
@@ -17758,3 +17881,26 @@ filen. Varje kommando i filen ska ha körts (K-id i avsnitt 12).
     avvisar (lagringen byggs i 2.2).
   - (påverkat av lärdom: ja, LARDOMAR 2026-12-02 (P9, 2.1, nästa uppgift)
     om testfall före 1970.)
+  - **Tillägg 2026-12-02 (specen för 2.2):** punkten om `jsonb` avgörs
+    i domänen: `AddRule` fäller ett escapat nolltecken och en escapad
+    surrogat (14.2, 14.3), och D164 står på rad 2.2.
+- D165: Specen för 2.2 efter specgranskningen:
+  - **EF och domänen:** `Subscription`, `User` och `Invitation` får en
+    privat parameterlös konstruktor för EF, alla egenskaper mappas
+    uttryckligen, och `GuestPeriod` lagras som två kolumner genom privata
+    fält (14.3). Domänens publika API och 2.1:s tester ändras inte.
+    Bortvalt: owned och complex type (båda gav `Cannot bind 'guestPeriod'`
+    i granskarens prov); publika setters (domänens kontroller kunde
+    kringgås); konstruktorer med parametrar som heter som egenskaperna
+    (skulle ändra 2.1:s signaturer).
+  - **Namn:** de åtta nycklar och tolv index som tabellen i 14.3 inte
+    skrev ut står nu där, och `MigrationTests` kräver exakt mängden.
+  - **K37:** `DOCKER_HOST` byts mot två prov: en avbildning som inte finns
+    (Docker igång, förprovet) och Docker Desktop stoppat.
+  - **Budget i 2.2:** filter mot databastesterna, `timeout 300` per post,
+    högst 90 poster per logg, och `mut-matt` på högst 150 s (14.12).
+  - **Projektfiler:** `Grannbo.Infrastructure.csproj` och låsfilerna står
+    i 14.15 och på rad 2.2.
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-02 (P9, 2.2, specgranskning)
+    om mutationsbudgeten, EF och domänen, `jsonb`, K37, projektfilerna
+    och namnen.)
