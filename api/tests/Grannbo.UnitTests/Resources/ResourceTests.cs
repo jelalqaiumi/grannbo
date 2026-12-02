@@ -310,6 +310,26 @@ public sealed class ResourceTests
         DomainAssert.Rejected(() => Laundry().AddRule(RuleId, "FixedTimeSlots", json!), "Regelns parametrar måste vara ett JSON-objekt.");
     }
 
+    // En ensam surrogat ger ArgumentException i JsonDocument.Parse (LARDOMAR 2026-12-02). Fallen står i
+    // koden, eftersom xUnit lagrar InlineData och MemberData som UTF-8 och gör om surrogaten till U+FFFD.
+    private static readonly string[] LoneSurrogates =
+    [
+        "{\"a\":\"\uD800\"}",
+        "{\"\uDC00\":1}",
+        "{}\uD800",
+    ];
+
+    [Fact]
+    public void AddRule_rejects_parameters_with_a_lone_surrogate()
+    {
+        Assert.Equal(3, LoneSurrogates.Length);
+        foreach (var json in LoneSurrogates)
+        {
+            Assert.Contains(json, char.IsSurrogate);
+            DomainAssert.Rejected(() => Laundry().AddRule(RuleId, "FixedTimeSlots", json), "Regelns parametrar måste vara ett JSON-objekt.");
+        }
+    }
+
     private static Resource Laundry() =>
         new(Id, AssociationId, ResourceType.Laundry, "Tvättstugan", "Två maskiner och torktumlare.", 2, "Alla dagar 07–22");
 
