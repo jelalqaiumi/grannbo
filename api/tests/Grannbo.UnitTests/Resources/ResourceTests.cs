@@ -1,4 +1,5 @@
 using Grannbo.Domain.Resources;
+using Grannbo.UnitTests.Shared;
 using Xunit;
 
 namespace Grannbo.UnitTests.Resources;

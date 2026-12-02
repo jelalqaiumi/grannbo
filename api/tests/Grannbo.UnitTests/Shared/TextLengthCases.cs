@@ -1,6 +1,6 @@
 using Xunit;
 
-namespace Grannbo.UnitTests;
+namespace Grannbo.UnitTests.Shared;
 
 // Gränstexterna i 14.2 (D160): ASCII, e följt av U+0301, Sveriges flagga och familjeemojin.
 internal static class TextLengthCases

@@ -1,7 +1,7 @@
 using Grannbo.Domain;
 using Xunit;
 
-namespace Grannbo.UnitTests;
+namespace Grannbo.UnitTests.Shared;
 
 // Hela meddelandet asserteras, inte bara typen (LARDOMAR, "Ett undantagstest asserterar hela meddelandet").
 internal static class DomainAssert

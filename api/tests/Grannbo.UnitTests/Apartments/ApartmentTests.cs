@@ -1,4 +1,5 @@
 using Grannbo.Domain.Apartments;
+using Grannbo.UnitTests.Shared;
 using Xunit;
 
 namespace Grannbo.UnitTests.Apartments;

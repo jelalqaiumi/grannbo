@@ -59,7 +59,7 @@ public static class StockholmTime
         {
             return TimeZoneInfo.FindSystemTimeZoneById(id);
         }
-        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
+        catch (TimeZoneNotFoundException ex)
         {
             throw new InvalidOperationException($"Tidszonen {id} finns inte på den här datorn.", ex);
         }
@@ -68,6 +68,13 @@ public static class StockholmTime
     private static DateTimeOffset FromLocal(DateTime local)
     {
         var offset = Zone.IsAmbiguousTime(local) ? Zone.GetAmbiguousTimeOffsets(local).Max() : Zone.GetUtcOffset(local);
-        return new DateTimeOffset(local, offset).ToOffset(TimeSpan.Zero);
+        try
+        {
+            return new DateTimeOffset(local, offset).ToOffset(TimeSpan.Zero);
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            throw new ArgumentOutOfRangeException("date", "Tiden ligger utanför det tidsintervall som kan lagras.");
+        }
     }
 }

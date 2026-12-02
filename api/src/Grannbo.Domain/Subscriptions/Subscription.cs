@@ -45,6 +45,6 @@ public sealed class Subscription
     public SubscriptionStatus StatusAt(DateTimeOffset nowUtc)
     {
         DomainGuard.Utc(nowUtc);
-        return Status == SubscriptionStatus.Trial && nowUtc >= TrialEndsAtUtc ? SubscriptionStatus.Expired : Status;
+        return nowUtc >= TrialEndsAtUtc ? SubscriptionStatus.Expired : Status;
     }
 }

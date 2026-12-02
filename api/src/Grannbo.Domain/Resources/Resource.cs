@@ -113,9 +113,7 @@ public sealed class Resource
     }
 
     private static bool IsValidWebUrl(string url) =>
-        Uri.TryCreate(url, UriKind.Absolute, out var uri)
-        && (uri.Scheme == Uri.UriSchemeHttps || uri.Scheme == Uri.UriSchemeHttp)
-        && uri.Host.Length != 0
+        Uri.TryCreate(url, UriKind.Absolute, out _)
         && !url.Any(c => char.IsWhiteSpace(c) || char.IsControl(c) || c == '\\');
 
     private static bool IsValidLocalUrl(string url) =>

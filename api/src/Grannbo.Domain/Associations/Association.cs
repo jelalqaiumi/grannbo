@@ -4,7 +4,7 @@ namespace Grannbo.Domain.Associations;
 
 public sealed class Association
 {
-    private static readonly Regex OrganizationNumberFormat = new(@"^\d{6}-\d{4}$");
+    private static readonly Regex OrganizationNumberFormat = new(@"\A[0-9]{6}-[0-9]{4}\z");
 
     public Association(Guid id, string name, bool isDemo, string? organizationNumber, DateTimeOffset createdAtUtc)
     {

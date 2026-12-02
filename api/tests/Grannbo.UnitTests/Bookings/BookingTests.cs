@@ -1,4 +1,5 @@
 using Grannbo.Domain.Bookings;
+using Grannbo.UnitTests.Shared;
 using Xunit;
 
 namespace Grannbo.UnitTests.Bookings;

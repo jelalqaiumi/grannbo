@@ -101,7 +101,8 @@ public sealed class StockholmTimeTests
     [Fact]
     public void TryToUtc_is_false_in_the_gap()
     {
-        Assert.False(StockholmTime.TryToUtc(new DateOnly(2026, 3, 29), new TimeOnly(2, 30), out _));
+        Assert.False(StockholmTime.TryToUtc(new DateOnly(2026, 3, 29), new TimeOnly(2, 30), out var utc));
+        Assert.Equal(default, utc);
     }
 
     [Fact]
@@ -119,6 +120,7 @@ public sealed class StockholmTimeTests
         Assert.Equal(expected, StockholmTime.ToUtcLenient(new DateOnly(2026, 3, 29), new TimeOnly(2, 30)));
         Assert.Equal(expected, StockholmTime.ToUtcLenient(new DateOnly(2026, 3, 29), new TimeOnly(2, 0)));
         Assert.Equal(expected, StockholmTime.ToUtcLenient(new DateOnly(2026, 3, 29), new TimeOnly(2, 59, 59)));
+        Assert.Equal(expected, StockholmTime.ToUtcLenient(new DateOnly(2026, 3, 29), new TimeOnly(2, 59, 59).Add(TimeSpan.FromTicks(9_999_999))));
         Assert.Equal(TimeSpan.Zero, StockholmTime.ToUtcLenient(new DateOnly(2026, 3, 29), new TimeOnly(2, 30)).Offset);
     }
 
@@ -129,6 +131,18 @@ public sealed class StockholmTimeTests
         Assert.Equal(Utc(2026, 3, 29, 1), StockholmTime.ToUtcLenient(new DateOnly(2026, 3, 29), new TimeOnly(3, 0)));
         Assert.Equal(Utc(2026, 3, 29, 0, 59, 59), StockholmTime.ToUtcLenient(new DateOnly(2026, 3, 29), new TimeOnly(1, 59, 59)));
         Assert.Equal(Utc(2026, 12, 7, 6, 15, 30), StockholmTime.ToUtcLenient(new DateOnly(2026, 12, 7), new TimeOnly(7, 15, 30)));
+    }
+
+    [Fact]
+    public void TryToUtc_and_ToUtcLenient_reject_time_before_the_range()
+    {
+        var tryEx = Assert.Throws<ArgumentOutOfRangeException>(() => StockholmTime.TryToUtc(DateOnly.MinValue, TimeOnly.MinValue, out _));
+        var lenientEx = Assert.Throws<ArgumentOutOfRangeException>(() => StockholmTime.ToUtcLenient(DateOnly.MinValue, TimeOnly.MinValue));
+
+        Assert.StartsWith("Tiden ligger utanför det tidsintervall som kan lagras.", tryEx.Message, StringComparison.Ordinal);
+        Assert.Equal("date", tryEx.ParamName);
+        Assert.StartsWith("Tiden ligger utanför det tidsintervall som kan lagras.", lenientEx.Message, StringComparison.Ordinal);
+        Assert.Equal("date", lenientEx.ParamName);
     }
 
     [Theory]

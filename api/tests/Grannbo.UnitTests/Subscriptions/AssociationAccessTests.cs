@@ -1,5 +1,6 @@
 using Grannbo.Domain.Associations;
 using Grannbo.Domain.Subscriptions;
+using Grannbo.UnitTests.Shared;
 using Xunit;
 
 namespace Grannbo.UnitTests.Subscriptions;

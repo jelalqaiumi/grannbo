@@ -1,4 +1,5 @@
 using Grannbo.Domain.Associations;
+using Grannbo.UnitTests.Shared;
 using Xunit;
 
 namespace Grannbo.UnitTests.Associations;
@@ -89,6 +90,7 @@ public sealed class AssociationTests
     [InlineData("123456-7897")]
     [InlineData("987654-3217")]
     [InlineData("000000-0000")]
+    [InlineData("100000-0008")]
     public void Valid_organization_numbers_are_accepted(string number)
     {
         Assert.Equal(number, new Association(Id, "Brf Eken", false, number, Created).OrganizationNumber);
@@ -110,6 +112,10 @@ public sealed class AssociationTests
     [InlineData("a56677-8899")]
     [InlineData("556677 8899")]
     [InlineData("")]
+    [InlineData("100000-0007")]
+    [InlineData("000000-0000\n")]
+    [InlineData("0000000000")]
+    [InlineData("\u0660\u0660\u0660\u0660\u0660\u0660-0000")]
     public void Invalid_organization_numbers_are_rejected(string number)
     {
         DomainAssert.Rejected(
