@@ -11052,7 +11052,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.23 | Avsnitt 9.2, K13, K19. | `scripts/lighthouse.mjs`, paketet `lighthouse` | produktionsbygget (1.5) |
 | 1.24 | Bara kommandon med status "körd, exit 0" i avsnitt 12 får stå i README. | - | `README.md` (stommen från 1.1, skrivs om med Fas 1-innehåll) |
 | 2.1 | Avsnitt 14.1, 14.2, `StockholmTime` i 14.4, `TestClock` i 14.10, K49 och "Budget i 2.1" i 14.12 (D121, D122, D133, D134, D139, D140, D146, D150, D160, D161, D162, D163, D164). Kördes först i Fas 2 (A23). Kodcommit e09e9cb (efter 4a5f5f9 och 3d9a9e8; e09e9cb rättade buggen i `AddRule` med ensam surrogat som granskningen av 3d9a9e8 hittade, avsnitt 12, "Domänmodellen 2.1"); alla gällande loggar i `.scratch/2.1/` har e09e9cb som `HEAD` och `ÄNDRADE: 0`, och loggarna mot 3d9a9e8 är ersatta. Mutationerna blev 240 poster i två loggar, 144 och 96, efter strykningarna i D163 (budgeten i 14.12 var 251 poster, 152 och 99, med `timeout 150` per post). Klar när (uppfyllt 2026-12-02): (1) Domain-filerna för 2.1 i 14.1 fanns med signaturerna i 14.2 och 14.4, utan `PackageReference` och `FrameworkReference` i Domain och med `InternalsVisibleTo Grannbo.UnitTests` (D161) — commit e09e9cb, `k4-20261202T175857.log`; (2) `Grannbo.UnitTests` i `Grannbo.slnx` med `TestClock.cs` inlänkad och en testfil per källfil — `k4-20261202T175857.log` och `k6-20261202T175914.log` (325 enhetstester); (3) varje rad i feltabellen i 14.2 och testen under den (längd med ASCII, e följt av U+0301, Sveriges flagga och familjeemojin, spill, adresser, gränserna ± 1 tick, `IsGuestActiveOn`, `CanBook`, enumerna, och `AddRule` med ensam surrogat) — `k6-20261202T175914.log` och `texter-20261202T175940.log` (`SPEC 60 KOD 60 FEL 0`); (4) testfallen för `StockholmTime` i 14.4 och `TestClock` i 14.10 — `k6-20261202T175914.log`; (5) K49 utan rader och `EXIT=1` för båda sökningarna, och förprovet med utfallet i 14.12 — `k49-1-20261202T175929.log`, `k49-2-20261202T175929.log`, `k49-prov-20261202T175930.log`; (6) `mut-matt` 9 s (gräns 75 s), och båda mutationsloggarna började med `MUTATIONER: …` — `mut-matt-20261202T175930.log`, `mutationer-1-20261202T175954.log`, `mutationer-2-20261202T181945.log`; (7) "Beviset för Fas 2": K3–K6 och K38 `EXIT=0` (`k3-20261202T175855.log`, `k4-…175857`, `k5-…175901`, `k6-…175914`, `k38-…175921`), `otackt` `FILER 13 AV 13` och `OTÄCKTA 0` (`otackt-20261202T175928.log`), `otackt-prov` `EXIT=1` (`otackt-prov-20261202T175928.log`), `ÖVERLEVDE: 0` med `KÖRDA: 144 AV 144` och `KÖRDA: 96 AV 96`, vakenloggen `vaken-20261202T175949.log` utan glapp (`glapp-20261202T182825.log`: `RADER: 30`, `GLAPP: 0`), `kod-oforandrad-20261202T175855.log`, och `d-id` mot docs-commiten som lämnas till granskning (D118); (8) `ProjectReferenceTests` grön — ingår i de 13 testen i `Grannbo.Api.Tests` i `k6-20261202T175914.log`; (9) utfallen står i avsnitt 12 (rad K3–K6, K38, K49 och "Domänmodellen 2.1"). Commit gjord (e09e9cb). | Domain-filerna för 2.1 (14.1), `tests/Grannbo.UnitTests/` med testfilerna, `tests/Shared/TestClock.cs` | `Grannbo.slnx` (1.3; ändras: `tests/Grannbo.UnitTests`), `Grannbo.Domain.csproj` (1.3; ändras: `InternalsVisibleTo`), testpaketen i `Directory.Packages.props` (1.3; ändras inte, `Grannbo.UnitTests` använder de befintliga xUnit-paketen), `ProjectReferenceTests` (1.3) |
-| 2.2 | Avsnitt 14.3, 14.9, 14.10 (fixturen, `TestTimeouts`, `TestData` med två föreningar, `GrannboApiFactory`), 5.2 (`.editorconfig` och tjänst 4 i 14.8), K32–K37 och textkolumnerna med längdvillkor i 14.3, EF och domänklasserna, regelns parametrar och `jsonb`, och namnen som tabellen inte skriver ut i 14.3, fixturens rad för en avbildning som saknas och förvärmningen före K37a (D166, rättad av D169), tal i regelns parametrar (D167) och filtret med testfilerna för Infrastructure (D168) (D121, D124, D125, D128, D129, D133, D139, D146, D160, D164, D165, D166, D167, D168, D169). Mutationer: minst 41 poster ur regel 6 (32 namngivna index, villkor och nycklar och 9 längdvillkor) plus övriga regler, med filtret (båda leden, D168) och `timeout 300` per post, högst 90 poster per logg (90 × 300 s = 27 000 s < 28 800 s), i `mutationer-1` (regel 6) och `mutationer-2` (övriga), efter `mut-matt` på högst 150 s (14.12, "Budget i 2.2"). Föreningsgränsen i databasen (de sammansatta främmande nycklarna och alternativnycklarna i 14.3) och tabellerna `Subscriptions` och `Invitations` ingår i `InitialCreate`. Klar när: (1) K14 med blocket i 14.9 ger EXIT=0 före allt annat; (2) K32, K33 och K34 ger EXIT=0, och `InitialCreate` innehåller utöver det genererade bara de två `Sql`-anropen i 14.3; (3) K35, K15, K16 (fem gånger enligt "Beviset för K16" i 5.1), K36 och K17 ger det förväntade i 5.1 och 14.12, alltså migrerar API:t en tom databas från Compose; (4) `MigrationTests` kräver exakt mängden tabeller, kolumner, index, villkor och nycklar i 14.3, med namnen i tabellen och i stycket "Namn som tabellen inte skriver ut" (EF:s tolv index inräknade, inga andra), läst ur `information_schema` och `pg_indexes`/`pg_constraint`; (5) `BookingConstraintTests` visar att samma resurs och starttid ger `23505` med `IX_Bookings_ResourceId_StartUtc_Active`, att en överlappning med annan start ger `23P01` med `EX_Bookings_ResourceId_Period_Active`, att en `Cancelled` och en `Rejected` bokning inte spärrar, och att `CK_Bookings_Period` och `CK_Bookings_Status` stoppar fel värden; (6) `StartupTests` visar att saknad anslutningssträng och en databas som inte nås (port 1, `Timeout=3`) ger `DatabaseStartupException` med hela texten i 14.3 inom `TestTimeouts.Request`; (7) `PostgresFixtureTests` prövar varje rad i fixturens feltabell som går att framkalla, med testen för `IsMissingImage` (också de sex underklasserna som grannvärden) och `MissingImage`, och hjälparna och undantagen i tabellen "Varje rad i fixturens feltabell" i 14.10, som inte kräver Docker eller nät, och loggen `underklasser` (D166, D169), och K37a (Docker igång och Docker Hub nåbar, avbildning som inte finns, efter förvärmningen med `RYUK-PULL EXIT=0` och `RYUK-FINNS EXIT=0`; den enda prövningen av den riktiga vägen) och K37b (Docker Desktop stoppat) ger kraven i 14.12, "K37, proven"; (8) Fas 1-testerna är oförändrat gröna med `GrannboApiFactory()` utan argument; (9) `BookingConstraintTests` visar också, för varje sammansatt främmande nyckel i 14.3, att en rad som blandar förening A och B ger `23503`, och att `CK_Associations_Demo`, `IX_Associations_OrganizationNumber`, `IX_Subscriptions_AssociationId`, `CK_Invitations_CodeHash`, `IX_Invitations_CodeHash`, `CK_Users_Guest` och `CK_Invitations_Guest` stoppar fel värden; (10) "Beviset för Fas 2" (14.12) är uppfyllt; (11) utfallen står i avsnitt 12, en rad per K-id; (12) textkolumnerna i listan "Textkolumner med längdgräns" i 14.3 är `text` med `CK_<Tabell>_<Kolumn>_Length` (`MigrationTests` läser typ och villkor för varje kolumn); (13) `MigrationTests` sparar varje gränstext som domänen godtar enligt testen under feltabellen i 14.2 (n gånger e följt av U+0301, n gånger Sveriges flagga, 181 familjeemojier) i en kolumn per sort utan fel; (14) en text med `10 × n + 1` kodpunkter, skriven förbi domänen med SQL, ger `23514` med rätt `CK_…_Length` för varje kolumn i listan (D160); (15) `Subscription`, `User` och `Invitation` har den privata konstruktorn och `User`/`Invitation` fälten för `GuestPeriod` enligt 14.3, "EF och domänklasserna", varje entitet klarar rundgångstestet där, och 2.1:s tester är oförändrat gröna (D165); (16) `AddRule` fäller escapat nolltecken och escapad surrogat med den nya texten i feltabellen i 14.2, med testen i 14.3, "Regelns parametrar och `jsonb`", och felkoden från PostgreSQL för en sådan text förbi domänen står i avsnitt 12 (D164); dessutom gav byggarens förprov `jsonb-tal` 2026-12-03 att PostgreSQL avvisar `{"a":1e1000000}` med `22003 value overflows numeric format` (`.scratch/2.2/forprov-jsonb-20261203T000126.log`), så `AddRule` fäller också tal med exponent eller med mer än 30 tecken med den nya texten i feltabellen i 14.2 (D167), med testen i 14.3, "Tal i regelns parametrar och `jsonb`" (i `ResourceTests` och i `MigrationTests`), och felkoden för `{"a":1e1000000}` förbi domänen står i avsnitt 12; (17) `mut-matt` gav högst 150 s med båda leden i filtret och har raderna för `Grannbo.Api.Tests.Infrastructure.` och `Grannbo.Api.Tests.Database.` som 14.12 kräver (D168), och varje mutationslogg har högst 90 poster, börjar med `MUTATIONER: …` och har `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>` (14.12, "Budget i 2.2"). Commit gjord. | `api/.config/dotnet-tools.json`, Infrastructure-filerna för 2.2 (14.1) med `Migrations/`, `PostgresFixture.cs`, `PostgresCollection.cs`, `TestDatabase.cs`, `TestData.cs`, `TestTimeouts.cs` och testfilerna för 2.2 | domänmodellen (2.1); ändras: `Subscription.cs`, `User.cs`, `Invitation.cs` och `Resource.cs` (2.1, D164, D165, D167), `Program.cs`, `appsettings.json`, `GrannboApiFactory.cs`, `Grannbo.Api.Tests.csproj`, `Grannbo.Infrastructure.csproj`, `.editorconfig`, `Directory.Packages.props` och `packages.lock.json` för Infrastructure, Api och Api.Tests (alla 1.3), `docker-compose.yml` (1.4); Docker (A12) |
+| 2.2 | Avsnitt 14.3, 14.9, 14.10 (fixturen, `TestTimeouts`, `TestData` med två föreningar, `GrannboApiFactory`), 5.2 (`.editorconfig` och tjänst 4 i 14.8), K32–K37 och textkolumnerna med längdvillkor i 14.3, EF och domänklasserna, regelns parametrar och `jsonb`, och namnen som tabellen inte skriver ut i 14.3, fixturens rad för en avbildning som saknas och förvärmningen före K37a (D166, rättad av D169 och D170), tal i regelns parametrar (D167) och filtret med testfilerna för Infrastructure (D168) (D121, D124, D125, D128, D129, D133, D139, D146, D160, D164, D165, D166, D167, D168, D169, D170). Mutationer: minst 41 poster ur regel 6 (32 namngivna index, villkor och nycklar och 9 längdvillkor) plus övriga regler, med filtret (båda leden, D168) och `timeout 300` per post, högst 90 poster per logg (90 × 300 s = 27 000 s < 28 800 s), i `mutationer-1` (regel 6) och `mutationer-2` (övriga), efter `mut-matt` på högst 150 s (14.12, "Budget i 2.2"). Föreningsgränsen i databasen (de sammansatta främmande nycklarna och alternativnycklarna i 14.3) och tabellerna `Subscriptions` och `Invitations` ingår i `InitialCreate`. Klar när: (1) K14 med blocket i 14.9 ger EXIT=0 före allt annat; (2) K32, K33 och K34 ger EXIT=0, och `InitialCreate` innehåller utöver det genererade bara de två `Sql`-anropen i 14.3; (3) K35, K15, K16 (fem gånger enligt "Beviset för K16" i 5.1), K36 och K17 ger det förväntade i 5.1 och 14.12, alltså migrerar API:t en tom databas från Compose; (4) `MigrationTests` kräver exakt mängden tabeller, kolumner, index, villkor och nycklar i 14.3, med namnen i tabellen och i stycket "Namn som tabellen inte skriver ut" (EF:s tolv index inräknade, inga andra), läst ur `information_schema` och `pg_indexes`/`pg_constraint`; (5) `BookingConstraintTests` visar att samma resurs och starttid ger `23505` med `IX_Bookings_ResourceId_StartUtc_Active`, att en överlappning med annan start ger `23P01` med `EX_Bookings_ResourceId_Period_Active`, att en `Cancelled` och en `Rejected` bokning inte spärrar, och att `CK_Bookings_Period` och `CK_Bookings_Status` stoppar fel värden; (6) `StartupTests` visar att saknad anslutningssträng och en databas som inte nås (port 1, `Timeout=3`) ger `DatabaseStartupException` med hela texten i 14.3 inom `TestTimeouts.Request`; (7) `PostgresFixtureTests` prövar varje rad i fixturens feltabell som går att framkalla, med testen för `IsMissingImage` (också de sex underklasserna som grannvärden) och `MissingImage`, och hjälparna och undantagen i tabellen "Varje rad i fixturens feltabell" i 14.10, som inte kräver Docker eller nät, och loggen `underklasser` (D166, D169), testen `Start_timeout_gives_StartTimedOut` och `Dead_container_gives_ExitedBeforeReady` efter förprovet `forprov-fixtur` och med loggen `forvarmning` före `k6` (14.10, "Tidsgränsen och den döda containern", D170), och K37a (Docker igång och Docker Hub nåbar, avbildning som inte finns, efter förvärmningen med `RYUK-PULL EXIT=0` och `RYUK-FINNS EXIT=0`; den enda prövningen av den riktiga vägen) och K37b (Docker Desktop stoppat) ger kraven i 14.12, "K37, proven"; (8) Fas 1-testerna är oförändrat gröna med `GrannboApiFactory()` utan argument; (9) `BookingConstraintTests` visar också, för varje sammansatt främmande nyckel i 14.3, att en rad som blandar förening A och B ger `23503`, och att `CK_Associations_Demo`, `IX_Associations_OrganizationNumber`, `IX_Subscriptions_AssociationId`, `CK_Invitations_CodeHash`, `IX_Invitations_CodeHash`, `CK_Users_Guest` och `CK_Invitations_Guest` stoppar fel värden; (10) "Beviset för Fas 2" (14.12) är uppfyllt; (11) utfallen står i avsnitt 12, en rad per K-id; (12) textkolumnerna i listan "Textkolumner med längdgräns" i 14.3 är `text` med `CK_<Tabell>_<Kolumn>_Length` (`MigrationTests` läser typ och villkor för varje kolumn); (13) `MigrationTests` sparar varje gränstext som domänen godtar enligt testen under feltabellen i 14.2 (n gånger e följt av U+0301, n gånger Sveriges flagga, 181 familjeemojier) i en kolumn per sort utan fel; (14) en text med `10 × n + 1` kodpunkter, skriven förbi domänen med SQL, ger `23514` med rätt `CK_…_Length` för varje kolumn i listan (D160); (15) `Subscription`, `User` och `Invitation` har den privata konstruktorn och `User`/`Invitation` fälten för `GuestPeriod` enligt 14.3, "EF och domänklasserna", varje entitet klarar rundgångstestet där, och 2.1:s tester är oförändrat gröna (D165); (16) `AddRule` fäller escapat nolltecken och escapad surrogat med den nya texten i feltabellen i 14.2, med testen i 14.3, "Regelns parametrar och `jsonb`", och felkoden från PostgreSQL för en sådan text förbi domänen står i avsnitt 12 (D164); dessutom gav byggarens förprov `jsonb-tal` 2026-12-03 att PostgreSQL avvisar `{"a":1e1000000}` med `22003 value overflows numeric format` (`.scratch/2.2/forprov-jsonb-20261203T000126.log`), så `AddRule` fäller också tal med exponent eller med mer än 30 tecken med den nya texten i feltabellen i 14.2 (D167), med testen i 14.3, "Tal i regelns parametrar och `jsonb`" (i `ResourceTests` och i `MigrationTests`), och felkoden för `{"a":1e1000000}` förbi domänen står i avsnitt 12; (17) `mut-matt` gav högst 150 s med båda leden i filtret och har raderna för `Grannbo.Api.Tests.Infrastructure.` och `Grannbo.Api.Tests.Database.` som 14.12 kräver (D168), och varje mutationslogg har högst 90 poster, börjar med `MUTATIONER: …` och har `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>` (14.12, "Budget i 2.2"). Commit gjord. | `api/.config/dotnet-tools.json`, Infrastructure-filerna för 2.2 (14.1) med `Migrations/`, `PostgresFixture.cs`, `PostgresCollection.cs`, `TestDatabase.cs`, `TestData.cs`, `TestTimeouts.cs` och testfilerna för 2.2 | domänmodellen (2.1); ändras: `Subscription.cs`, `User.cs`, `Invitation.cs` och `Resource.cs` (2.1, D164, D165, D167), `Program.cs`, `appsettings.json`, `GrannboApiFactory.cs`, `Grannbo.Api.Tests.csproj`, `Grannbo.Infrastructure.csproj`, `.editorconfig`, `Directory.Packages.props` och `packages.lock.json` för Infrastructure, Api och Api.Tests (alla 1.3), `docker-compose.yml` (1.4); Docker (A12) |
 | 2.3 | `SwedishDates` i 14.4 och 14.5, med den inbyggda kontrollen `GuestPeriod`, och K46 (D123, D128, D134, D146, D149). Körs efter Fas 3 (A23). Klar när: (1) filerna för 2.3 i 14.1 finns med signaturerna i 14.4 och 14.5 ordagrant, och `IBookingRule` är specens gränssnitt tecken för tecken; (2) varje rad i feltabellerna i 14.4 och 14.5 har ett test med hela meddelandet; (3) testfallen i 14.4 och de krav på motorn som står sist i 14.5 är prövade, bland dem att alla överträdelser kommer i ett svar i listans ordning och att klockan läses exakt en gång; (4) K46 (14.12) ger inga träffar och EXIT=1, och förprovet `k46-prov` gav två träffar med EXIT=0 respektive ingen träff med EXIT=1 (båda inklistrade); (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.3 (14.1), testfilerna | domänmodellen, `StockholmTime`, `TestClock` och `Grannbo.UnitTests` (2.1) |
 | 2.4 | Avsnitt 14.6: `ResourceRuleSet`, `FixedTimeSlots`, `WeeklyBookingWindow` (D123, D128). Klar när: (1) filerna för 2.4 i 14.1 finns, `RuleFactory` skapar båda typerna, och parametrarna har exakt formen i 14.6; (2) varje fall i tabellen för `WeeklyBookingWindow` har ett eget test med hela texten, och testen för `FixedTimeSlots` och `ResourceRuleSet` i 14.6 finns; (3) varje fel i `RuleParameters` som de två reglerna kan ge har ett test med hela meddelandet; (4) "Beviset för Fas 2" (14.12) är uppfyllt; (5) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.4 (14.1) och testfilerna | regelmotorns ram, `StockholmTime`, `SwedishDates` och `TestClock` (2.3) |
 | 2.5 | Avsnitt 14.6: `BookingWindow`, `SlotCategory`, festlokalens pass (D123, D128, D130, D135). Klar när: (1) filerna för 2.5 i 14.1 finns, `ResourceRuleSet` har `Window` och `Category`, och `RuleFactory` skapar båda typerna med parametrarna i 14.6; (2) varje fall i tabellen för `BookingWindow` har ett eget test med hela texten; (3) testfallen för `SlotCategory` och festlokalens pass i 14.6 finns, och en bokning på ett Dam-pass ger ingen överträdelse; (4) varje parameterfel för de två reglerna har ett test med hela meddelandet; (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.5 (14.1) och testfilerna | 2.3, `ResourceRuleSet` och `FixedTimeSlots` (2.4) |
@@ -11366,8 +11366,9 @@ av arkitekten innan respektive uppgift lämnas till byggaren:
   ny rad i feltabellen i 14.2), enligt 14.3, "Regelns parametrar och
   `jsonb`".
 - Avgjort under uppgift 2.2 efter byggarens förprov 2026-12-03 (D166,
-  D167, D168, D169): fixturens undantag för en avbildning som saknas
-  (exakt typ, testen utan Docker och nät, den riktiga vägen bara i K37a)
+  D167, D168, D169, D170): fixturens undantag för en avbildning som saknas
+  (exakt typ, testen utan Docker och nät, den riktiga vägen bara i K37a),
+  tidsgränsen och den döda containern (prövade i sviten, D170)
   och förvärmningen före K37a (14.10, 14.12); tal med exponent eller med mer
   än 30 tecken fälls i `AddRule` (14.2, 14.3); filtret i "Budget i 2.2"
   tar med testfilerna för Infrastructure (14.12).
@@ -13068,19 +13069,24 @@ variabler i `.env.example` (3.3).
   databas.
 - **`TestTimeouts`** (2.2), namngivna konstanter:
   `ContainerStart = TimeSpan.FromSeconds(120)`, `Migration = TimeSpan.FromSeconds(60)`,
-  `Request = TimeSpan.FromSeconds(30)` (`HttpClient.Timeout`) och
-  `ConcurrencyTestMs = 300_000` (`[Fact(Timeout = …)]`).
+  `Request = TimeSpan.FromSeconds(30)` (`HttpClient.Timeout`),
+  `ConcurrencyTestMs = 300_000` (`[Fact(Timeout = …)]`) och
+  `ExitCodeRead = TimeSpan.FromSeconds(2)` (D170, hur länge fixturen
+  väntar på `GetExitCodeAsync` efter en misslyckad start).
 - **`PostgresFixture`, feltabell** (`PostgresFixtureException`, eget
-  undantag i testprojektet). Start och väntan kapplöper mot `ContainerStart`
-  med en `CancellationTokenSource`; om containern avslutas under väntan
-  läses exitkod och loggar.
+  undantag i testprojektet). Start och väntan kapplöper mot en
+  `CancellationTokenSource` med gränsen `startLimit` (standard
+  `ContainerStart`). Fixturen kontrollerar inte containerns tillstånd
+  under väntan (D170); en container som dör märks när `StartAsync`
+  kastar, och då avgör exitkoden vilken rad som gäller (nedan,
+  "Tidsgränsen och den döda containern").
 
   | Villkor | Meddelande (början; loggarna läggs till efter) |
   |---|---|
   | Testcontainers `DockerUnavailableException` | `Docker nås inte. Starta Docker Desktop och kör testerna igen.` |
   | `StartAsync` kastar ett undantag vars typ är exakt `Docker.DotNet.DockerApiException` (inte en underklass) med `StatusCode == HttpStatusCode.NotFound`, alltså avbildningen i `GRANNBO_TEST_POSTGRES_IMAGE` (standard `postgres:17-alpine`) kan inte hämtas (D166, D169) | `PostgreSQL-avbildningen <namn> kunde inte hämtas. Docker: ` + `ex.Message` (hela texten; inre undantag `ex`) |
-  | `ContainerStart` passerad | `PostgreSQL-containern startade inte inom 120 s. Exitkod: <kod>. Loggar:` + stderr |
-  | containern avslutades före "redo" | `PostgreSQL-containern avslutades innan den var redo. Exitkod: <kod>. Loggar:` + stderr |
+  | `IsStartTimeout(ex, limit)` (fixturens gräns passerad, eller Testcontainers egen `System.TimeoutException`) och ingen exitkod kunde läsas inom `ExitCodeRead` (containern körs fortfarande eller skapades aldrig) (D170) | `PostgreSQL-containern startade inte inom <s> s. Exitkod: okänd. Loggar:` + loggarna, där `<s>` är hela sekunder från startens början till undantaget |
+  | `IsStartTimeout(ex, limit)` och en exitkod lästes inom `ExitCodeRead` (containern har avslutats) (D170) | `PostgreSQL-containern avslutades innan den var redo. Exitkod: <kod>. Loggar:` + loggarna |
   | migreringen av mallen misslyckades | `Migreringen av testdatabasen misslyckades.` (inre undantag) |
 
   Ger Testcontainers andra typer än de som står här lämnas det tillbaka
@@ -13160,27 +13166,107 @@ variabler i `.env.example` (3.3).
     `Docker nås inte. Starta Docker Desktop och kör testerna igen.`
   - `internal static PostgresFixtureException MissingImage(string image, DockerApiException ex)`: ovan.
   - `internal static bool IsStartTimeout(Exception ex, CancellationToken limit)`:
-    `true` om och bara om `ex is OperationCanceledException && limit.IsCancellationRequested`
-    (`limit` är token från `CancellationTokenSource(TestTimeouts.ContainerStart)`).
-  - `internal static PostgresFixtureException StartTimedOut(string exitCode, string logs)`:
-    `"PostgreSQL-containern startade inte inom " + (int)TestTimeouts.ContainerStart.TotalSeconds + " s. Exitkod: " + exitCode + ". Loggar:" + logs`.
+    `true` om och bara om
+    `(ex is OperationCanceledException && limit.IsCancellationRequested) || ex is TimeoutException`
+    (`limit` är token från `CancellationTokenSource(startLimit)`; D170).
+  - `internal static PostgresFixtureException StartTimedOut(TimeSpan elapsed, string logs)`:
+    `"PostgreSQL-containern startade inte inom " + (int)elapsed.TotalSeconds + " s. Exitkod: okänd. Loggar:" + logs`
+    (D170; `elapsed` mäts med en `Stopwatch` från anropet till
+    `StartAsync` till undantaget, eftersom Testcontainers egen gräns kan
+    komma före `startLimit`).
   - `internal static PostgresFixtureException ExitedBeforeReady(string exitCode, string logs)`:
     `"PostgreSQL-containern avslutades innan den var redo. Exitkod: " + exitCode + ". Loggar:" + logs`.
   - `internal static PostgresFixtureException MigrationFailed(Exception inner)`:
     `Migreringen av testdatabasen misslyckades.`
-  - `exitCode` är `okänd` när fixturen inte kan läsa någon exitkod.
+  - `exitCode` i `ExitedBeforeReady` är den lästa exitkoden som text.
+
+  **Tidsgränsen och den döda containern (D170).** Granskarens prov
+  2026-12-03 (Testcontainers.PostgreSql 4.17.0, `postgres:17-alpine`
+  lokalt, utan nät; LARDOMAR 2026-12-03, "fixturens rader för tidsgräns
+  och död container"):
+  - `StartAsync(token)` med en token på 1 ms gav `TaskCanceledException`
+    (`is OperationCanceledException` `True`, token avbruten) efter
+    2 255 ms; med 1 500 ms samma efter 1 817 ms.
+  - `WithEntrypoint("false")` med en token på 60 s: Testcontainers märkte
+    inte att containern dog, utan kastade efter 46 836 ms sin egen
+    `System.TimeoutException` (`The operation has timed out.`), och
+    `GetExitCodeAsync()` gav `1` efteråt.
+
+  Gränssnitt och flöde:
+  - `internal PostgresFixture(string image, TimeSpan startLimit, string? entrypoint = null)`;
+    `internal PostgresFixture(string image)` anropar den med
+    `TestTimeouts.ContainerStart` och utan `entrypoint`. Är `entrypoint`
+    satt byggs containern med `WithEntrypoint(entrypoint)` (bara för
+    testet nedan).
+  - `catch (Exception ex) when (IsStartTimeout(ex, limit))`: fixturen
+    anropar `GetExitCodeAsync` med en token på `ExitCodeRead`. Ger den
+    en kod: `ExitedBeforeReady(kod, loggar)`. Kastar den (avbruten, eller
+    containern finns inte): `StartTimedOut(elapsed, loggar)`. Loggarna
+    läses med `GetLogsAsync` under samma token; kastar den används en tom
+    text.
+  - Fixturen kontrollerar inte tillståndet under väntan. I vanlig drift
+    (`ContainerStart` 120 s) märks en död container därför när
+    Testcontainers ger upp (46 836 ms i provet); testerna nedan använder
+    en kort `startLimit` och väntar inte så länge.
+
+  **Det som är antaget och förprövas av byggaren** innan fixturen skrivs,
+  i loggen `forprov-fixtur` i `.scratch/2.2/`, med Docker igång,
+  `postgres:17-alpine` och ryuk lokalt och utan att räkna med nät (avvikelse
+  lämnas tillbaka via `LUCKOR:`):
+  - `GetExitCodeAsync` tar en `CancellationToken`; för en container som
+    körs (postgres utan `entrypoint`, efter att en token på 1 500 ms
+    avbrutit `StartAsync`) avbryts den av en token på `ExitCodeRead` inom
+    3 s utan att ge en kod; för `WithEntrypoint("false")` efter att en
+    token på 10 s avbrutit `StartAsync` ger den `1` inom 3 s. Undantagstyp
+    och tid klistras in för båda.
+  - Med en token på 1 ms: vad `GetExitCodeAsync` gör (kastar, typ) när
+    containern kanske inte skapats.
+  - `GetLogsAsync` i alla tre fallen (lyckas eller undantagstyp).
+  - Testen `Start_timeout_gives_StartTimedOut` och `Dead_container_gives_ExitedBeforeReady`
+    nedan, var och en körd 10 gånger i rad med samma utfall, och tiden per
+    körning.
+
+  **Testen i sviten (D170)**, i `PostgresFixtureTests`, kräver Docker
+  igång och `postgres:17-alpine` och ryuk lokalt, men inget nät
+  (ryuk genom förvärmningen i 14.12, "Förutsättning för K37a:
+  förvärmning", körd före `k6`; `postgres:17-alpine` genom K14, som
+  enligt rad 2.2 villkor (1) körs före allt annat och startar Compose med
+  samma avbildning):
+  - `Start_timeout_gives_StartTimedOut`: `new PostgresFixture("postgres:17-alpine", TimeSpan.FromMilliseconds(1)).InitializeAsync()`
+    kastar `PostgresFixtureException` vars meddelande börjar med
+    `PostgreSQL-containern startade inte inom ` och innehåller
+    ` s. Exitkod: okänd. Loggar:`, med `InnerException` som
+    `OperationCanceledException`.
+  - `Dead_container_gives_ExitedBeforeReady`: `new PostgresFixture("postgres:17-alpine", TimeSpan.FromSeconds(10), "false").InitializeAsync()`
+    kastar `PostgresFixtureException` vars meddelande börjar med
+    `PostgreSQL-containern avslutades innan den var redo. Exitkod: 1. Loggar:`.
+  - Hela texterna prövas av hjälpartesten i tabellen nedan; de här två
+    testen prövar valet mellan raderna och `catch`-raden.
 
   | Rad i feltabellen | Texten (regel 4) fälls av | Villkoret och `catch`-raden |
   |---|---|---|
   | `DockerUnavailableException` | `DockerUnavailable(new InvalidOperationException("x"))` ger exakt texten och samma inre undantag | `catch (DockerUnavailableException ex)`: undantag, "prövas av K37b" (Docker Desktop stoppat, manuellt prov i 14.12) |
   | avbildningen saknas | testet av `MissingImage` ovan | `IsMissingImage` fälls av sina grannvärden ovan; `catch (DockerApiException ex) when (IsMissingImage(ex))`: undantag, "prövas av K37a" |
-  | `ContainerStart` passerad | `StartTimedOut("okänd", "L1")` ger exakt `PostgreSQL-containern startade inte inom 120 s. Exitkod: okänd. Loggar:L1` (literalen `120` prövar också att texten följer `TestTimeouts.ContainerStart`) | `IsStartTimeout`: `OperationCanceledException` med en avbruten token ger `true`; samma undantag med en token som inte är avbruten ger `false`; `InvalidOperationException` med en avbruten token ger `false`. `catch (Exception ex) when (IsStartTimeout(ex, limit))`: undantag utan prov, "kräver en container som inte blir redo inom 120 s; ingen sådan framkallas i 2.2" |
-  | containern avslutades före "redo" | `ExitedBeforeReady("1", "L2")` ger exakt `PostgreSQL-containern avslutades innan den var redo. Exitkod: 1. Loggar:L2` | Hur Testcontainers 4.17.0 rapporterar en container som avslutas under väntan är inte prövat; byggaren förprövar det (t.ex. en avbildning vars process avslutas direkt) innan fixturen skrivs och lämnar typen via `LUCKOR:` (raden "Ger Testcontainers andra typer" ovan). Tills dess: undantag utan prov, "kräver en container som dör under väntan" |
+  | startade inte (ingen exitkod) | `StartTimedOut(TimeSpan.FromSeconds(120.9), "L1")` ger exakt `PostgreSQL-containern startade inte inom 120 s. Exitkod: okänd. Loggar:L1` (hela sekunder, avrundat nedåt) | `IsStartTimeout`: `OperationCanceledException` med en avbruten token ger `true`; samma undantag med en token som inte är avbruten ger `false`; `new TimeoutException()` med en token som inte är avbruten ger `true`; `InvalidOperationException` med en avbruten token ger `false`. `catch`-raden och valet "ingen exitkod": `Start_timeout_gives_StartTimedOut` (D170) |
+  | avslutades före "redo" (exitkod läst) | `ExitedBeforeReady("1", "L2")` ger exakt `PostgreSQL-containern avslutades innan den var redo. Exitkod: 1. Loggar:L2` | valet "exitkod läst": `Dead_container_gives_ExitedBeforeReady` (D170) |
   | migreringen av mallen misslyckades | `MigrationFailed(new InvalidOperationException("x"))` ger exakt texten och samma inre undantag | `catch` runt `MigrateAsync` för mallen: undantag utan prov, "kräver en migrering som misslyckas mot en tom databas; `MigrationTests` visar att den lyckas" |
 
-  Undantagen "utan prov" är godtagna i 2.2 (D169): texterna är prövade,
-  villkoret för tidsgränsen är prövat genom `IsStartTimeout`, och det som
-  återstår är en `catch`-rad per fall som bara en trasig miljö når.
+  Det enda undantaget "utan prov" i fixturen är `catch`-raden runt
+  migreringen av mallen (D169): texten är prövad, och bara en trasig
+  migrering når raden. Tidsgränsen och den döda containern prövas i
+  sviten (D170).
+
+  **Testtiden och budgeten i 2.2 (D170).** Granskarens prov gav 2 255 ms
+  till avbrottet med 1 ms; `Start_timeout_gives_StartTimedOut` tar
+  därtill högst `ExitCodeRead` (2 s), alltså omkring 5 s.
+  `Dead_container_gives_ExitedBeforeReady` väntar `startLimit` (10 s)
+  plus läsningen av exitkoden, alltså omkring 12 s; inget test väntar på
+  Testcontainers egen gräns (46 836 ms). Båda ligger i
+  `Grannbo.Api.Tests.Database` och körs i varje mutationspost. Det är
+  uppskattningar: byggarens `forprov-fixtur` klistrar in tiderna, och
+  `mut-matt` (≤ 150 s, med de två testen) avgör. Postgränsen 300 s och
+  taket 90 poster per logg ändras inte. Ger `mut-matt` mer än 150 s
+  lämnas det tillbaka med mätningen.
 - **`GrannboApiFactory`** (ändras i 2.2): utan argument sätter den
   `ConnectionStrings:Grannbo = Host=127.0.0.1;Port=1;Database=grannbo;Username=grannbo;Password=x;Timeout=3`
   och `Grannbo:Database:MigrateOnStartup = false` (Fas 1-testerna rör ingen
@@ -13383,7 +13469,10 @@ start=$(date +%s); timeout 300 dotnet test tests/Grannbo.Api.Tests -c Release --
   ```
 
   Krav: `RYUK-PULL EXIT=0` och `RYUK-FINNS EXIT=0` står före raden
-  `K37a EXIT=…`. Ryuk stängs inte av (`TESTCONTAINERS_RYUK_DISABLED`
+  `K37a EXIT=…`. Samma kommando körs också i en egen logg `forvarmning`
+  före `k6`, `mut-matt` och mutationsloggarna, med samma krav, eftersom
+  testen för tidsgränsen och den döda containern i `PostgresFixtureTests`
+  kräver ryuk lokalt (D170). Ryuk stängs inte av (`TESTCONTAINERS_RYUK_DISABLED`
   används inte), eftersom den städar containrar när testprocessen dör.
   Avbildningens namn är det som Testcontainers.PostgreSql 4.17.0 använde
   i förprovet; ger låsfilen en annan version av Testcontainers, eller
@@ -18249,7 +18338,8 @@ filen. Varje kommando i filen ska ha körts (K-id i avsnitt 12).
     och byggaren listar underklasserna med reflektion i loggen
     `underklasser` innan testen skrivs.
   - **Varje rad i fixturens feltabell** (tillägg efter granskningen av
-    ae00ed1): varje text byggs av en hjälpare (`DockerUnavailable`,
+    ae00ed1; raderna för tidsgränsen och den döda containern är ändrade
+    av D170): varje text byggs av en hjälpare (`DockerUnavailable`,
     `MissingImage`, `StartTimedOut`, `ExitedBeforeReady`,
     `MigrationFailed`) och tidsgränsen känns igen av `IsStartTimeout`,
     alla prövade i sviten utan Docker och nät, så varje regel 4-post fälls
@@ -18267,7 +18357,45 @@ filen. Varje kommando i filen ska ha körts (K-id i avsnitt 12).
     riktig Docker (hur Testcontainers avbryter före containern skapats,
     och vad exitkod och loggar då blir, är inte prövat); att stryka raden
     för en container som dör under väntan (LARDOMAR: "Varje väntan …
-    kapplöper mot en tidsgräns och mot att motparten dör").
+    kapplöper mot en tidsgräns och mot att motparten dör"). **Ersatt av
+    D170** för tidsgränsen och den döda containern; migreringen står kvar
+    som undantag utan prov.
+- D170: Tidsgränsen och den döda containern i fixturen (2.2), efter
+  granskarens prov 2026-12-03 (Testcontainers.PostgreSql 4.17.0,
+  `postgres:17-alpine` lokalt, utan nät): en token på 1 ms gav
+  `TaskCanceledException` med avbruten token efter 2 255 ms, och
+  `WithEntrypoint("false")` gav efter 46 836 ms Testcontainers egen
+  `System.TimeoutException`, med exitkod `1` läsbar efteråt.
+  - `IsStartTimeout` är `true` också för `TimeoutException` (oavsett
+    token). Vid träff läser fixturen exitkoden med en token på
+    `TestTimeouts.ExitCodeRead` (2 s): en läst kod ger `ExitedBeforeReady`,
+    annars `StartTimedOut` med `Exitkod: okänd` och den uppmätta tiden i
+    hela sekunder (Testcontainers egen gräns kan komma före fixturens).
+  - Fixturen kontrollerar inte tillståndet under väntan. En egen
+    bevakning skulle bygga på obeprövat beteende hos Testcontainers; i
+    drift kostar det att en död container märks efter Testcontainers gräns
+    (46 836 ms i provet) i stället för direkt, och testerna väntar inte på
+    den.
+  - `internal PostgresFixture(string image, TimeSpan startLimit, string? entrypoint = null)`
+    gör båda vägarna prövbara i sviten: `Start_timeout_gives_StartTimedOut`
+    (1 ms) och `Dead_container_gives_ExitedBeforeReady` (10 s,
+    `entrypoint` `false`), uppskattat 5 och 12 s. De kräver Docker,
+    `postgres:17-alpine` (K14) och ryuk (förvärmningen, nu också före
+    `k6`), men inget nät. `mut-matt` ≤ 150 s med testen avgör att
+    budgeten håller.
+  - Antaget och förprövat av byggaren i `forprov-fixtur` innan fixturen
+    skrivs: att `GetExitCodeAsync` tar en token och avbryts för en
+    container som körs, ger `1` för den döda, vad den gör när containern
+    inte skapats, `GetLogsAsync` i de tre fallen, och de två testen tio
+    gånger i rad med tider. Avvikelse lämnas tillbaka via `LUCKOR:`.
+  - Bortvalt: att vänta på Testcontainers egen gräns i testet för den
+    döda containern (≈ 47 s per mutationspost); att bevaka tillståndet
+    under väntan (obeprövat API-beteende); att låta texten alltid säga
+    120 s (fel när Testcontainers ger upp först).
+  - (påverkat av lärdom: ja, LARDOMAR 2026-12-03 (P9, 2.2, D169 andra
+    rättningen): "Varje rad i en feltabell som beror på ett bibliotek
+    förprövas", och "Ett test som kan bli rött på oförändrad kod är ett
+    fel" (tio körningar i förprovet).)
   - **Förvärmningen** kördes av granskaren 2026-12-03 (`RYUK-PULL EXIT=0`,
     `RYUK-FINNS EXIT=0`, 9 s); "okört" och 135 s (som ingen logg har) är
     strukna. Ingen kontroll av ryuks digest läggs till, eftersom den
