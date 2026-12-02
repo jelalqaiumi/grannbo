@@ -11051,7 +11051,7 @@ körts för de filerna med EXIT=0, att antalet mätta filer är lika med antalet
 | 1.22 | Avsnitt 9.1, K12, K19. | `playwright.config.ts`, `e2e/responsive.spec.ts` | Playwright (1.8), alla sidor (1.5b-1.19) |
 | 1.23 | Avsnitt 9.2, K13, K19. | `scripts/lighthouse.mjs`, paketet `lighthouse` | produktionsbygget (1.5) |
 | 1.24 | Bara kommandon med status "körd, exit 0" i avsnitt 12 får stå i README. | - | `README.md` (stommen från 1.1, skrivs om med Fas 1-innehåll) |
-| 2.1 | Avsnitt 14.1, 14.2, `StockholmTime` i 14.4, `TestClock` i 14.10, K49 och "Budget i 2.1" i 14.12 (D121, D122, D133, D134, D139, D140, D146, D150, D160, D161, D162). Körs först i Fas 2 (A23). Mutationer: minst 104 poster före rättningen (regel 1: 28, regel 2: 20, regel 4: 56), uppskattat högst cirka 150 efter, × 150 s, tak m ≤ 180 = 27 000 s < 28 800 s; annars två loggar (14.12, "Budget i 2.1"). Klar när: (1) Domain-filerna för 2.1 i 14.1 (också `Subscriptions/`, `Invitations/` och `Time/StockholmTime.cs`) finns med signaturerna i 14.2 och 14.4 ordagrant, Domain har fortfarande ingen `PackageReference` och ingen `FrameworkReference`, och `Grannbo.Domain.csproj` har bara tillägget `<InternalsVisibleTo Include="Grannbo.UnitTests" />` (D161); (2) `Grannbo.UnitTests` finns i `Grannbo.slnx`, raden står i projekttabellen i 5.2, `tests/Shared/TestClock.cs` är inlänkad, och varje källfil har en egen testfil; (3) varje rad i feltabellen i 14.2 har ett test som asserterar hela meddelandet, med testen under feltabellen: längdgränserna med ASCII, e följt av U+0301, Sveriges flagga och familjeemojin (D160), `StartTrial` vid spill, `AddImage` med `//`, `Booking.StatusAt`, `Subscription.StatusAt` och `Invitation.EnsureUsable` med gränsen − 1 tick, gränsen och + 1 tick, `User.IsGuestActiveOn` dagen före, första dagen, sista dagen och dagen efter, också vid lokal midnatt på vinter- och sommartid, `AssociationAccess.CanBook` med fallen i 14.2 (inga fall för `Active`, `UsedAtUtc` eller `RevokedAtUtc`, D150), och varje enum mot en literal lista; (4) testfallen för `StockholmTime` i 14.4 (också `LocalDate`, `ToLocal` och `FindZone`) och för `TestClock` i 14.10 finns; (5) K49 ger EXIT=1 utan rader för båda sökningarna, och förprovet `k49-prov` gav utfallen i 14.12 (inklistrade); (6) `mut-matt` gav högst 75 s, och loggen `mutationer` (eller `mutationer-1` och `mutationer-2`) börjar med raden `MUTATIONER: …` enligt 14.12; (7) "Beviset för Fas 2" (14.12) är uppfyllt: K3–K6 och K38 med EXIT=0, `otackt` med `FILER N AV N` och `OTÄCKTA 0`, `otackt-prov` med EXIT=1, `mutationer` med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, `kod-oforandrad` och `d-id`; (8) `ProjectReferenceTests` är grön; (9) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.1 (14.1), `tests/Grannbo.UnitTests/` med testfilerna, `tests/Shared/TestClock.cs` | `Grannbo.slnx` (1.3; ändras: `tests/Grannbo.UnitTests`), `Grannbo.Domain.csproj` (1.3; ändras: `InternalsVisibleTo`), testpaketen i `Directory.Packages.props` (1.3; ändras inte, `Grannbo.UnitTests` använder de befintliga xUnit-paketen), `ProjectReferenceTests` (1.3) |
+| 2.1 | Avsnitt 14.1, 14.2, `StockholmTime` i 14.4, `TestClock` i 14.10, K49 och "Budget i 2.1" i 14.12 (D121, D122, D133, D134, D139, D140, D146, D150, D160, D161, D162, D163). Körs först i Fas 2 (A23). Mutationer: minst 104 poster före rättningen (regel 1: 28, regel 2: 20, regel 4: 56), uppskattat högst cirka 150 efter, × 150 s, tak m ≤ 180 = 27 000 s < 28 800 s; annars två loggar (14.12, "Budget i 2.1"). Klar när: (1) Domain-filerna för 2.1 i 14.1 (också `Subscriptions/`, `Invitations/` och `Time/StockholmTime.cs`) finns med signaturerna i 14.2 och 14.4 ordagrant, Domain har fortfarande ingen `PackageReference` och ingen `FrameworkReference`, och `Grannbo.Domain.csproj` har bara tillägget `<InternalsVisibleTo Include="Grannbo.UnitTests" />` (D161); (2) `Grannbo.UnitTests` finns i `Grannbo.slnx`, raden står i projekttabellen i 5.2, `tests/Shared/TestClock.cs` är inlänkad, och varje källfil har en egen testfil; (3) varje rad i feltabellen i 14.2 har ett test som asserterar hela meddelandet, med testen under feltabellen: längdgränserna med ASCII, e följt av U+0301, Sveriges flagga och familjeemojin (D160), `StartTrial` vid spill, `AddImage` med `//`, `Booking.StatusAt`, `Subscription.StatusAt` och `Invitation.EnsureUsable` med gränsen − 1 tick, gränsen och + 1 tick, `User.IsGuestActiveOn` dagen före, första dagen, sista dagen och dagen efter, också vid lokal midnatt på vinter- och sommartid, `AssociationAccess.CanBook` med fallen i 14.2 (inga fall för `Active`, `UsedAtUtc` eller `RevokedAtUtc`, D150), och varje enum mot en literal lista; (4) testfallen för `StockholmTime` i 14.4 (också `LocalDate`, `ToLocal` och `FindZone`) och för `TestClock` i 14.10 finns; (5) K49 ger EXIT=1 utan rader för båda sökningarna, och förprovet `k49-prov` gav utfallen i 14.12 (inklistrade); (6) `mut-matt` gav högst 75 s, och loggen `mutationer` (eller `mutationer-1` och `mutationer-2`) börjar med raden `MUTATIONER: …` enligt 14.12; (7) "Beviset för Fas 2" (14.12) är uppfyllt: K3–K6 och K38 med EXIT=0, `otackt` med `FILER N AV N` och `OTÄCKTA 0`, `otackt-prov` med EXIT=1, `mutationer` med `ÖVERLEVDE: 0` och `KÖRDA: <m> AV <m>`, `kod-oforandrad` och `d-id`; (8) `ProjectReferenceTests` är grön; (9) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.1 (14.1), `tests/Grannbo.UnitTests/` med testfilerna, `tests/Shared/TestClock.cs` | `Grannbo.slnx` (1.3; ändras: `tests/Grannbo.UnitTests`), `Grannbo.Domain.csproj` (1.3; ändras: `InternalsVisibleTo`), testpaketen i `Directory.Packages.props` (1.3; ändras inte, `Grannbo.UnitTests` använder de befintliga xUnit-paketen), `ProjectReferenceTests` (1.3) |
 | 2.2 | Avsnitt 14.3, 14.9, 14.10 (fixturen, `TestTimeouts`, `TestData` med två föreningar, `GrannboApiFactory`), 5.2 (`.editorconfig` och tjänst 4 i 14.8), K32–K37 och textkolumnerna med längdvillkor i 14.3 (D121, D124, D125, D128, D129, D133, D139, D146, D160). Föreningsgränsen i databasen (de sammansatta främmande nycklarna och alternativnycklarna i 14.3) och tabellerna `Subscriptions` och `Invitations` ingår i `InitialCreate`. Klar när: (1) K14 med blocket i 14.9 ger EXIT=0 före allt annat; (2) K32, K33 och K34 ger EXIT=0, och `InitialCreate` innehåller utöver det genererade bara de två `Sql`-anropen i 14.3; (3) K35, K15, K16 (fem gånger enligt "Beviset för K16" i 5.1), K36 och K17 ger det förväntade i 5.1 och 14.12, alltså migrerar API:t en tom databas från Compose; (4) `MigrationTests` kräver varje tabell, kolumn, index och villkor i 14.3 med exakt namn (läst ur `information_schema` och `pg_indexes`/`pg_constraint`); (5) `BookingConstraintTests` visar att samma resurs och starttid ger `23505` med `IX_Bookings_ResourceId_StartUtc_Active`, att en överlappning med annan start ger `23P01` med `EX_Bookings_ResourceId_Period_Active`, att en `Cancelled` och en `Rejected` bokning inte spärrar, och att `CK_Bookings_Period` och `CK_Bookings_Status` stoppar fel värden; (6) `StartupTests` visar att saknad anslutningssträng och en databas som inte nås (port 1, `Timeout=3`) ger `DatabaseStartupException` med hela texten i 14.3 inom `TestTimeouts.Request`; (7) `PostgresFixtureTests` prövar varje rad i fixturens feltabell som går att framkalla, och K37 ger `Docker nås inte`, EXIT ≠ 0 och ≠ 124 och `SEKUNDER` ≤ 60; (8) Fas 1-testerna är oförändrat gröna med `GrannboApiFactory()` utan argument; (9) `BookingConstraintTests` visar också, för varje sammansatt främmande nyckel i 14.3, att en rad som blandar förening A och B ger `23503`, och att `CK_Associations_Demo`, `IX_Associations_OrganizationNumber`, `IX_Subscriptions_AssociationId`, `CK_Invitations_CodeHash`, `IX_Invitations_CodeHash`, `CK_Users_Guest` och `CK_Invitations_Guest` stoppar fel värden; (10) "Beviset för Fas 2" (14.12) är uppfyllt; (11) utfallen står i avsnitt 12, en rad per K-id; (12) textkolumnerna i listan "Textkolumner med längdgräns" i 14.3 är `text` med `CK_<Tabell>_<Kolumn>_Length` (`MigrationTests` läser typ och villkor för varje kolumn); (13) `MigrationTests` sparar varje gränstext som domänen godtar enligt testen under feltabellen i 14.2 (n gånger e följt av U+0301, n gånger Sveriges flagga, 181 familjeemojier) i en kolumn per sort utan fel; (14) en text med `10 × n + 1` kodpunkter, skriven förbi domänen med SQL, ger `23514` med rätt `CK_…_Length` för varje kolumn i listan (D160). Commit gjord. | `api/.config/dotnet-tools.json`, Infrastructure-filerna för 2.2 (14.1) med `Migrations/`, `PostgresFixture.cs`, `PostgresCollection.cs`, `TestDatabase.cs`, `TestData.cs`, `TestTimeouts.cs` och testfilerna för 2.2 | domänmodellen (2.1); ändras: `Program.cs`, `appsettings.json`, `GrannboApiFactory.cs`, `Grannbo.Api.Tests.csproj`, `.editorconfig` och `Directory.Packages.props` (alla 1.3), `docker-compose.yml` (1.4); Docker (A12) |
 | 2.3 | `SwedishDates` i 14.4 och 14.5, med den inbyggda kontrollen `GuestPeriod`, och K46 (D123, D128, D134, D146, D149). Körs efter Fas 3 (A23). Klar när: (1) filerna för 2.3 i 14.1 finns med signaturerna i 14.4 och 14.5 ordagrant, och `IBookingRule` är specens gränssnitt tecken för tecken; (2) varje rad i feltabellerna i 14.4 och 14.5 har ett test med hela meddelandet; (3) testfallen i 14.4 och de krav på motorn som står sist i 14.5 är prövade, bland dem att alla överträdelser kommer i ett svar i listans ordning och att klockan läses exakt en gång; (4) K46 (14.12) ger inga träffar och EXIT=1, och förprovet `k46-prov` gav två träffar med EXIT=0 respektive ingen träff med EXIT=1 (båda inklistrade); (5) "Beviset för Fas 2" (14.12) är uppfyllt; (6) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.3 (14.1), testfilerna | domänmodellen, `StockholmTime`, `TestClock` och `Grannbo.UnitTests` (2.1) |
 | 2.4 | Avsnitt 14.6: `ResourceRuleSet`, `FixedTimeSlots`, `WeeklyBookingWindow` (D123, D128). Klar när: (1) filerna för 2.4 i 14.1 finns, `RuleFactory` skapar båda typerna, och parametrarna har exakt formen i 14.6; (2) varje fall i tabellen för `WeeklyBookingWindow` har ett eget test med hela texten, och testen för `FixedTimeSlots` och `ResourceRuleSet` i 14.6 finns; (3) varje fel i `RuleParameters` som de två reglerna kan ge har ett test med hela meddelandet; (4) "Beviset för Fas 2" (14.12) är uppfyllt; (5) utfallen står i avsnitt 12. Commit gjord. | Domain-filerna för 2.4 (14.1) och testfilerna | regelmotorns ram, `StockholmTime`, `SwedishDates` och `TestClock` (2.3) |
@@ -11417,7 +11417,7 @@ api/
 ├─ Grannbo.slnx                       + tests/Grannbo.UnitTests (ändras i 2.1)
 ├─ src/
 │  ├─ Grannbo.Domain/                 Inga paket, ingen FrameworkReference (5.2); csproj får `InternalsVisibleTo Grannbo.UnitTests` i 2.1 (D161)
-│  │  ├─ DomainException.cs                                  (2.1)
+│  │  ├─ DomainException.cs                                  (2.1; innehåller också `internal static class DomainGuard`, D163)
 │  │  ├─ Associations/Association.cs                         (2.1)
 │  │  ├─ Apartments/Apartment.cs                             (2.1)
 │  │  ├─ Users/User.cs, Users/UserRole.cs                    (2.1)
@@ -11478,6 +11478,7 @@ api/
    ├─ Shared/TestClock.cs             Länkas in i båda testprojekten (2.1; i Api.Tests från 2.7)
    ├─ Shared/TestTokens.cs            Skapar JWT för testerna med testnyckeln (3.5, 15.8); länkas in i Api.Tests
    ├─ Grannbo.UnitTests/              xUnit utan Docker. Refererar Domain och Application (2.1)
+   │  ├─ Shared/TextLengthCases.cs, Shared/DomainAssert.cs  testhjälpare (2.1, D163), med testfilerna TextLengthCasesTests.cs och DomainAssertTests.cs
    │  └─ <samma mappar som src>/<Klass>Tests.cs, en testfil per källfil (14.10)
    └─ Grannbo.Api.Tests/              Fanns från 1.3
       ├─ GrannboApiFactory.cs         (ändras i 2.2, 2.7, 3.1, 3.2, 3.4; 14.10 och 15.1)
@@ -11579,7 +11580,7 @@ public sealed class Subscription               // ett per förening; demoföreni
     public DateTimeOffset? TrialEndsAtUtc { get; } // = StartedAtUtc + TrialLength
     public DateTimeOffset? CurrentPeriodEndsAtUtc { get; }
     public DateTimeOffset? CancelledAtUtc { get; }
-    public SubscriptionStatus StatusAt(DateTimeOffset nowUtc); // lagrad Trial och now >= TrialEndsAtUtc ger Expired
+    public SubscriptionStatus StatusAt(DateTimeOffset nowUtc); // i 2.1: now >= TrialEndsAtUtc ger Expired, annars Status (alltid Trial i 2.1, D163)
     // Övergången till Active och PastDue/Cancelled specas med betalningen (F19 (c): senare)
 }
 
@@ -11708,7 +11709,10 @@ Beteende (D122):
 - **Provperioden och spärren (F20, D140).** `StartTrial` sätter
   `Status = Trial` och `TrialEndsAtUtc = startUtc + TrialLength`. Inget
   jobb skriver `Expired`: `StatusAt(now)` härleder det, på samma sätt som
-  `Completed` för bokningar. `AssociationAccess.CanBook` är `true` när
+  `Completed` för bokningar. I 2.1 är den lagrade statusen alltid `Trial`,
+  så `StatusAt` jämför bara tiden; villkoret "lagrad status är `Trial`"
+  läggs till med test av uppgiften som bygger övergången till `Active`
+  (D150, D163). `AssociationAccess.CanBook` är `true` när
   föreningen är demo (`IsDemo`, oavsett abonnemang); annars `false` om
   `subscription` är `null`; annars `true` bara när `StatusAt(now)` är
   `Trial`. Spärren stoppar boka och avboka (14.7), inte läsning; datan
@@ -11754,7 +11758,7 @@ indata (många kombinerande tecken i ett textelement) billigt.
 | `Association`: `id == Guid.Empty` | `Föreningens id får inte vara tomt.` |
 | `Association`: namn tomt / för långt (200) | `Föreningens namn får inte vara tomt.` / `Föreningens namn får vara högst 200 tecken.` |
 | `Association`: `isDemo` och `organizationNumber` inte null | `En demoförening har inget organisationsnummer.` |
-| `Association`: `organizationNumber` matchar inte `^\d{6}-\d{4}$`, eller kontrollsiffran (Luhn över de tio siffrorna) stämmer inte | `Organisationsnumret måste ha formen NNNNNN-NNNN och en giltig kontrollsiffra.` |
+| `Association`: `organizationNumber` inte `null` och matchar inte `\A[0-9]{6}-[0-9]{4}\z` (bara ASCII-siffror, ingen avslutande radbrytning), eller kontrollsiffran stämmer inte (Luhn över de tio siffrorna ingår, D163) | `Organisationsnumret måste ha formen NNNNNN-NNNN och en giltig kontrollsiffra.` |
 | `Association`: `createdAtUtc` har `Offset != TimeSpan.Zero` | `Tiden måste anges i UTC.` |
 | `SetRegisteredBy`: `userId` tomt / redan satt | `Användarens id får inte vara tomt.` / `Föreningen har redan en registrerande användare.` |
 | `MarkVerified`: `nowUtc` inte UTC / redan verifierad | `Tiden måste anges i UTC.` / `Föreningen är redan verifierad.` |
@@ -11778,7 +11782,7 @@ indata (många kombinerande tecken i ett textelement) billigt.
 | `AddImage`: `id` tomt | `Bildens id får inte vara tomt.` |
 | `AddImage`: url tom / för lång (2048) | `Bildens adress får inte vara tom.` / `Bildens adress får vara högst 2048 tecken.` |
 | `AddImage`: url börjar inte med `https://`, `http://` eller `/` (skiftlägeskänsligt) | `Bildens adress måste börja med https://, http:// eller /.` |
-| `AddImage`: url börjar med `https://` eller `http://`, men `Uri.TryCreate(url, UriKind.Absolute, …)` misslyckas, schemat är inte `https`/`http`, värden är tom, eller texten innehåller blanktecken, kontrolltecken eller `\` | `Bildens adress är inte en giltig webbadress.` |
+| `AddImage`: url börjar med `https://` eller `http://`, men `Uri.TryCreate(url, UriKind.Absolute, …)` misslyckas, eller texten innehåller blanktecken, kontrolltecken eller `\` (ingen egen kontroll av schema eller värd: prefixet avgör schemat, och en lyckad `TryCreate` med de prefixen ger aldrig tom värd, D163) | `Bildens adress är inte en giltig webbadress.` |
 | `AddImage`: url börjar med `/` men matchar inte vitlistan `\A/[A-Za-z0-9._~/-]+\z` (`\A` och `\z`, inte `^` och `$`, som i .NET godtar en avslutande radbrytning), eller innehåller `//`, eller har ett segment `..` (`/../` eller slutar med `/..`) | `En adress på den egna webbplatsen får bara innehålla a–z, A–Z, 0–9 och . _ ~ / -, utan // och ..` |
 | `AddImage`: alt-text tom / för lång (300) | `Bilden måste ha en alt-text.` / `Bildens alt-text får vara högst 300 tecken.` |
 | `AddImage`: `width < 1` / `height < 1` | `Bildens bredd måste vara minst 1 px.` / `Bildens höjd måste vara minst 1 px.` |
@@ -11832,7 +11836,12 @@ I 2.2 sparas varje godkänd gränstext ovan också i databasen
 domänen med SQL ger `23514` från `CHECK`-villkoret. `StatusAt` prövas med
 `now` = `EndUtc` − 1 tick, `EndUtc` och `EndUtc` + 1 tick. `StartTrial`
 prövas med `startUtc` = `DateTimeOffset.MaxValue - TrialLength` (godtas)
-och en tick senare (fälls). `AddImage` prövas med `/media/premises/a-800.jpg`
+och en tick senare (fälls). Organisationsnumret prövas med `000000-0000`
+och `100000-0008` (godtas; Luhn uträknad för hand, nummer som inte är
+riktiga föreningars), `100000-0007` (fel kontrollsiffra), `000000-0000`
+följt av en radbrytning, `0000000000` utan bindestreck, och sex
+arabisk-indiska siffror (U+0660) följt av `-0000` (fälls, D163).
+`AddImage` prövas med `/media/premises/a-800.jpg`
 och `https://cdn.example/a.jpg` (godtas); med `ftp://x/y.jpg` (texten om
 början); med `https://` utan värd och `https://a b/x.jpg` (texten om
 webbadress); och med `//annan.example/b.jpg`, `/` följt av `\` och
@@ -11996,7 +12005,7 @@ public static class StockholmTime
     public static DateTime ToLocal(DateTimeOffset utc);              // Kind = Unspecified
     public static DateOnly LocalDate(DateTimeOffset utc);
     public static DateTimeOffset ToStockholmOffset(DateTimeOffset utc); // samma ögonblick, lokal offset (+01:00/+02:00)
-    public static bool TryToUtc(DateOnly date, TimeOnly time, out DateTimeOffset utc); // false i sommartidsgapet; tvetydig tid ger det tidigare ögonblicket
+    public static bool TryToUtc(DateOnly date, TimeOnly time, out DateTimeOffset utc); // false i sommartidsgapet, och då utc = default(DateTimeOffset); tvetydig tid ger det tidigare ögonblicket (D163)
     public static DateTimeOffset ToUtcLenient(DateOnly date, TimeOnly time); // gapet ger första ögonblicket efter gapet; tvetydig tid ger det tidigare
     public static DateOnly StartOfIsoWeek(DateOnly date);            // måndagen
     public static int IsoWeek(DateOnly date);                        // ISOWeek.GetWeekOfYear
@@ -12013,8 +12022,9 @@ public static class SwedishDates
 
 | Modul, villkor | Undantag och meddelande (hela) |
 |---|---|
-| `StockholmTime.FindZone(id)`: `TimeZoneNotFoundException` eller `InvalidTimeZoneException` | `InvalidOperationException("Tidszonen <id> finns inte på den här datorn.", inner)`; `Zone` ger samma undantag (via `Lazy`, inte `TypeInitializationException`, eftersom klassen saknar statisk initierare med uppslag) |
+| `StockholmTime.FindZone(id)`: `TimeZoneNotFoundException` (bara den; `InvalidTimeZoneException` fångas inte, eftersom inget id ger den och grenen inte kan prövas, D163) | `InvalidOperationException("Tidszonen <id> finns inte på den här datorn.", inner)`; `Zone` ger samma undantag (via `Lazy`, inte `TypeInitializationException`, eftersom klassen saknar statisk initierare med uppslag) |
 | `StockholmTime`: en `DateTimeOffset`-parameter har `Offset != 0` | `ArgumentException("Tiden måste anges i UTC.")` |
+| `StockholmTime.TryToUtc`, `ToUtcLenient`: datum och tid som i UTC hamnar före `DateTimeOffset.MinValue` eller efter `DateTimeOffset.MaxValue` (t.ex. `DateOnly.MinValue` 00:00, som är 0000-12-31 23:00 UTC) | `ArgumentOutOfRangeException` med meddelandet `Tiden ligger utanför det tidsintervall som kan lagras.` och `ParamName` `date` (D163) |
 | `SwedishDates.WeekdayName`: `!Enum.IsDefined(day)` | `ArgumentOutOfRangeException` med meddelandet `Okänd veckodag.` |
 | `SwedishDates.MonthName`: `month` utanför 1–12 | `ArgumentOutOfRangeException` med meddelandet `Månaden måste vara mellan 1 och 12.` |
 
@@ -12026,8 +12036,15 @@ Testfall, alla som literaler i testfilen; `MonthName` och `WeekdayName` i
 2.3, övriga i 2.1:
 - `ToStockholmOffset(2026-12-07T06:00:00Z)` = `2026-12-07T07:00:00+01:00`;
   `ToStockholmOffset(2026-06-08T05:00:00Z)` = `2026-06-08T07:00:00+02:00`.
-- Gapet: `TryToUtc(2026-03-29, 02:30)` = `false`;
-  `ToUtcLenient(2026-03-29, 02:30)` = `2026-03-29T01:00:00Z`.
+- Gapet: `TryToUtc(2026-03-29, 02:30)` = `false` med `utc` =
+  `default(DateTimeOffset)`; `ToUtcLenient(2026-03-29, t)` =
+  `2026-03-29T01:00:00Z` för `t` = 02:00, 02:30 och 02:59:59.9999999 (första
+  ögonblicket efter gapet; byggarens lösning med avrundning till hel
+  timme godtas om den ger de tre värdena, D163).
+- Intervallets början: `TryToUtc(DateOnly.MinValue, 00:00)` och
+  `ToUtcLenient(DateOnly.MinValue, 00:00)` ger
+  `ArgumentOutOfRangeException` med texten i feltabellen;
+  `TryToUtc(0001-01-01, 01:00)` = `true` med `0001-01-01T00:00:00Z`.
 - Tvetydig tid: `TryToUtc(2026-10-25, 02:30)` = `true` med
   `2026-10-25T00:30:00Z`; `ToUtcLenient` ger samma.
 - `IsoWeek`: 2025-12-29 → 1, 2026-11-30 → 49, 2026-12-28 → 53,
@@ -13183,8 +13200,16 @@ avsnitt 11). `<U>` är uppgiftens nummer. Allt körs i Git Bash från roten.
   (K3–K6), `k38` och `otackt`, `mutationer` och `d-id`, plus uppgiftens
   egna i avsnitt 11. Varje logg ska ha `EXIT=0` om inget annat står.
 - **Täckning:** urvalet är varje `.cs` under `api/src/` som uppgiften
-  skapar eller ändrar, utom `Program.cs`, `Migrations/` och
-  `GrannboDbContextFactory.cs`. Byggarens skript `.scratch/<U>/otackt.mjs`
+  skapar eller ändrar, utom `Program.cs`, `Migrations/`,
+  `GrannboDbContextFactory.cs` och filer utan körbara rader (D163): en fil
+  vars enda typ är en `enum` (i 2.1 `UserRole.cs`, `ResourceType.cs`,
+  `BookingStatus.cs` och `SubscriptionStatus.cs`), som coverlet och
+  Microsoft.CodeCoverage inte tar med i cobertura. De prövas av sina
+  enumtest (`Enum.GetNames` mot en literal lista), och skriptet skriver
+  för var och en `UTAN KÖRBARA RADER <sökväg>` och räknar den inte i `N`.
+  En fil räknas som en sådan bara om den, utom `namespace`, `using` och
+  kommentarer, består av en enda `enum`-deklaration; annars ingår den i
+  urvalet. Byggarens skript `.scratch/<U>/otackt.mjs`
   läser alla `*.cobertura.xml` under `.scratch/<U>/coverage` och skriver
   per fil i urvalet `FIL <sökväg> RADER <n> OTÄCKTA <k>`, per otäckt rad
   `OTÄCKT <sökväg>:<rad>`, och sist `FILER <n> AV <N>`. Krav: `FILER N AV N`
@@ -17624,6 +17649,7 @@ filen. Varje kommando i filen ska ha körts (K-id i avsnitt 12).
   - **Bortvalt:** att undanta felraden från täcknings- och mutationskravet
     (raden kan prövas); att vänta till K46 i 2.3 (för sent, och K46
     träffar inte `ToLocalTime`).
+  - **Ändrat av D163:** `FindZone` fångar bara `TimeZoneNotFoundException`.
   - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.1) om testerna för
     `StockholmTime` och om grenen "tidszonen finns inte".)
 - D162: Mutationerna i 2.1 körs mot `Grannbo.UnitTests` med `timeout 150`
@@ -17631,3 +17657,46 @@ filen. Varje kommando i filen ska ha körts (K-id i avsnitt 12).
   `mut-matt` på högst 75 s; fler poster delas i två loggar.
   - (påverkat av lärdom: ja, LARDOMAR 2026-12-01 (P9, 2.1) om
     mutationsbudgeten för 2.1.)
+- D163: Byggarens luckor i 2.1 (`LUCKOR:` efter commit 4a5f5f9),
+  avgjorda så att inget val lämnas åt byggaren:
+  - **Grenar som ingen indata når stryks ur specen och koden** (LARDOMAR:
+    "En gren som ingen indata når tas bort"): kontrollen av schemat
+    `https`/`http` och av tom värd i `AddImage` (M133, M138, M141;
+    prefixet avgör schemat, och `Uri.TryCreate` med de prefixen ger aldrig
+    tom värd); jämförelsen `Status == Trial` i `Subscription.StatusAt`
+    (M35; status är alltid `Trial` i 2.1, och jämförelsen kommer med
+    övergången till `Active`, D150); och fångsten av
+    `InvalidTimeZoneException` i `FindZone` (inget id ger den). Inget
+    namngivet undantag från `ÖVERLEVDE: 0` behövs.
+  - **Organisationsnumret:** `\A[0-9]{6}-[0-9]{4}\z` och Luhn över de tio
+    siffrorna, med testfallen i 14.2.
+  - **`TryToUtc`/`ToUtcLenient` utanför intervallet** ger
+    `ArgumentOutOfRangeException` (`Tiden ligger utanför det tidsintervall
+    som kan lagras.`, `ParamName` `date`), och `utc` är
+    `default(DateTimeOffset)` när `TryToUtc` ger `false` (byggarens val
+    godkänt).
+  - **Täckning:** filer som bara innehåller en `enum` räknas inte i `N`
+    för `otackt` och skrivs som `UTAN KÖRBARA RADER` (14.12); för 2.1 blir
+    det `FILER 13 AV 13`.
+  - **Byggarens egna val, godkända:** `internal static class DomainGuard`
+    i `DomainException.cs` (står nu i 14.1; den får en egen testfil
+    `DomainGuardTests.cs` via `InternalsVisibleTo`, eftersom regeln om en
+    testfil per klass gäller också interna hjälpare); testhjälparna
+    `TextLengthCases.cs` och `DomainAssert.cs` i `Grannbo.UnitTests/Shared/`
+    (med var sin testfil); namnrymden `Grannbo.Tests.Shared` för
+    `TestClock`; längdtestet för adresser med prefixet `https://x/` (så att
+    bara längden prövas); regel 3 som ±1 på alla heltalslitteraler i
+    Domain, med 251 mutationer delade i `mutationer-1` (152) och
+    `mutationer-2` (99) med `timeout 150` per post (152 × 150 = 22 800 s
+    och 99 × 150 = 14 850 s, båda under 28 800 s, D162);
+    `ToUtcLenient` i gapet med avrundning till hel timme, så länge testen
+    i 14.4 (02:00, 02:30 och 02:59:59.9999999 ger 01:00:00Z) är gröna;
+    diffbasen df0d71e; och `mut-matt` körd efter commit (Kodkravet kräver
+    ändå att alla loggar körs mot samma `HEAD`).
+  - **Mutationerna som strukits (M133, M138, M141, M35)** försvinner ur
+    listan, eftersom villkoren inte längre finns i koden; byggaren
+    genererar listan om ur diffen.
+  - (påverkat av lärdom: ja, "En gren som ingen indata når tas bort",
+    LARDOMAR 2026-12-01 (P9, 2.1, tredje varvet) om `\A` och `\z`, och
+    "Byggaren fattar inga egna beslut": valen godkänns här i stället för i
+    koden.)
