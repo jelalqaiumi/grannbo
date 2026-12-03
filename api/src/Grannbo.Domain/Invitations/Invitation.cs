@@ -4,6 +4,15 @@ namespace Grannbo.Domain.Invitations;
 
 public sealed class Invitation
 {
+    private DateOnly? _guestFrom;
+    private DateOnly? _guestTo;
+
+    // Bara för EF Core.
+    private Invitation()
+    {
+        CodeHash = null!;
+    }
+
     private Invitation(
         Guid id,
         Guid associationId,
@@ -23,7 +32,8 @@ public sealed class Invitation
         CreatedByUserId = createdByUserId;
         CreatedAtUtc = createdAtUtc;
         ExpiresAtUtc = expiresAtUtc;
-        GuestPeriod = guestPeriod;
+        _guestFrom = guestPeriod?.From;
+        _guestTo = guestPeriod?.To;
     }
 
     public Guid Id { get; }
@@ -34,7 +44,7 @@ public sealed class Invitation
 
     public UserRole Role { get; }
 
-    public GuestPeriod? GuestPeriod { get; }
+    public GuestPeriod? GuestPeriod => _guestFrom is { } from ? new GuestPeriod(from, _guestTo!.Value) : null;
 
     public byte[] CodeHash { get; }
 

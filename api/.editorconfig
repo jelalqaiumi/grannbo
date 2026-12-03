@@ -16,3 +16,6 @@ dotnet_sort_system_directives_first = true
 
 [*.{json,csproj,props,slnx,xml}]
 indent_size = 2
+
+[src/Grannbo.Infrastructure/Persistence/Migrations/*.cs]
+generated_code = true

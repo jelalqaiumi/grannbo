@@ -6,6 +6,7 @@ namespace Grannbo.Domain.Resources;
 public sealed class Resource
 {
     private static readonly Regex LocalUrlCharacters = new(@"\A/[A-Za-z0-9._~/-]+\z");
+    private static readonly Regex JsonbUnsafeEscape = new(@"\\u(0000|d[89a-f][0-9a-f]{2})", RegexOptions.IgnoreCase);
 
     private readonly List<ResourceImage> _images = [];
     private readonly List<ResourceRule> _rules = [];
@@ -107,6 +108,19 @@ public sealed class Resource
             throw new DomainException("Regelns parametrar måste vara ett JSON-objekt.");
         }
 
+        if (JsonbUnsafeEscape.IsMatch(parametersJson))
+        {
+            throw new DomainException("Regelns parametrar får inte innehålla nolltecken eller surrogattecken som escape.");
+        }
+
+        using (var document = JsonDocument.Parse(parametersJson))
+        {
+            if (HasUnstorableNumber(document.RootElement))
+            {
+                throw new DomainException("Ett tal i regelns parametrar får ha högst 30 tecken och ingen exponent (e eller E).");
+            }
+        }
+
         var rule = new ResourceRule(id, Id, ruleType, parametersJson, _rules.Count);
         _rules.Add(rule);
         return rule;
@@ -121,6 +135,18 @@ public sealed class Resource
         && !url.Contains("//", StringComparison.Ordinal)
         && !url.Contains("/../", StringComparison.Ordinal)
         && !url.EndsWith("/..", StringComparison.Ordinal);
+
+    // jsonb lagrar tal som numeric; ett tal med exponent eller fler än 30 tecken kan överskrida gränserna (D167).
+    private static bool HasUnstorableNumber(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Object => element.EnumerateObject().Any(p => HasUnstorableNumber(p.Value)),
+        JsonValueKind.Array => element.EnumerateArray().Any(HasUnstorableNumber),
+        JsonValueKind.Number => IsUnstorableNumber(element.GetRawText()),
+        _ => false,
+    };
+
+    private static bool IsUnstorableNumber(string raw) =>
+        raw.Length > 30 || raw.Contains('e', StringComparison.Ordinal) || raw.Contains('E', StringComparison.Ordinal);
 
     private static bool IsJsonObject(string? json)
     {

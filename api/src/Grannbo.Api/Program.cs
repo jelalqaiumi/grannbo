@@ -1,3 +1,5 @@
+using Grannbo.Infrastructure;
+using Grannbo.Infrastructure.Persistence;
 using Serilog;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +23,8 @@ builder.Services.AddProblemDetails(options => options.CustomizeProblemDetails = 
 
 builder.Services.AddHealthChecks();
 
+builder.Services.AddGrannboInfrastructure();
+
 var app = builder.Build();
 
 app.UseExceptionHandler();
@@ -28,4 +32,13 @@ app.UseStatusCodePages();
 app.UseSerilogRequestLogging();
 app.MapHealthChecks("/health");
 
-app.Run();
+try
+{
+    app.Run();
+    return 0;
+}
+catch (DatabaseStartupException ex)
+{
+    Console.Error.WriteLine(ex.Message);
+    return 1;
+}

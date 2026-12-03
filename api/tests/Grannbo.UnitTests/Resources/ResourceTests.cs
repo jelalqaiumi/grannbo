@@ -330,6 +330,74 @@ public sealed class ResourceTests
         }
     }
 
+    private const string EscapeMessage = "Regelns parametrar får inte innehålla nolltecken eller surrogattecken som escape.";
+    private const string NumberMessage = "Ett tal i regelns parametrar får ha högst 30 tecken och ingen exponent (e eller E).";
+
+    [Theory]
+    [InlineData("{\"a\":\"\\u0000\"}")]
+    [InlineData("{\"\\u0000\":1}")]
+    [InlineData("{\"a\":\"\\uD800\"}")]
+    [InlineData("{\"a\":\"\\uDFFF\"}")]
+    [InlineData("{\"a\":\"\\ud800\"}")]
+    [InlineData("{\"a\":\"\\uDBFF\\uDC00\"}")]
+    [InlineData("{\"a\":\"\\\\u0000\"}")]
+    public void AddRule_rejects_escaped_null_and_surrogates(string json)
+    {
+        DomainAssert.Rejected(() => Laundry().AddRule(RuleId, "FixedTimeSlots", json), EscapeMessage);
+    }
+
+    [Theory]
+    [InlineData("{\"a\":\"\\uD7FF\"}")]
+    [InlineData("{\"a\":\"\\uE000\"}")]
+    [InlineData("{\"a\":\"\\u0001\"}")]
+    [InlineData("{\"a\":\"\\u00e5\"}")]
+    [InlineData("{\"a\":\"u0000\"}")]
+    public void AddRule_accepts_other_escapes(string json)
+    {
+        Assert.Equal(json, Laundry().AddRule(RuleId, "FixedTimeSlots", json).Parameters);
+    }
+
+    [Fact]
+    public void AddRule_accepts_a_raw_emoji()
+    {
+        var json = "{\"a\":\"" + char.ConvertFromUtf32(0x1F600) + "\"}";
+
+        Assert.Equal(json, Laundry().AddRule(RuleId, "FixedTimeSlots", json).Parameters);
+    }
+
+    [Theory]
+    [InlineData("{\"a\":123456789012345678901234567890}")]
+    [InlineData("{\"a\":-12345678901234567890123456789}")]
+    [InlineData("{\"a\":0.1234567890123456789012345678}")]
+    [InlineData("{\"a\":0.5}")]
+    [InlineData("{\"a\":\"1e5\"}")]
+    [InlineData("{\"e\":1}")]
+    [InlineData("{\"a\":[1,2,{\"b\":3}],\"c\":{\"d\":true,\"f\":null}}")]
+    public void AddRule_accepts_numbers_of_at_most_30_characters_without_exponent(string json)
+    {
+        Assert.Equal(json, Laundry().AddRule(RuleId, "FixedTimeSlots", json).Parameters);
+    }
+
+    [Theory]
+    [InlineData("{\"a\":1234567890123456789012345678901}")]
+    [InlineData("{\"a\":-123456789012345678901234567890}")]
+    [InlineData("{\"a\":1e1}")]
+    [InlineData("{\"a\":1E1}")]
+    [InlineData("{\"a\":1e1000000}")]
+    [InlineData("{\"a\":[1,2e3]}")]
+    [InlineData("{\"a\":{\"b\":1e1}}")]
+    public void AddRule_rejects_numbers_with_exponent_or_more_than_30_characters(string json)
+    {
+        DomainAssert.Rejected(() => Laundry().AddRule(RuleId, "FixedTimeSlots", json), NumberMessage);
+    }
+
+    [Fact]
+    public void AddRule_checks_escapes_before_numbers_and_the_object_before_both()
+    {
+        DomainAssert.Rejected(() => Laundry().AddRule(RuleId, "FixedTimeSlots", "{\"a\":\"\\u0000\",\"b\":1e1}"), EscapeMessage);
+        DomainAssert.Rejected(() => Laundry().AddRule(RuleId, "FixedTimeSlots", "1e1000000"), "Regelns parametrar måste vara ett JSON-objekt.");
+    }
+
     private static Resource Laundry() =>
         new(Id, AssociationId, ResourceType.Laundry, "Tvättstugan", "Två maskiner och torktumlare.", 2, "Alla dagar 07–22");
 

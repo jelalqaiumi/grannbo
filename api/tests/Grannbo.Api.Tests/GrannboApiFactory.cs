@@ -10,6 +10,8 @@ public sealed class GrannboApiFactory : WebApplicationFactory<Program>
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Testing");
+        builder.UseSetting("ConnectionStrings:Grannbo", "Host=127.0.0.1;Port=1;Database=grannbo;Username=grannbo;Password=x;Timeout=3");
+        builder.UseSetting("Grannbo:Database:MigrateOnStartup", "false");
         builder.ConfigureServices(services =>
             services.AddTransient<IStartupFilter, ThrowingEndpointStartupFilter>());
     }

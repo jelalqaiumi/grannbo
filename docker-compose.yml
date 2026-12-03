@@ -20,6 +20,8 @@ services:
       dockerfile: Dockerfile
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
+      ConnectionStrings__Grannbo: "Host=db;Port=5432;Database=${POSTGRES_DB:?Sätt POSTGRES_DB i .env};Username=${POSTGRES_USER:?Sätt POSTGRES_USER i .env};Password=${POSTGRES_PASSWORD:?Sätt POSTGRES_PASSWORD i .env}"
+      Grannbo__Database__MigrateOnStartup: "true"
     ports:
       - "${API_PORT:-8080}:8080"
     depends_on:

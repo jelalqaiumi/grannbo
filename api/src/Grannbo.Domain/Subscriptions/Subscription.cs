@@ -4,6 +4,11 @@ public sealed class Subscription
 {
     public static readonly TimeSpan TrialLength = TimeSpan.FromDays(7);
 
+    // Bara för EF Core.
+    private Subscription()
+    {
+    }
+
     private Subscription(Guid id, Guid associationId, DateTimeOffset startUtc)
     {
         Id = id;

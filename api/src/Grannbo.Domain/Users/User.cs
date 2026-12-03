@@ -2,6 +2,15 @@ namespace Grannbo.Domain.Users;
 
 public sealed class User
 {
+    private DateOnly? _guestFrom;
+    private DateOnly? _guestTo;
+
+    // Bara för EF Core.
+    private User()
+    {
+        DisplayName = null!;
+    }
+
     public User(
         Guid id,
         Guid associationId,
@@ -41,7 +50,8 @@ public sealed class User
         ApartmentId = apartmentId;
         DisplayName = displayName;
         Role = role;
-        GuestPeriod = guestPeriod;
+        _guestFrom = guestPeriod?.From;
+        _guestTo = guestPeriod?.To;
         InvitedByUserId = invitedByUserId;
     }
 
@@ -55,7 +65,7 @@ public sealed class User
 
     public UserRole Role { get; }
 
-    public GuestPeriod? GuestPeriod { get; private set; }
+    public GuestPeriod? GuestPeriod => _guestFrom is { } from ? new GuestPeriod(from, _guestTo!.Value) : null;
 
     public Guid? InvitedByUserId { get; }
 
@@ -72,7 +82,8 @@ public sealed class User
         }
 
         EnsureOrdered(period);
-        GuestPeriod = period;
+        _guestFrom = period.From;
+        _guestTo = period.To;
     }
 
     public bool IsGuestActiveOn(DateOnly localDate) =>
