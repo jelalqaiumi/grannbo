@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using Docker.DotNet;
 using DotNet.Testcontainers.Builders;
+using DotNet.Testcontainers.Containers;
 using Grannbo.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
@@ -81,6 +82,17 @@ public sealed class PostgresFixture : IAsyncLifetime
     internal static bool IsStartTimeout(Exception ex, CancellationToken limit) =>
         (ex is OperationCanceledException && limit.IsCancellationRequested) || ex is TimeoutException;
 
+    internal static bool IsContainerNotRunning(Exception ex) =>
+        ex.GetType() == typeof(ContainerNotRunningException);
+
+    internal static bool IsStartFailure(Exception ex, CancellationToken limit) =>
+        IsStartTimeout(ex, limit) || IsContainerNotRunning(ex);
+
+    internal static PostgresFixtureException ChooseStartFailure(bool containerNotRunning, long? exitCode, TimeSpan elapsed, string logs, Exception inner) =>
+        containerNotRunning || exitCode is not null
+            ? ExitedBeforeReady(exitCode?.ToString(CultureInfo.InvariantCulture) ?? "okänd", logs, inner)
+            : StartTimedOut(elapsed, logs, inner);
+
     internal static PostgresFixtureException StartTimedOut(TimeSpan elapsed, string logs, Exception inner) =>
         new("PostgreSQL-containern startade inte inom " + (int)elapsed.TotalSeconds + " s. Exitkod: okänd. Loggar:" + logs, inner);
 
@@ -121,7 +133,7 @@ public sealed class PostgresFixture : IAsyncLifetime
         {
             throw MissingImage(_image, ex);
         }
-        catch (Exception ex) when (IsStartTimeout(ex, limit.Token))
+        catch (Exception ex) when (IsStartFailure(ex, limit.Token))
         {
             var elapsed = stopwatch.Elapsed;
             var failure = await DescribeFailedStartAsync(container!, elapsed, ex);
@@ -133,10 +145,10 @@ public sealed class PostgresFixture : IAsyncLifetime
     private static async Task<PostgresFixtureException> DescribeFailedStartAsync(PostgreSqlContainer container, TimeSpan elapsed, Exception ex)
     {
         using var read = new CancellationTokenSource(TestTimeouts.ExitCodeRead);
-        string? exitCode;
+        long? exitCode;
         try
         {
-            exitCode = (await container.GetExitCodeAsync(read.Token)).ToString(CultureInfo.InvariantCulture);
+            exitCode = await container.GetExitCodeAsync(read.Token);
         }
         catch (Exception)
         {
@@ -153,7 +165,7 @@ public sealed class PostgresFixture : IAsyncLifetime
             logs = string.Empty;
         }
 
-        return exitCode is null ? StartTimedOut(elapsed, logs, ex) : ExitedBeforeReady(exitCode, logs, ex);
+        return ChooseStartFailure(IsContainerNotRunning(ex), exitCode, elapsed, logs, ex);
     }
 
     private static async Task MigrateTemplateAsync(PostgreSqlContainer container)

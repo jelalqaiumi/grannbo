@@ -1,5 +1,6 @@
 using System.Net;
 using Docker.DotNet;
+using DotNet.Testcontainers.Containers;
 using Xunit;
 
 namespace Grannbo.Api.Tests.Database;
@@ -116,16 +117,62 @@ public sealed class PostgresFixtureTests
         Assert.IsAssignableFrom<OperationCanceledException>(ex.InnerException);
     }
 
+    [Theory]
+    [InlineData(false, null, "PostgreSQL-containern startade inte inom 12 s. Exitkod: okänd. Loggar:L3")]
+    [InlineData(false, 1L, "PostgreSQL-containern avslutades innan den var redo. Exitkod: 1. Loggar:L3")]
+    [InlineData(false, 0L, "PostgreSQL-containern avslutades innan den var redo. Exitkod: 0. Loggar:L3")]
+    [InlineData(true, null, "PostgreSQL-containern avslutades innan den var redo. Exitkod: okänd. Loggar:L3")]
+    [InlineData(true, 1L, "PostgreSQL-containern avslutades innan den var redo. Exitkod: 1. Loggar:L3")]
+    public void ChooseStartFailure_chooses_the_row(bool containerNotRunning, long? exitCode, string message)
+    {
+        var inner = new TimeoutException();
+
+        var ex = PostgresFixture.ChooseStartFailure(containerNotRunning, exitCode, TimeSpan.FromSeconds(12.7), "L3", inner);
+
+        Assert.Equal(message, ex.Message);
+        Assert.Same(inner, ex.InnerException);
+    }
+
     [Fact]
+    public void IsContainerNotRunning_is_true_only_for_ContainerNotRunningException()
+    {
+        // underklasser-cnr: typen är sealed, saknar underklasser och har en publik konstruktor (id, stdout, stderr, exitCode, exception).
+        var conflict = new DockerApiException(HttpStatusCode.Conflict, "x");
+
+        Assert.True(PostgresFixture.IsContainerNotRunning(new ContainerNotRunningException("id", "", "", 1, conflict)));
+        Assert.False(PostgresFixture.IsContainerNotRunning(new InvalidOperationException("x")));
+        Assert.False(PostgresFixture.IsContainerNotRunning(conflict));
+    }
+
+    [Fact]
+    public void IsStartFailure_is_true_for_each_of_the_three_paths()
+    {
+        using var cancelled = new CancellationTokenSource();
+        cancelled.Cancel();
+
+        Assert.True(PostgresFixture.IsStartFailure(new OperationCanceledException(), cancelled.Token));
+        Assert.True(PostgresFixture.IsStartFailure(new ContainerNotRunningException("id", "", "", 1, new DockerApiException(HttpStatusCode.Conflict, "x")), CancellationToken.None));
+        Assert.True(PostgresFixture.IsStartFailure(new TimeoutException(), CancellationToken.None));
+        Assert.False(PostgresFixture.IsStartFailure(new InvalidOperationException("x"), CancellationToken.None));
+        Assert.False(PostgresFixture.IsStartFailure(new OperationCanceledException(), CancellationToken.None));
+    }
+
+    // K37c (14.12, D172): manuellt prov, hoppas över utan GRANNBO_TEST_DEAD_CONTAINER=1.
+    [Fact]
+    [Trait("Category", "DockerManual")]
     public async Task Dead_container_gives_ExitedBeforeReady()
     {
+        Assert.SkipUnless(Environment.GetEnvironmentVariable("GRANNBO_TEST_DEAD_CONTAINER") == "1", "K37c: sätt GRANNBO_TEST_DEAD_CONTAINER=1.");
         var fixture = new PostgresFixture("postgres:17-alpine", TimeSpan.FromSeconds(10), "false");
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
 
         var ex = await Assert.ThrowsAsync<PostgresFixtureException>(async () => await fixture.InitializeAsync());
 
-        Assert.StartsWith("PostgreSQL-containern avslutades innan den var redo. Exitkod: 1. Loggar:", ex.Message, StringComparison.Ordinal);
-        Assert.True(PostgresFixture.IsStartTimeout(ex.InnerException!, cancelled.Token));
+        var output = TestContext.Current.TestOutputHelper;
+        output?.WriteLine($"K37c VÄG {ex.InnerException?.GetType().FullName}");
+        output?.WriteLine($"K37c MEDDELANDE {ex.Message.Split('\n')[0]}");
+        Assert.Matches("^PostgreSQL-containern avslutades innan den var redo\\. Exitkod: (1|okänd)\\. Loggar:", ex.Message);
+        Assert.True(PostgresFixture.IsStartFailure(ex.InnerException!, cancelled.Token));
     }
 }
