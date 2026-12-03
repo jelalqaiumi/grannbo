@@ -6,6 +6,8 @@ namespace Grannbo.Api.Tests.Database;
 
 // Fixturens feltabell (14.10, D166, D169, D170). Hjälparna prövas utan Docker och nät; valet mellan raderna
 // prövas med två test som kräver Docker och postgres:17-alpine och ryuk lokalt, men inget nät.
+// I samlingen Postgres, så att ingen container startas samtidigt som en annan och ryuk startas en gång (D171).
+[Collection("Postgres")]
 public sealed class PostgresFixtureTests
 {
     private const string StartTimedOutPrefix = "PostgreSQL-containern startade inte inom ";
